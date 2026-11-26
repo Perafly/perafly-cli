@@ -763,3 +763,18 @@ Güvenlik sınırı olan kod (`src/auth/`, `src/publish/` dışlama kuralları, 
 Bu README'nin ilk taslağındaki diğer sorular backend README'de karara bağlandı: giriş profilleri ve onay kapsamı
 (§4.3), köprünün kimliği, yürütme sürdürme, devir, sürüm silme ve takım kullanımı uçları, derleme logunun fazı, hız ve
 plan sınırı kodları (§9), yapılandırma dosyasının kimlik taşımaması ve şemanın tek kopyası (§3).
+
+## Şirket bilgileri (yasal)
+
+```
+AKSUNGUR SOFTWARE LLC
+FEI/EIN Number: 30-1281565
+7901 4TH ST N, STE 300
+ST. PETERSBURG, FL 33702, USA
+Telefon: +90 850 305 17 32
+E-posta: info@perafly.com
+```
+
+Aksion hariç tüm Aksungur ürünleri AKSUNGUR SOFTWARE LLC (ABD) adına işletilir (26 Kasım 2026).
+
+Kodda nerede: CLI şirket künyesi taşımaz. Künye `perafly-frontend/components/site/company.ts` ve `perafly-backend/app/src/company.ts`'tedir.
