@@ -55,8 +55,9 @@ export const assertNoSecretInArgv = (argv: readonly string[]) => {
     for (const arg of argv) {
         if (HANDOFF_RE.test(arg)) throw new CliError("handoff_link_in_argv", "Handoff links are read from stdin, not from arguments: echo \"$LINK\" | perafly login --handoff", { exitCode: 2 });
         // Sır olan bütün belirteçler: API anahtarı, proje anahtarı, SFTP parolası, gizli veri anahtarı, kanca sırrı, OAuth
-        // erişim ve yenileme belirteci, paylaşım bağlantısı, devir. Yayınlanabilir veri anahtarı (`pfp_`) sır değildir.
-        if (/\bpf[acskworlh]_[0-9A-Za-z]{16,}\b/.test(arg)) {
+        // erişim ve yenileme belirteci, paylaşım bağlantısı, devir, site oturumu (`pfu_`) ve site kullanıcısının parola
+        // belirleme belirteci (`pfi_`). Yayınlanabilir veri anahtarı (`pfp_`) sır değildir.
+        if (/\bpf[acskworlhui]_[0-9A-Za-z]{16,}\b/.test(arg)) {
             throw new CliError("validation_error", "Keys are never passed as arguments. Use PERAFLY_TOKEN, PERAFLY_CLAIM_TOKEN or perafly login --token-stdin.", { exitCode: 2 });
         }
     }

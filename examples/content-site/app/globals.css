@@ -1,0 +1,277 @@
+/*
+ * Harbor & Pine: the theme's foundation, loaded on every page (public site and admin panel).
+ *
+ * To re-skin the theme, change these variables on :root and nothing else:
+ *
+ *   Colour   --paper         the ground of every page
+ *            --paper-deep    one tone step down: tags, code, the signed author box, table heads
+ *            --ink           text, rules, the footer's field
+ *            --ink-soft      secondary text (dates, captions, help)
+ *            --accent        links and the main button (pine)
+ *            --on-accent     text on the accent
+ *            --field-cool    a whole section's field: the quote (harbor water)
+ *            --field-warm    a whole section's field: the call to action, the preview bar (oak)
+ *            --danger        errors and destructive buttons (brick)
+ *            --focus         the keyboard focus ring on light grounds
+ *   Type     --font-display  headings (Libre Caslon Display, set in app/layout.tsx)
+ *            --font-text     reading text (Libre Caslon Text)
+ *            --font-ui       the admin panel's controls and tables (the system's sans)
+ *   Space    --margin        the page's outer margin, both sides, at every width
+ *            --max           the widest the content gets
+ *            --gap           the gap between grid columns
+ *            --section       the space between sections of a page
+ *
+ * app/site.css styles the public site, app/admin/admin.css the panel; the site's button and notices are at the end of
+ * this file. Their selectors start from the site's own
+ * classes (.page, .site-header, …) and the panel's (.admin, .auth), so neither leaks into the other.
+ */
+:root {
+    --paper: #f2f0ea;
+    --paper-deep: #e8e4da;
+    --ink: #1f2522;
+    --ink-soft: #4d544f;
+    --accent: #2e5b46;
+    --accent-deep: #224736;
+    --on-accent: #f2f0ea;
+    --field-cool: #1f3944;
+    --field-warm: #d2a86e;
+    --danger: #9e3a25;
+    --focus: #1d5e86;
+
+    --font-display: var(--font-caslon-display, "Libre Caslon Display"), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --font-text: var(--font-caslon-text, "Libre Caslon Text"), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-code: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+    --margin: clamp(1.25rem, 4.5vw, 4rem);
+    --max: 84rem;
+    --gap: clamp(1rem, 2.2vw, 2rem);
+    --section: clamp(5.5rem, 11vw, 10rem);
+    --radius: 2px;
+
+    /* Derived: change the ones above instead */
+    --line: color-mix(in srgb, var(--ink) 16%, var(--paper));
+    --line-strong: color-mix(in srgb, var(--ink) 52%, var(--paper));
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    color-scheme: light;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    font-kerning: normal;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+img,
+svg {
+    display: block;
+    max-width: 100%;
+}
+
+img {
+    height: auto;
+}
+
+/* A wrapper with no box: the <img> inside is laid out as if it stood alone (components/site/Picture.tsx) */
+picture {
+    display: contents;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+figure,
+blockquote {
+    margin: 0;
+}
+
+a {
+    color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+
+code,
+pre,
+kbd {
+    font-family: var(--font-code);
+    font-size: 0.875em;
+}
+
+::selection {
+    background: color-mix(in srgb, var(--field-warm) 60%, transparent);
+    color: var(--ink);
+}
+
+/* Keyboard focus: one ring everywhere. Dark fields set --focus to a light colour */
+:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+}
+
+:focus:not(:focus-visible) {
+    outline: none;
+}
+
+/* The first thing a keyboard reaches on the public site; out of sight until it is focused */
+.skip-link {
+    position: absolute;
+    left: var(--margin);
+    top: 0.75rem;
+    z-index: 10;
+    padding: 0.75rem 1rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-text);
+    text-decoration: none;
+    transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+    transform: none;
+    outline-color: var(--field-warm);
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* ─── The site's button and its notices ───
+ * Here rather than in app/site.css because app/not-found.tsx uses them. Next.js preloads the stylesheets of the root
+ * 404 page on every route, the admin panel included, and warns when they go unused; this file is used everywhere.
+ */
+.page .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding: 0.75rem 1.5rem;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-family: var(--font-text);
+    font-size: 1.0625rem;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.1s var(--ease);
+}
+
+.page .button:hover {
+    background: var(--accent-deep);
+    border-color: var(--accent-deep);
+    color: var(--on-accent);
+}
+
+.page .button:active {
+    transform: translateY(1px);
+}
+
+/* Notices: setup, an empty home page, 404 */
+.page > .notice {
+    width: min(44rem, 100% - 2 * var(--margin));
+    margin-inline: auto;
+    padding: clamp(2rem, 6vw, 3.5rem);
+    background: var(--paper-deep);
+}
+
+.page > * + .notice,
+.page > .notice:first-child {
+    margin-top: clamp(2rem, 6vw, 5rem);
+}
+
+.page .notice h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-wrap: balance;
+    font-size: clamp(2.25rem, 1.4rem + 3vw, 3.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+}
+
+.page .notice-body {
+    margin-top: 1.25rem;
+    font-size: 1.125rem;
+}
+
+.page .notice-body > * + * {
+    margin-top: 1rem;
+}
+
+.page .notice-body code {
+    padding: 0.1em 0.35em;
+    border-radius: var(--radius);
+    background: var(--paper);
+    white-space: nowrap;
+}
+
+/* The setup notice and the 404 stand alone, without header and footer */
+.page-alone {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-block: var(--margin);
+}
+
+.page-alone > .notice {
+    margin-top: 0;
+}
+
+.page .notice-mark {
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: clamp(4.5rem, 3rem + 6vw, 8rem);
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+}
+
+.page .notice-mark + h1 {
+    margin-top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+    }
+}

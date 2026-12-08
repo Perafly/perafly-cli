@@ -1,0 +1,130 @@
+{
+  "$schema": "https://perafly.com/schemas/content.json",
+  "collections": [
+    {
+      "name": "settings",
+      "kind": "single",
+      "label": "Site settings",
+      "fields": [
+        { "name": "siteName", "type": "text", "label": "Site name", "required": true, "maxLength": 80 },
+        { "name": "tagline", "type": "text", "label": "Tagline", "help": "One line under the site name; also the default description for search engines.", "maxLength": 200 },
+        { "name": "navigation", "type": "list", "label": "Navigation", "help": "The links in the header, in order.", "item": { "type": "link" }, "maxItems": 8 },
+        { "name": "footerNote", "type": "text", "label": "Footer note", "maxLength": 300 },
+        { "name": "social", "type": "list", "label": "Footer links", "item": { "type": "link" }, "maxItems": 8 }
+      ],
+      "rules": { "read": "public" },
+      "hook": { "path": "/api/perafly/revalidate", "events": ["create", "update", "delete"] }
+    },
+    {
+      "name": "home",
+      "kind": "single",
+      "label": "Home page",
+      "drafts": true,
+      "fields": [
+        { "name": "eyebrow", "type": "text", "label": "Eyebrow", "help": "A few words above the title.", "maxLength": 80 },
+        { "name": "title", "type": "text", "label": "Title", "required": true, "maxLength": 160 },
+        { "name": "lead", "type": "text", "label": "Lead", "help": "One or two sentences under the title.", "maxLength": 400 },
+        { "name": "hero", "type": "image", "label": "Hero image" },
+        { "name": "cta", "type": "link", "label": "Button" },
+        {
+          "name": "sections",
+          "type": "blocks",
+          "label": "Sections",
+          "help": "The page under the hero, top to bottom.",
+          "maxItems": 20,
+          "blocks": [
+            {
+              "name": "feature",
+              "label": "Feature",
+              "fields": [
+                { "name": "heading", "type": "text", "label": "Heading", "required": true, "maxLength": 160 },
+                { "name": "body", "type": "richtext", "label": "Text", "maxLength": 5000 },
+                { "name": "image", "type": "image", "label": "Image" },
+                { "name": "link", "type": "link", "label": "Link" },
+                { "name": "imageFirst", "type": "boolean", "label": "Image on the left" }
+              ]
+            },
+            {
+              "name": "highlights",
+              "label": "Highlights",
+              "fields": [
+                { "name": "heading", "type": "text", "label": "Heading", "maxLength": 160 },
+                {
+                  "name": "items",
+                  "type": "list",
+                  "label": "Items",
+                  "required": true,
+                  "maxItems": 6,
+                  "item": {
+                    "type": "object",
+                    "fields": [
+                      { "name": "title", "type": "text", "label": "Title", "required": true, "maxLength": 80 },
+                      { "name": "text", "type": "text", "label": "Text", "maxLength": 300 }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "quote",
+              "label": "Quote",
+              "fields": [
+                { "name": "text", "type": "text", "label": "Quote", "required": true, "maxLength": 500 },
+                { "name": "name", "type": "text", "label": "Name", "maxLength": 80 },
+                { "name": "role", "type": "text", "label": "Role", "maxLength": 120 }
+              ]
+            },
+            {
+              "name": "latestPosts",
+              "label": "Latest posts",
+              "fields": [
+                { "name": "heading", "type": "text", "label": "Heading", "maxLength": 160 },
+                { "name": "count", "type": "number", "label": "How many", "integer": true, "min": 1, "max": 6 }
+              ]
+            },
+            {
+              "name": "callout",
+              "label": "Call to action",
+              "fields": [
+                { "name": "heading", "type": "text", "label": "Heading", "required": true, "maxLength": 160 },
+                { "name": "text", "type": "text", "label": "Text", "maxLength": 400 },
+                { "name": "link", "type": "link", "label": "Button" }
+              ]
+            }
+          ]
+        }
+      ],
+      "rules": { "read": "public" },
+      "hook": { "path": "/api/perafly/revalidate", "events": ["publish", "unpublish", "delete"] }
+    },
+    {
+      "name": "authors",
+      "label": "Authors",
+      "fields": [
+        { "name": "name", "type": "text", "label": "Name", "required": true, "indexed": true, "maxLength": 80 },
+        { "name": "role", "type": "text", "label": "Role", "maxLength": 120 },
+        { "name": "photo", "type": "image", "label": "Photo" },
+        { "name": "bio", "type": "text", "label": "Bio", "maxLength": 600 }
+      ],
+      "rules": { "read": "public" },
+      "hook": { "path": "/api/perafly/revalidate", "events": ["create", "update", "delete"] }
+    },
+    {
+      "name": "posts",
+      "label": "Posts",
+      "drafts": true,
+      "fields": [
+        { "name": "title", "type": "text", "label": "Title", "required": true, "maxLength": 160 },
+        { "name": "slug", "type": "text", "label": "Slug", "help": "The post's address: /blog/<slug>. Lowercase letters, digits and hyphens.", "required": true, "indexed": true, "maxLength": 120 },
+        { "name": "excerpt", "type": "text", "label": "Excerpt", "help": "Shown in lists and to search engines.", "maxLength": 300 },
+        { "name": "cover", "type": "image", "label": "Cover image" },
+        { "name": "body", "type": "richtext", "label": "Text" },
+        { "name": "author", "type": "relation", "label": "Author", "collection": "authors" },
+        { "name": "publishedOn", "type": "date", "label": "Date", "indexed": true },
+        { "name": "tags", "type": "list", "label": "Tags", "item": { "type": "text", "maxLength": 40 }, "maxItems": 8 }
+      ],
+      "rules": { "read": "public" },
+      "hook": { "path": "/api/perafly/revalidate", "events": ["publish", "unpublish", "delete"] }
+    }
+  ]
+}

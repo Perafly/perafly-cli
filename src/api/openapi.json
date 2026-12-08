@@ -4005,7 +4005,7 @@
       ],
       "get": {
         "operationId": "listCollections",
-        "summary": "Collections of the project's headless data layer with their schema, rules and record counts",
+        "summary": "Collections of the project's headless data layer with their schema, rules and record counts. A site session sees the collections its role can read, without rules and hook",
         "security": [
           {
             "apiKey": []
@@ -4015,6 +4015,9 @@
           },
           {
             "secretKey": []
+          },
+          {
+            "siteSession": []
           }
         ],
         "responses": {
@@ -4070,7 +4073,7 @@
       },
       "post": {
         "operationId": "createCollection",
-        "summary": "Create a collection: name, fields, access rules and optional change hook. The first collection also creates the publishable key",
+        "summary": "Create a collection: name, fields, access rules and optional change hook. kind single keeps one record (home page, settings); drafts turns on draft and publish. The first collection also creates the publishable key",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -4200,6 +4203,9 @@
           },
           {
             "secretKey": []
+          },
+          {
+            "siteSession": []
           }
         ],
         "responses": {
@@ -4247,7 +4253,7 @@
       },
       "patch": {
         "operationId": "updateCollection",
-        "summary": "Change fields (the full list), rules or the change hook. A field's type cannot change; making read, update or delete public needs a person, not an agent",
+        "summary": "Change fields (the full list), label, drafts, rules or the change hook. A top-level field's type and the collection's kind cannot change; drafts cannot be turned off while records have unpublished changes; making read, update or delete public needs a person, not an agent",
         "requestBody": {
           "required": true,
           "content": {
@@ -4260,6 +4266,16 @@
                     "items": {
                       "$ref": "#/components/schemas/Field"
                     }
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 80
+                  },
+                  "drafts": {
+                    "type": "boolean"
                   },
                   "rules": {
                     "$ref": "#/components/schemas/Rules"
@@ -4426,7 +4442,7 @@
       ],
       "get": {
         "operationId": "exportCollection",
-        "summary": "Export every record as CSV or JSON (a file). Not with the publishable key",
+        "summary": "Export every record as CSV or JSON (a file). Not with the publishable key or a site session",
         "security": [
           {
             "apiKey": []
@@ -4545,6 +4561,9 @@
             "secretKey": []
           },
           {
+            "siteSession": []
+          },
+          {
             "publishableKey": []
           }
         ],
@@ -4566,6 +4585,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "draft",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Draft view: every record with its unpublished changes. In a collection without drafts a record has one state and that is what comes back. Not with the publishable key (403)"
           },
           {
             "name": "limit",
@@ -4668,7 +4695,7 @@
       },
       "post": {
         "operationId": "createRecord",
-        "summary": "Add a record (the body is the record's fields). With the publishable key only when the collection's create rule is public",
+        "summary": "Add a record (the body is the record's fields). With the publishable key only when the collection's create rule is public. In a collection with drafts the record starts as a draft; a single collection takes PATCH …/single instead (409 collection_is_single)",
         "security": [
           {
             "apiKey": []
@@ -4680,7 +4707,20 @@
             "secretKey": []
           },
           {
+            "siteSession": []
+          },
+          {
             "publishableKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "publish",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Publish in the same request (collection with drafts; needs the publish permission). All or nothing: when the record cannot be published (400 validation_error) nothing is written, not even the draft. 409 drafts_disabled in a collection without drafts"
           }
         ],
         "requestBody": {
@@ -4755,6 +4795,16 @@
               }
             }
           },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "413": {
             "description": "Problem",
             "content": {
@@ -4815,7 +4865,7 @@
           "schema": {
             "type": "string"
           },
-          "description": "Record id (`rec_…`)"
+          "description": "Record id (`rec_…`), or `single` in a single collection"
         }
       ],
       "get": {
@@ -4832,7 +4882,20 @@
             "secretKey": []
           },
           {
+            "siteSession": []
+          },
+          {
             "publishableKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "draft",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Draft view: every record with its unpublished changes. In a collection without drafts a record has one state and that is what comes back. Not with the publishable key (403)"
           }
         ],
         "responses": {
@@ -4890,7 +4953,7 @@
       },
       "patch": {
         "operationId": "updateRecord",
-        "summary": "Change some fields; null removes a field",
+        "summary": "Change some fields; null removes a field. A top-level field is replaced whole. In a collection with drafts the change goes to the draft; …/single creates the record of a single collection on first write (which counts toward the plan's records: 402)",
         "security": [
           {
             "apiKey": []
@@ -4902,7 +4965,20 @@
             "secretKey": []
           },
           {
+            "siteSession": []
+          },
+          {
             "publishableKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "publish",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Publish in the same request (collection with drafts; needs the publish permission). All or nothing: when the record cannot be published (400 validation_error) nothing is written, not even the draft. 409 drafts_disabled in a collection without drafts"
           }
         ],
         "requestBody": {
@@ -4916,6 +4992,223 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRecord",
+        "summary": "Delete a record (its draft and its published state)",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "secretKey": []
+          },
+          {
+            "siteSession": []
+          },
+          {
+            "publishableKey": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/data/{collection}/{record}/publish": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        },
+        {
+          "name": "collection",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Collection name or id (`col_…`)"
+        },
+        {
+          "name": "record",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Record id (`rec_…`), or `single` in a single collection"
+        }
+      ],
+      "post": {
+        "operationId": "publishRecord",
+        "summary": "Publish the record's draft: the site sees it from now on. The record is validated in full against today's schema. Nothing changes when there is no pending change",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "secretKey": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -4967,6 +5260,16 @@
               }
             }
           },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "413": {
             "description": "Problem",
             "content": {
@@ -4998,10 +5301,41 @@
             }
           }
         }
-      },
-      "delete": {
-        "operationId": "deleteRecord",
-        "summary": "Delete a record",
+      }
+    },
+    "/v1/projects/{project}/data/{collection}/{record}/unpublish": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        },
+        {
+          "name": "collection",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Collection name or id (`col_…`)"
+        },
+        {
+          "name": "record",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Record id (`rec_…`), or `single` in a single collection"
+        }
+      ],
+      "post": {
+        "operationId": "unpublishRecord",
+        "summary": "Take the record off the site; its content stays as a draft",
         "security": [
           {
             "apiKey": []
@@ -5013,7 +5347,1318 @@
             "secretKey": []
           },
           {
-            "publishableKey": []
+            "siteSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/data/{collection}/{record}/revisions": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        },
+        {
+          "name": "collection",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Collection name or id (`col_…`)"
+        },
+        {
+          "name": "record",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Record id (`rec_…`), or `single` in a single collection"
+        }
+      ],
+      "get": {
+        "operationId": "listRecordRevisions",
+        "summary": "The record's published revisions, newest first (the last 20)",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "secretKey": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RecordRevision"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/data/{collection}/{record}/revisions/{revision}": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        },
+        {
+          "name": "collection",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Collection name or id (`col_…`)"
+        },
+        {
+          "name": "record",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Record id (`rec_…`), or `single` in a single collection"
+        },
+        {
+          "name": "revision",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Revision id (`rev_…`)"
+        }
+      ],
+      "get": {
+        "operationId": "getRecordRevision",
+        "summary": "One revision with the fields it published",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "secretKey": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordRevision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/data/{collection}/{record}/revisions/{revision}/restore": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        },
+        {
+          "name": "collection",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Collection name or id (`col_…`)"
+        },
+        {
+          "name": "record",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Record id (`rec_…`), or `single` in a single collection"
+        },
+        {
+          "name": "revision",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Revision id (`rev_…`)"
+        }
+      ],
+      "post": {
+        "operationId": "restoreRecordRevision",
+        "summary": "Write a revision's fields into the draft (does not publish)",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "secretKey": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/auth/login": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        }
+      ],
+      "post": {
+        "operationId": "siteLogin",
+        "summary": "Sign a site user in with email and password; the session token (pfu_…) goes in Authorization: Bearer. Wrong email, wrong password and a user who cannot sign in all answer 401 invalid_credentials",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/auth/logout": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        }
+      ],
+      "post": {
+        "operationId": "siteLogout",
+        "summary": "End the calling site session",
+        "security": [
+          {
+            "siteSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Signed out"
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/auth/me": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        }
+      ],
+      "get": {
+        "operationId": "getSiteSession",
+        "summary": "The calling site session: user, role and today's permissions",
+        "security": [
+          {
+            "siteSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateSiteSession",
+        "summary": "Change the signed-in site user's own name or password. A new password needs the current one and ends the user's other sessions",
+        "security": [
+          {
+            "siteSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "currentPassword": {
+                    "type": "string"
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/auth/password/forgot": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        }
+      ],
+      "post": {
+        "operationId": "forgotSitePassword",
+        "summary": "Email a password link to an active site user. Always 202, whether the account exists or not",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/auth/password/set": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        }
+      ],
+      "post": {
+        "operationId": "setSitePassword",
+        "summary": "Set a password with a one-time link token (pfi_…): activates an invited user or resets the password, ends the old sessions and signs in",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token",
+                  "password"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 200
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/auth/preview": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        }
+      ],
+      "post": {
+        "operationId": "createPreviewSession",
+        "summary": "A read-only site session for one hour, limited to the caller's read permissions: hand it to the site's draft preview route",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/roles": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        }
+      ],
+      "get": {
+        "operationId": "listSiteRoles",
+        "summary": "The project's site roles with their permissions and user counts",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SiteRole"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createSiteRole",
+        "summary": "Create a site role: which collections it can read, create, update, delete and publish, its media level and whether it manages users. A site session cannot grant more than it has (403 grant_exceeds_own)",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "grants"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "grants": {
+                    "$ref": "#/components/schemas/Grants"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteRole"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/roles/{role}": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        },
+        {
+          "name": "role",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Role name or id (`rol_…`)"
+        }
+      ],
+      "patch": {
+        "operationId": "updateSiteRole",
+        "summary": "Change a site role's label or permissions; sessions of that role change at once. The admin role cannot change",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "grants": {
+                    "$ref": "#/components/schemas/Grants"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteRole"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSiteRole",
+        "summary": "Delete a site role that has no users",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "siteSession": []
           }
         ],
         "responses": {
@@ -5050,7 +6695,704 @@
               }
             }
           },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/users": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        }
+      ],
+      "get": {
+        "operationId": "listSiteUsers",
+        "summary": "The project's site users: people who edit its content without a Perafly account",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SiteUser"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createSiteUser",
+        "summary": "Add a site user. With a password the user is active at once; without one an invitation is emailed and setPasswordUrl is returned once",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "role"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string",
+                    "description": "Role name or id"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 200
+                  },
+                  "locale": {
+                    "enum": [
+                      "en",
+                      "tr"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "user"
+                  ],
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/SiteUser"
+                    },
+                    "setPasswordUrl": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "429": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/users/{user}": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        },
+        {
+          "name": "user",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site user id (`usr_…`)"
+        }
+      ],
+      "get": {
+        "operationId": "getSiteUser",
+        "summary": "One site user",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateSiteUser",
+        "summary": "Change a site user's name or role, or turn the account off and on. A role change or turning it off ends the user's sessions",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteUser"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSiteUser",
+        "summary": "Remove a site user and end their sessions",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/users/{user}/password-link": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        },
+        {
+          "name": "user",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site user id (`usr_…`)"
+        }
+      ],
+      "post": {
+        "operationId": "createSitePasswordLink",
+        "summary": "A new set-password link for a site user (the old one stops working); it is also emailed. 7 days for an invited user, 1 hour for an active one",
+        "security": [
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          },
+          {
+            "siteSession": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "setPasswordUrl": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project}/content-settings": {
+      "parameters": [
+        {
+          "name": "project",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Project id (`prj_…`) or name"
+        }
+      ],
+      "get": {
+        "operationId": "getContentSettings",
+        "summary": "Where the site's own set-password page and draft preview route live, and the project's Studio address",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentSettingsView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateContentSettings",
+        "summary": "Set the site's set-password page and draft preview route (paths on the site, or null)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentSettings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentSettingsView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
             "description": "Problem",
             "content": {
               "application/problem+json": {
@@ -5633,6 +7975,9 @@
           },
           {
             "secretKey": []
+          },
+          {
+            "siteSession": []
           }
         ],
         "parameters": [
@@ -5726,6 +8071,9 @@
           },
           {
             "secretKey": []
+          },
+          {
+            "siteSession": []
           }
         ],
         "parameters": [
@@ -5827,6 +8175,9 @@
           },
           {
             "secretKey": []
+          },
+          {
+            "siteSession": []
           }
         ],
         "requestBody": {
@@ -5964,6 +8315,9 @@
           },
           {
             "secretKey": []
+          },
+          {
+            "siteSession": []
           }
         ],
         "responses": {
@@ -6044,6 +8398,9 @@
           },
           {
             "secretKey": []
+          },
+          {
+            "siteSession": []
           }
         ],
         "requestBody": {
@@ -7490,6 +9847,11 @@
         "type": "http",
         "scheme": "bearer",
         "description": "Secret data key (`pfk_…`): server side; the project's records, collections (read) and storage"
+      },
+      "siteSession": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Site session (`pfu_…`): a site user signed in with `siteLogin`, a team member's Studio session or a read-only preview; only its project, with its role's permissions"
       },
       "oauth": {
         "type": "oauth2",
@@ -9061,17 +11423,35 @@
               "select",
               "json",
               "file",
-              "relation"
+              "relation",
+              "richtext",
+              "image",
+              "link",
+              "object",
+              "list",
+              "blocks"
             ]
           },
           "required": {
             "type": "boolean"
           },
           "indexed": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Top-level text, number, boolean, date, select and relation fields only"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Name shown in the editor"
+          },
+          "help": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Hint shown in the editor"
           },
           "maxLength": {
-            "type": "integer"
+            "type": "integer",
+            "description": "text and richtext"
           },
           "min": {
             "type": [
@@ -9096,6 +11476,50 @@
           },
           "collection": {
             "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Field"
+            },
+            "description": "object: 1–50 nested fields"
+          },
+          "item": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "list: the item's definition, a field without a name (any type except list and blocks)"
+          },
+          "blocks": {
+            "type": "array",
+            "description": "blocks: 1–30 block types; a value is [{ type: <block name>, …fields }]",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "fields"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Field"
+                  }
+                }
+              }
+            }
+          },
+          "maxItems": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "description": "list and blocks; default 50"
           }
         }
       },
@@ -9143,7 +11567,9 @@
               "enum": [
                 "create",
                 "update",
-                "delete"
+                "delete",
+                "publish",
+                "unpublish"
               ]
             }
           }
@@ -9159,6 +11585,24 @@
           "name": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+          },
+          "kind": {
+            "enum": [
+              "list",
+              "single"
+            ],
+            "default": "list"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          },
+          "drafts": {
+            "type": "boolean",
+            "default": false
           },
           "fields": {
             "type": "array",
@@ -9189,6 +11633,21 @@
           },
           "name": {
             "type": "string"
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "list",
+              "single"
+            ]
+          },
+          "drafts": {
+            "type": "boolean"
           },
           "fields": {
             "type": "array",
@@ -9230,6 +11689,7 @@
           "createdAt",
           "updatedAt"
         ],
+        "additionalProperties": true,
         "properties": {
           "id": {
             "type": "string"
@@ -9239,9 +11699,293 @@
           },
           "updatedAt": {
             "type": "string"
+          },
+          "_status": {
+            "enum": [
+              "draft",
+              "published",
+              "changed"
+            ],
+            "description": "Only in a collection with drafts"
+          },
+          "_publishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only in a collection with drafts"
           }
-        },
-        "additionalProperties": true
+        }
+      },
+      "RecordRevision": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "by": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "user",
+                  "apiKey",
+                  "oauth",
+                  "dataKey",
+                  "siteUser"
+                ]
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "record": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The fields this revision published (only on getRecordRevision)"
+          }
+        }
+      },
+      "Grants": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "object",
+            "description": "Collection name or * (all) → actions. A collection's own row replaces *; an empty list closes that collection",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "read",
+                  "create",
+                  "update",
+                  "delete",
+                  "publish"
+                ]
+              }
+            }
+          },
+          "media": {
+            "enum": [
+              "none",
+              "read",
+              "write"
+            ]
+          },
+          "users": {
+            "type": "boolean",
+            "description": "Manages site users and roles"
+          }
+        }
+      },
+      "SiteRole": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "system": {
+            "type": "boolean"
+          },
+          "grants": {
+            "$ref": "#/components/schemas/Grants"
+          },
+          "userCount": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        }
+      },
+      "SiteRoleRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "SiteUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SiteRoleRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "invited",
+              "active",
+              "disabled"
+            ]
+          },
+          "lastLoginAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        }
+      },
+      "SiteSession": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Only in the response that opens the session"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "user",
+              "team",
+              "preview"
+            ]
+          },
+          "user": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "email": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "role": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SiteRoleRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "grants": {
+            "$ref": "#/components/schemas/Grants"
+          },
+          "project": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "previewPath": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "ContentSettings": {
+        "type": "object",
+        "properties": {
+          "setPasswordPath": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 512
+          },
+          "previewPath": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 512
+          }
+        }
+      },
+      "ContentSettingsView": {
+        "type": "object",
+        "required": [
+          "setPasswordPath",
+          "previewPath",
+          "studioUrl"
+        ],
+        "properties": {
+          "setPasswordPath": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 512
+          },
+          "previewPath": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 512
+          },
+          "studioUrl": {
+            "type": "string",
+            "description": "The project's Studio address for a team member; computed, not a setting"
+          }
+        }
       },
       "DataKeys": {
         "type": "object",

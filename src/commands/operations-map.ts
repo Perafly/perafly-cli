@@ -68,6 +68,29 @@ export const COMMAND_OPERATIONS: Record<string, readonly string[]> = {
     "data export": ["exportCollection"],
     "data keys": ["getDataKeys", "createSecretKey", "rotatePublishableKey", "revokeSecretKey"],
     "data hooks": ["listHookDeliveries"],
+    // Faz 12 (backend docs/API.md §23): içerik şeması, taslak ve yayın, sürümler, site kullanıcıları, roller, Stüdyo.
+    // `<kullanıcı>` e-postayla da verilebildiği için kullanıcı komutları listeyi de okur; `roles update` bayrakla
+    // çağrılınca rolün bugünkü izinlerini okur (sunucuya her zaman tam `grants` gider)
+    "data apply": ["listCollections", "createCollection", "updateCollection"],
+    "data publish": ["publishRecord"],
+    "data unpublish": ["unpublishRecord"],
+    "data revisions ls": ["listRecordRevisions"],
+    "data revisions get": ["getRecordRevision"],
+    "data revisions restore": ["restoreRecordRevision"],
+    users: ["listSiteUsers"],
+    "users ls": ["listSiteUsers"],
+    "users get": ["getSiteUser", "listSiteUsers"],
+    "users invite": ["createSiteUser"],
+    "users update": ["updateSiteUser", "listSiteUsers"],
+    "users rm": ["deleteSiteUser", "listSiteUsers"],
+    "users password-link": ["createSitePasswordLink", "listSiteUsers"],
+    roles: ["listSiteRoles"],
+    "roles ls": ["listSiteRoles"],
+    "roles show": ["listSiteRoles"],
+    "roles create": ["createSiteRole"],
+    "roles update": ["updateSiteRole", "listSiteRoles"],
+    "roles rm": ["deleteSiteRole"],
+    studio: ["getContentSettings", "updateContentSettings"],
     "env ls": ["listEnvVars"],
     "env set": ["setEnvVar"],
     "env rm": ["deleteEnvVar"],
@@ -98,5 +121,14 @@ export const COMMAND_OPERATIONS: Record<string, readonly string[]> = {
 /** Komutu olmayan işlemler ve nedeni */
 export const UNMAPPED_OPERATIONS: Record<string, string> = {
     getOpenApi: "contract document; read by the CLI build, not a command",
-    listVersionFiles: "a version's file list; MCP tool listVersionFiles, or perafly api GET /v1/projects/{project}/versions/{version}/files"
+    listVersionFiles: "a version's file list; MCP tool listVersionFiles, or perafly api GET /v1/projects/{project}/versions/{version}/files",
+    // Site oturumu site kullanıcısının kimliğidir (`pfu_`): sitenin kodu ve Stüdyo `@perafly/site` ile çağırır. CLI takım
+    // kimliğiyle çalışır ve bir site kullanıcısı adına oturum açmaz (backend docs/API.md §23.7)
+    siteLogin: "site user sign-in; called by the site's own code and Studio through @perafly/site, never with a team key",
+    siteLogout: "site user sign-out; @perafly/site",
+    getSiteSession: "the signed-in site user and their grants; @perafly/site",
+    updateSiteSession: "a site user changes their own name, language or password; @perafly/site",
+    forgotSitePassword: "a site user asks for a password link by email; @perafly/site",
+    setSitePassword: "a site user sets a password with the emailed link; @perafly/site or Studio",
+    createPreviewSession: "a one-hour read-only draft preview token for the site's preview route; Studio and @perafly/site"
 };

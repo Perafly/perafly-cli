@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-labelledby="t">
+<title id="t">A cloth and a tin of wax on an oak table top</title>
+<rect width="1200" height="750" fill="#c9965a"/>
+<g fill="#8e5f31"><rect y="246" width="1200" height="5"/><rect y="500" width="1200" height="5"/></g>
+<g fill="#bb8850"><rect x="0" y="40" width="1200" height="7"/><rect x="140" y="98" width="1060" height="4"/><rect x="0" y="168" width="880" height="9"/><rect x="0" y="300" width="1200" height="5"/><rect x="260" y="360" width="940" height="8"/><rect x="0" y="430" width="700" height="4"/><rect x="0" y="560" width="1200" height="8"/><rect x="380" y="626" width="820" height="5"/><rect x="0" y="690" width="960" height="7"/></g>
+<g fill="#d6a86c"><rect x="0" y="130" width="620" height="4"/><rect x="520" y="212" width="680" height="5"/><rect x="0" y="396" width="1200" height="4"/><rect x="0" y="600" width="540" height="5"/></g>
+<ellipse cx="1040" cy="430" rx="34" ry="14" fill="#9c6a38"/>
+<ellipse cx="1040" cy="430" rx="14" ry="6" fill="#6b4826"/>
+<path d="M120 650c210-70 480-60 760-120" fill="none" stroke="#dcb47c" stroke-width="44" stroke-linecap="round"/>
+<circle cx="200" cy="610" r="118" fill="#5e6764"/>
+<circle cx="200" cy="610" r="104" fill="#bcc3c0"/>
+<circle cx="200" cy="610" r="70" fill="#2e5b46"/>
+<circle cx="200" cy="610" r="52" fill="none" stroke="#f2f0ea" stroke-width="6"/>
+<circle cx="430" cy="320" r="160" fill="#5e6764"/>
+<circle cx="430" cy="320" r="148" fill="#8a9491"/>
+<circle cx="430" cy="320" r="132" fill="#e6cc8a"/>
+<g fill="none" stroke="#d4b46a" stroke-width="10" stroke-linecap="round"><path d="M352 300c30-40 110-46 150-6"/><path d="M372 352c40 30 100 26 126-10"/></g>
+<path d="M440 330c-14-20 2-44 26-40" fill="none" stroke="#c39e52" stroke-width="12" stroke-linecap="round"/>
+<path d="M730 96l382 40-34 330-318-54z" fill="#f2f0ea"/>
+<path d="M760 412l318 54-12 104-326-60z" fill="#dcd5c6"/>
+<path d="M730 96l30 316-20 98-54-300z" fill="#e4ded2"/>
+<ellipse cx="900" cy="300" rx="64" ry="38" fill="#e6cfa4" transform="rotate(8 900 300)"/>
+<g fill="#d6cebf"><rect x="790" y="180" width="250" height="6" transform="rotate(6 790 180)"/><rect x="784" y="236" width="270" height="6" transform="rotate(6 784 236)"/></g>
+</svg>

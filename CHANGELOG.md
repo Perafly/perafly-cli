@@ -4,6 +4,96 @@ Sürümleme anlamsaldır (README §8). `--json` biçimi, hata `code`'ları, çı
 `perafly.jsonc` şeması sözleşmedir; bunları bozan değişiklik ana sürüm ister ve aşağıda "Sözleşme" başlığında yazılır.
 Faz 4 bitene dek `0.x`.
 
+## 0.10.0 — yayımlanmadı (Faz 12)
+
+İçerik: sitelerin düzenlenebilir içeriği, taslak ve yayın, site kullanıcıları ve rolleri, Stüdyo (backend
+`docs/API.md` §23). Komutlar §2.10'da.
+
+### Komutlar
+
+- `data apply [dosya|-]`: içerik şeması dosyasındaki (`{ "collections": [{ name, kind?, label?, drafts?, fields, rules?,
+  hook? }] }` ya da aynı ögelerin dizisi) koleksiyonları projeye uygular (`listCollections`, `createCollection`,
+  `updateCollection`). Olmayan oluşturulur, olan güncellenir, yalnız projede olana dokunulmaz (hiçbir şey silinmez).
+  Yeni koleksiyonlar ilişki hedefleri önce gelecek sırada açılır; birbirini gösterenler önce alansız ve kancasız
+  açılır, sonra alanları ve kancası yazılır. Dosyada da projede de olmayan ilişki hedefi, yinelenen ya da geçersiz ad
+  ve alansız koleksiyon istek atılmadan `validation_error` (çıkış 2; `pointer` dosyadaki yeri gösterir). `--dry-run`
+  yalnız okur. Yarıda kalırsa yapılanlar stderr'e uyarı olarak yazılır ve sunucunun hatası olduğu gibi döner; komut
+  yinelenebilir. `--json`: `{ project, created, updated, untouched, dryRun }`.
+- `data publish <koleksiyon> <kayıt>` (`publishRecord`), `data unpublish` (`unpublishRecord`, onaylı),
+  `data revisions ls|get|restore` (`listRecordRevisions`, `getRecordRevision`, `restoreRecordRevision`; `restore`
+  onaylıdır ve taslağa yazar, yayınlamaz). Tekil koleksiyonun kaydı `single` ile gösterilir.
+- `data ls|get --draft` (sorguda `draft=true`: çalışma kopyası; taslaksız koleksiyonda hata değildir, kaydın tek hâli
+  döner), `data add|update --publish` (sorguda `publish=true`: aynı istekte yayın). Taslaklı koleksiyonda kayıt listesine `STATUS` sütunu gelir (`_status`: Draft, Published,
+  Published, unpublished changes); `_status` ve `_publishedAt` alan sütunu olmaz. Yazım sonucunda kaydın taslak mı
+  kaldığı, canlıda mı olduğu söylenir.
+- `data collections create|update --schema`: şemadan `kind`, `label` ve `drafts` da gönderilir (önceden yalnız
+  `fields`, `rules`, `hook`). `data collections ls` tablosu `NAME, KIND, FIELDS, RECORDS, DRAFTS, RULES, HOOK`;
+  `show` etiket, tür ve taslak durumunu, iç içe alan türlerinin (`object`, `list`, `blocks`) özetini gösterir.
+- `users [ls]`, `users get|invite|update|rm|password-link` (`listSiteUsers`, `getSiteUser`, `createSiteUser`,
+  `updateSiteUser`, `deleteSiteUser`, `createSitePasswordLink`). `<kullanıcı>` `usr_…` ya da e-postadır (e-posta
+  listeden kimliğe çözülür). `invite <e-posta> --role <rol> [--name] [--locale en|tr]` parola göndermez: sunucu kişiye
+  parola belirleme bağlantısını e-postayla yollar. `update --role|--name|--disable|--enable`; `rm` onaylıdır.
+- `roles [ls]`, `roles show|create|update|rm` (`listSiteRoles`, `createSiteRole`, `updateSiteRole`,
+  `deleteSiteRole`). İzinler `--content <koleksiyon|*>=<işler>` (yinelenir; `read`, `create`, `update`, `delete`,
+  `publish`, ya da `all`, `none`, `inherit`), `--media none|read|write`, `--manage-users` / `--no-manage-users` ya da
+  `--grants <dosya|->` (`{ content, media, users }`; bilinmeyen anahtar reddedilir). Sunucuya her zaman tam `grants`
+  gider: `roles update` bayrakla çağrılınca rolün bugünkü izinlerini okuyup üstüne uygular. `rm` onaylıdır.
+- `studio`: Stüdyo'nun adresini yazar (`getContentSettings`'in `studioUrl`'i), etkileşimli terminalde tarayıcıda
+  açar. `--local [adres|port]` görsel düzenleme adresini bu bilgisayardaki siteyle kurar (yalnız geri döngü `http`;
+  varsayılan `http://localhost:3000`). `--preview-path <yol|none>` ve `--set-password-path <yol|none>` içerik
+  ayarlarını yazar (`updateContentSettings`). `--json`: `{ url, previewPath, setPasswordPath }`.
+- Yerel MCP: `publishRecord`, `unpublishRecord`, `restoreRecordRevision`, `updateContentSettings` (`projects.write`);
+  `listRecordRevisions`, `getRecordRevision`, `listSiteUsers`, `getSiteUser`, `listSiteRoles`, `getContentSettings`
+  (`projects.read`) araç oldu. Site kullanıcısı ve rol yazımı, parola bağlantısı ve site oturumu uçları araç değildir;
+  sınıflandırma barındırılan MCP'yle aynıdır (backend `app/mcp/hosted.ts`). `listRecords`/`getRecord` `draft`,
+  `createRecord`/`updateRecord` `publish` girdisi alır.
+- `src/api/openapi.json` backend'in güncel belgesine eşitlendi (113 işlem; 24 yeni). Site oturumu uçları (`siteLogin`,
+  `siteLogout`, `getSiteSession`, `updateSiteSession`, `forgotSitePassword`, `setSitePassword`,
+  `createPreviewSession`) gerekçesiyle komutsuzdur: onları sitenin kodu ve Stüdyo `@perafly/site` ile çağırır.
+
+### Güvenlik
+
+- Site kullanıcısının parola belirleme bağlantısı (`setPasswordUrl`, içinde `pfi_…`) tek kullanımlık kimlik
+  bilgisidir: `users invite` ve `users password-link` onu varsayılan olarak hiçbir çıktıya yazmaz, `--json` verisine
+  hiç koymaz. `--show-link` yalnız insan çıktısında bir kez yazar; `--json` ve ajan kipinde istek atılmadan
+  `validation_error` (çıkış 2).
+- Karartma: `pfu_` (site oturumu) ve `pfi_` belirteçleri ile `setPasswordUrl` alanı `--json` çıktısında, hata
+  nesnesinde, `PERAFLY_DEBUG` loglarında, `perafly api` gövdesinde ve yerel MCP sonuçlarında karartılır. Bu
+  belirteçleri taşıyan argüman komut çalışmadan reddedilir.
+
+### Şema, paketler, örnek
+
+- `schemas/content.json`: içerik şeması dosyasının JSON Şeması (`https://perafly.com/schemas/content.json`; taslak
+  2020-12). 14 alan türü, türe özgü seçenekler, iç içe tanımlar; bilinmeyen anahtar reddedilir. Kopyası
+  `perafly-frontend/public/schemas/`'tadır. Son sözü sunucu söyler (sınırlar: backend `app/src/data/schema.ts`).
+- `packages/site`: `@perafly/site` (`0.1.0`, npm'de değil): sitelerin içerik istemcisi, site kullanıcısı girişi ve
+  rolleri, Next.js yardımcıları (`serverClient`, `previewHandler`, `revalidateHandler`), görsel düzenleme
+  (`editable`, `<PeraflyBridge />`), izin yardımcıları (`can`, `canMedia`, `canManageUsers` ve sunucunun "kimse
+  kendinde olmayanı veremez" kuralının aynısı olan `covers`). Bağımlılığı yoktur; CLI paketine girmez.
+- `examples/content-site`: örnek tema (Next.js App Router; uydurma bir mobilya atölyesinin sitesi). Açık site içeriği
+  koleksiyonlardan okur: bloklardan kurulu ana sayfa, yazı listesi ve yazı sayfası, değişiklik kancasıyla tazelenen
+  önbellek, taslak önizlemesi ve görsel düzenleme işaretleri. `/admin` altında sitenin kendi admin paneli vardır:
+  site kullanıcısı girişi (oturum `HttpOnly` çerezde, API yalnız sunucudan çağrılır), parola belirleme ve sıfırlama,
+  şemadan kurulan kayıt formu (taslak, yayın, yayından alma), kullanıcı daveti ve roller (izin tablosu). Panel proje
+  anahtarı kullanmaz; her çağrı kişinin oturumuyla gider, sayfadaki denetimler yalnız neyin gösterileceğine karar verir.
+  `content/schema.json` (`perafly data apply`) ve `content/seed.json` (`npm run seed`) örnek içeriği kurar.
+- Örnek, paket npm'de olana dek derlenmiş kopyasını kendi klasöründe taşır (`vendor/perafly-site/`): `perafly publish`
+  yalnız o klasörü yükler, derleme barındırıcıda yapılır. `npm run example:sync` paketi derleyip kopyayı ve kaynağın
+  özetini (`SOURCE.json`) yeniler; `test/example.test.ts` kaynak değişip kopya yenilenmediyse düşer, ayrıca şemayı,
+  örnek içeriği, `perafly.jsonc`'u ve panelin oturumu tarayıcıya taşımadığını denetler.
+- Beceri (`skills/perafly`, `plugins/claude-code`): "Content and Studio" bölümü ve içerik hata kodları.
+- Geliştirme bağımlılığı: `ajv` (şema testleri; `@modelcontextprotocol/sdk` ile zaten kuruluydu, artık açıkça yazılı).
+
+### Sözleşme
+
+- Eklenen komutlar, bayraklar ve `--json` alanları geriye uyumludur. Tek görünür değişiklik insan çıktısındadır:
+  `data collections ls` tablosuna `KIND` ve `DRAFTS` sütunları eklendi (`--json` sunucunun nesnesidir, alan eklendi).
+- Hata kodları sunucudan olduğu gibi gelir; yeni olanlar: `drafts_disabled`, `drafts_pending`, `collection_is_single`,
+  `collection_kind_change`, `revision_not_found`, `role_exists`, `role_in_use`, `role_limit`, `role_not_found`,
+  `role_system`, `user_exists`, `user_not_found`, `user_disabled`, `grant_exceeds_own`, `cannot_change_self`,
+  `plan_limit_site_users`. CLI'ın kendi kodu yok; e-postası bulunamayan kullanıcıda sunucununkiyle aynı
+  `user_not_found` (çıkış 20), adı bulunamayan rolde `role_not_found` kullanılır.
+
 ## 0.9.0 — yayımlanmadı (Faz 11)
 
 ### Komutlar

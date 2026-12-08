@@ -1,0 +1,101 @@
+{
+  "settings": {
+    "siteName": "Harbor & Pine",
+    "tagline": "Furniture made slowly, in a workshop by the harbor.",
+    "navigation": [
+      { "href": "/", "label": "Workshop" },
+      { "href": "/blog", "label": "Journal" }
+    ],
+    "footerNote": "Harbor & Pine is a made-up workshop. This site is the Perafly content example.",
+    "social": [
+      { "href": "https://perafly.com", "label": "Made with Perafly", "newTab": true },
+      { "href": "/admin", "label": "Admin" }
+    ]
+  },
+  "home": {
+    "eyebrow": "Furniture workshop",
+    "title": "Tables, shelves and benches made to be handed down",
+    "lead": "We are four people and a dog in a brick workshop by the harbor. We build a few pieces a month from local oak and pine, and we fix what we built ten years ago.",
+    "hero": { "src": "/images/hero.svg", "alt": "A long oak table by a workshop window, with the harbor behind it", "width": 1200, "height": 900 },
+    "cta": { "href": "/blog", "label": "Read the journal" },
+    "sections": [
+      {
+        "type": "feature",
+        "heading": "One board, one maker",
+        "body": "<p>Every piece is built by one person from start to finish. They pick the boards, cut the joints and sign the underside.</p><ul><li>Oak and pine from within 100 km</li><li>Joints cut by hand, glued without screws</li><li>Finished with oil and wax you can renew yourself</li></ul>",
+        "image": { "src": "/images/bench.svg", "alt": "A workbench with a hand plane and a half-finished drawer", "width": 1200, "height": 900 },
+        "link": { "href": "/blog/hand-cut-dovetails", "label": "Why we still cut joints by hand" }
+      },
+      {
+        "type": "highlights",
+        "heading": "How an order goes",
+        "items": [
+          { "title": "We talk first", "text": "You tell us where the piece will stand and how it will be used. We draw it and agree on a price." },
+          { "title": "We build it", "text": "Six to ten weeks, with photos from the bench along the way." },
+          { "title": "We stay around", "text": "A wobbly leg in 2040 is still our job. Repairs cost the materials." }
+        ]
+      },
+      {
+        "type": "quote",
+        "text": "The table arrived on a Tuesday. By Friday it had homework, a birthday cake and a bicycle repair on it, and it did not mind.",
+        "name": "Ines Okafor",
+        "role": "Dining table, 2024"
+      },
+      { "type": "latestPosts", "heading": "From the journal", "count": 3 },
+      {
+        "type": "callout",
+        "heading": "Come and see the workshop",
+        "text": "We are open on Saturdays from ten to two. Bring a sketch, a measurement, or just questions.",
+        "link": { "href": "mailto:hello@example.com", "label": "Write to us" }
+      }
+    ]
+  },
+  "authors": [
+    {
+      "key": "mara",
+      "name": "Mara Lindqvist",
+      "role": "Founder and joiner",
+      "photo": { "src": "/images/author-mara.svg", "alt": "Portrait of Mara Lindqvist", "width": 400, "height": 400 },
+      "bio": "Mara started Harbor & Pine in a rented boat shed. She builds the tables and answers the phone."
+    },
+    {
+      "key": "tobias",
+      "name": "Tobias Reyes",
+      "role": "Finishing and repairs",
+      "photo": { "src": "/images/author-tobias.svg", "alt": "Portrait of Tobias Reyes", "width": 400, "height": 400 },
+      "bio": "Tobias oils, waxes and mends. He keeps a drawer of every hinge the workshop has ever used."
+    }
+  ],
+  "posts": [
+    {
+      "title": "Why we still cut dovetails by hand",
+      "slug": "hand-cut-dovetails",
+      "excerpt": "A router would be faster. Here is what the extra hour per drawer buys.",
+      "cover": { "src": "/images/post-dovetails.svg", "alt": "Two boards joined by hand-cut dovetails", "width": 1200, "height": 750 },
+      "body": "<p>A machine cuts a dovetail in a minute. By hand it takes most of an hour, and for years we asked ourselves whether anyone could tell the difference.</p><h2>What you can see</h2><p>Machine dovetails are all the same width, because the cutter is. Hand-cut ones can follow the board: narrow pins where the grain is straight, wider ones around a knot. The joint ends up as strong as the wood allows instead of as strong as the jig allows.</p><h2>What you cannot see</h2><p>The person who saws the joint has looked at that board for an hour. They know where it wants to move. That is the same person who will decide how the drawer runs.</p><blockquote>We do not do it because it is old. We do it because it makes us look at the wood.</blockquote><p>If you visit on a Saturday, ask to try a saw. Everyone's first joint is terrible, including ours.</p>",
+      "author": "mara",
+      "publishedOn": "2026-11-18",
+      "tags": ["joinery", "workshop"]
+    },
+    {
+      "title": "Oil or wax? How to look after a table",
+      "slug": "oil-or-wax",
+      "excerpt": "Ten minutes twice a year keeps an oak top looking better than the day it arrived.",
+      "cover": { "src": "/images/post-oil.svg", "alt": "A cloth and a tin of wax on an oak table top", "width": 1200, "height": 750 },
+      "body": "<p>Our tables leave the workshop with three coats of hard oil and one of wax. Neither is permanent, and that is the point: a finish you can renew is a finish that never has to be sanded off.</p><h2>Every week</h2><p>A damp cloth, then a dry one. No sprays.</p><h2>Twice a year</h2><ol><li>Wipe the top clean and let it dry.</li><li>Rub in a thin coat of oil along the grain.</li><li>Wait twenty minutes, then wipe off everything the wood did not take.</li></ol><p>Rings and scratches usually disappear with the next coat. The ones that stay are the table's diary.</p>",
+      "author": "tobias",
+      "publishedOn": "2026-10-02",
+      "tags": ["care"]
+    },
+    {
+      "title": "The oak from the old ferry pier",
+      "slug": "ferry-pier-oak",
+      "excerpt": "When the harbor rebuilt its pier, we asked for the beams. Forty of them are now drying in our loft.",
+      "cover": { "src": "/images/post-pier.svg", "alt": "Weathered oak beams stacked with spacers between them", "width": 1200, "height": 750 },
+      "body": "<p>The ferry pier stood for ninety years. Its beams were cut from oaks that were already old when they were felled, and salt water has done to them what no kiln can.</p><p>We spent the summer pulling bolts and sawing the beams into boards. They are stacked in the loft now with spacers between them, and they will stay there for two more winters.</p><h2>What they will become</h2><p>The first twelve tables are spoken for. If you would like one of the rest, <a href=\"mailto:hello@example.com\">write to us</a> and we will tell you when the boards are ready.</p>",
+      "author": "mara",
+      "publishedOn": "2026-08-21",
+      "tags": ["wood", "harbor"]
+    }
+  ]
+}

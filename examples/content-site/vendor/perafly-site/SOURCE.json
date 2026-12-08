@@ -1,0 +1,18 @@
+{
+  "package": "@perafly/site",
+  "version": "0.1.0",
+  "source": "packages/site/src",
+  "sha256": "3dda6e02b3715a284cdfa959537f101a0b020dbd9c1eb60a2b4603c98a148040",
+  "files": [
+    "chunk-QDJKDDKN.js",
+    "chunk-WDHS5OWN.js",
+    "client-Dd2pDLUX.d.ts",
+    "index.d.ts",
+    "index.js",
+    "next.d.ts",
+    "next.js",
+    "react.d.ts",
+    "react.js",
+    "studio-DDnV9XJ3.d.ts"
+  ]
+}

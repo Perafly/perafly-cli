@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://perafly.com/schemas/content.json",
+  "title": "Perafly content schema",
+  "description": "The collections of a Perafly project, applied with `perafly data apply <file>`. Collections in the file are created or updated; collections that are only in the project stay as they are. The API validates the file again and has the last word.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["collections"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "collections": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/collection" }
+    }
+  },
+  "$defs": {
+    "collection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "fields"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "description": "The collection's name in the API and in code: lowercase letters, digits, _ and -, starting with a letter. It cannot be changed later."
+        },
+        "kind": {
+          "enum": ["list", "single"],
+          "default": "list",
+          "description": "list: many records (posts, products). single: exactly one record, addressed as `single` (the home page, site settings). It cannot be changed later."
+        },
+        "label": {
+          "type": ["string", "null"],
+          "maxLength": 80,
+          "description": "The name people see in Studio. Defaults to the collection's name."
+        },
+        "drafts": {
+          "type": "boolean",
+          "default": false,
+          "description": "true: writes go to a draft and the site keeps serving the published record until someone publishes; every publish saves a revision. false: every write is live at once."
+        },
+        "fields": {
+          "type": "array",
+          "maxItems": 100,
+          "description": "The complete list of fields. A field left out of the list is removed from the collection; a field's type cannot be changed.",
+          "items": {
+            "type": "object",
+            "allOf": [{ "$ref": "#/$defs/field" }],
+            "properties": {
+              "name": { "not": { "enum": ["id", "createdAt", "updatedAt"] } }
+            }
+          }
+        },
+        "rules": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Who may call the data API with the project's keys. public: the publishable key (pfp_…, safe in the browser). secret: only the secret key (pfk_…) and the team. Site users are governed by their role, not by these rules.",
+          "properties": {
+            "read": { "$ref": "#/$defs/rule" },
+            "create": { "$ref": "#/$defs/rule" },
+            "update": { "$ref": "#/$defs/rule" },
+            "delete": { "$ref": "#/$defs/rule" }
+          }
+        },
+        "hook": {
+          "description": "A route of the site that Perafly calls when records change (signed with the project's webhook secret), e.g. to revalidate cached pages. null turns it off.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path"],
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^/(?!/)[^\\s\\\\#]*$",
+                  "maxLength": 512,
+                  "description": "A path on the site, e.g. /api/perafly/revalidate. Deliveries only go to the project's own address."
+                },
+                "events": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "enum": ["create", "update", "delete", "publish", "unpublish"] },
+                  "description": "Which changes are delivered. Default: all. In a collection with drafts, saving a draft sends nothing: the site hears publish, unpublish, and delete when a published record is deleted. create and update are sent only by collections without drafts."
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "rule": { "enum": ["public", "secret"], "default": "secret" },
+    "fieldName": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9_]{0,63}$",
+      "description": "Letters, digits and _, starting with a lowercase letter (camelCase works)."
+    },
+    "label": {
+      "type": ["string", "null"],
+      "maxLength": 80,
+      "description": "The name people see in Studio. Defaults to the field's name."
+    },
+    "maxItems": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "default": 50,
+      "description": "The most items a value may hold."
+    },
+    "field": {
+      "type": "object",
+      "required": ["name", "type"],
+      "properties": {
+        "name": { "$ref": "#/$defs/fieldName" },
+        "type": {
+          "enum": ["text", "number", "boolean", "date", "select", "json", "file", "relation", "richtext", "image", "link", "object", "list", "blocks"],
+          "description": "text: one line or a paragraph. richtext: formatted text, stored as cleaned HTML. number, boolean, date. select: one of `options`. image: { src, alt?, width?, height? }. file: a storage path (public/… or private/…). link: { href, label?, newTab? }. relation: the id of a record in `collection`. object: a group of `fields`. list: repeated `item`. blocks: a page made of typed sections (`blocks`). json: any JSON up to 32 KiB."
+        },
+        "required": {
+          "type": "boolean",
+          "default": false,
+          "description": "A record cannot be published (or, without drafts, saved) while this field is empty."
+        },
+        "indexed": {
+          "type": "boolean",
+          "default": false,
+          "description": "Lets the API filter and sort by this field. Only top-level text, number, boolean, date, select and relation fields; at most 5 per collection."
+        },
+        "label": { "$ref": "#/$defs/label" },
+        "help": {
+          "type": ["string", "null"],
+          "maxLength": 300,
+          "description": "A hint shown under the field in Studio."
+        }
+      },
+      "allOf": [{ "$ref": "#/$defs/typeOptions" }],
+      "unevaluatedProperties": false
+    },
+    "item": {
+      "type": "object",
+      "required": ["type"],
+      "description": "What every item of the list is: any type except list and blocks. A list of objects is `{ \"type\": \"object\", \"fields\": [...] }`.",
+      "properties": {
+        "type": { "enum": ["text", "number", "boolean", "date", "select", "json", "file", "relation", "richtext", "image", "link", "object"] }
+      },
+      "allOf": [{ "$ref": "#/$defs/typeOptions" }],
+      "unevaluatedProperties": false
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/fieldName",
+          "description": "The block type. In a record every block carries it as `type`, e.g. { \"type\": \"hero\", \"title\": \"…\" }."
+        },
+        "label": { "$ref": "#/$defs/label" },
+        "fields": {
+          "type": "array",
+          "maxItems": 50,
+          "description": "The block's fields. May be empty (a divider). A field cannot be named `type`.",
+          "items": {
+            "type": "object",
+            "allOf": [{ "$ref": "#/$defs/field" }],
+            "properties": {
+              "name": { "not": { "const": "type" } }
+            }
+          }
+        }
+      }
+    },
+    "typeOptions": {
+      "type": "object",
+      "allOf": [
+        {
+          "if": { "required": ["type"], "properties": { "type": { "enum": ["text", "richtext"] } } },
+          "then": {
+            "properties": {
+              "maxLength": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000,
+                "description": "The most characters. Default: 10000 for text, 50000 for richtext."
+              }
+            }
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "number" } } },
+          "then": {
+            "properties": {
+              "min": { "type": ["number", "null"] },
+              "max": { "type": ["number", "null"] },
+              "integer": { "type": "boolean", "default": false, "description": "Only whole numbers." }
+            }
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "select" } } },
+          "then": {
+            "required": ["options"],
+            "properties": {
+              "options": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": { "type": "string", "minLength": 1, "maxLength": 100 }
+              }
+            }
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "relation" } } },
+          "then": {
+            "required": ["collection"],
+            "properties": {
+              "collection": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                "description": "The collection the record belongs to. It must be in this file or already in the project. It cannot be changed later."
+              }
+            }
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "object" } } },
+          "then": {
+            "required": ["fields"],
+            "properties": {
+              "fields": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 50,
+                "items": { "$ref": "#/$defs/field" }
+              }
+            }
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "list" } } },
+          "then": {
+            "required": ["item"],
+            "properties": {
+              "item": { "$ref": "#/$defs/item" },
+              "maxItems": { "$ref": "#/$defs/maxItems" }
+            }
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "blocks" } } },
+          "then": {
+            "required": ["blocks"],
+            "properties": {
+              "blocks": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 30,
+                "items": { "$ref": "#/$defs/block" }
+              },
+              "maxItems": { "$ref": "#/$defs/maxItems" }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

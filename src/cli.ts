@@ -20,6 +20,7 @@ import * as agentCmd from "./commands/agent.js";
 import * as observe from "./commands/observe.js";
 import * as accessCmd from "./commands/access.js";
 import * as dataCmd from "./commands/data.js";
+import * as siteCmd from "./commands/site.js";
 import * as envCmd from "./commands/env.js";
 import * as storageCmd from "./commands/storage.js";
 import * as sftpCmd from "./commands/sftp.js";
@@ -249,24 +250,42 @@ export const run = async (argv: readonly string[], deps: ContextDeps = {}): Prom
         .action(action((ctx) => dataCmd.collectionsLs(ctx)));
     collections.command("ls").description("List collections with field and record counts, rules and hook").action(action((ctx) => dataCmd.collectionsLs(ctx)));
     collections.command("show <name>").description("Show a collection's fields, rules and change hook").action(action((ctx, name: string) => dataCmd.collectionsShow(ctx, name)));
-    collections.command("create <name>").description("Create a collection from a JSON schema { fields, rules?, hook? }")
+    collections.command("create <name>").description("Create a collection from a JSON schema { kind?, label?, drafts?, fields, rules?, hook? }")
         .requiredOption("--schema <file>", "schema file, or - for stdin")
         .action(action((ctx, name: string, opts: any) => dataCmd.collectionsCreate(ctx, name, { schema: opts.schema })));
-    collections.command("update <name>").description("Change fields (the full list), rules or the hook from a JSON schema")
+    collections.command("update <name>").description("Change the label, drafts, fields (the full list), rules or the hook from a JSON schema")
         .requiredOption("--schema <file>", "schema file, or - for stdin")
         .action(action((ctx, name: string, opts: any) => dataCmd.collectionsUpdate(ctx, name, { schema: opts.schema })));
     collections.command("rm <name>").description("Delete a collection and all its records (asks to confirm)").action(action((ctx, name: string) => dataCmd.collectionsRm(ctx, name, { yes: ctx.flags.yes })));
+    data.command("apply [file]").description("Create or update the collections in a content schema file { collections: [...] }; deletes nothing")
+        .option("--dry-run", "show what would be created and updated; change nothing")
+        .addHelpText("after", "\nThe file is JSON: { \"collections\": [{ \"name\": \"posts\", \"label\": \"Posts\", \"drafts\": true, \"fields\": [...] }, ...] } (or - for stdin).\nCollections that are in the project but not in the file stay as they are. A collection's kind (list or single) cannot be changed.\nExample:\n  perafly data apply content.schema.json --dry-run")
+        .action(action((ctx, file: string | undefined, opts: any) => dataCmd.apply(ctx, file, { dryRun: opts.dryRun })));
     data.command("ls <collection>").description("List records")
         .option("--filter <expr>", "field=value or field:op=value (op: eq, ne, gt, gte, lt, lte, in); repeatable", collect, [])
         .option("--sort <fields>", "e.g. -createdAt (at most two, comma-separated)")
         .option("--limit <n>", "records per page (1–100)")
         .option("--cursor <cursor>", "next page")
-        .action(action((ctx, collection: string, opts: any) => dataCmd.recordsLs(ctx, collection, { filter: opts.filter, sort: opts.sort, limit: opts.limit, cursor: opts.cursor })));
-    data.command("get <collection> <id>").description("Show a record").action(action((ctx, collection: string, id: string) => dataCmd.recordsGet(ctx, collection, id)));
+        .option("--draft", "the working copies instead of what is published (collections with drafts)")
+        .action(action((ctx, collection: string, opts: any) => dataCmd.recordsLs(ctx, collection, { filter: opts.filter, sort: opts.sort, limit: opts.limit, cursor: opts.cursor, draft: opts.draft })));
+    data.command("get <collection> <id>").description("Show a record (the id of a single collection's record is: single)")
+        .option("--draft", "the working copy instead of what is published (collections with drafts)")
+        .action(action((ctx, collection: string, id: string, opts: any) => dataCmd.recordsGet(ctx, collection, id, { draft: opts.draft })));
     data.command("add <collection>").description("Add a record from JSON (a file or stdin)").option("--file <file>", "record JSON file, or - for stdin (default: stdin)")
-        .action(action((ctx, collection: string, opts: any) => dataCmd.recordsAdd(ctx, collection, { file: opts.file })));
+        .option("--publish", "publish it in the same request (collections with drafts)")
+        .action(action((ctx, collection: string, opts: any) => dataCmd.recordsAdd(ctx, collection, { file: opts.file, publish: opts.publish })));
     data.command("update <collection> <id>").description("Change some fields of a record from JSON (null removes a field)").option("--file <file>", "JSON file, or - for stdin (default: stdin)")
-        .action(action((ctx, collection: string, id: string, opts: any) => dataCmd.recordsUpdate(ctx, collection, id, { file: opts.file })));
+        .option("--publish", "publish the result in the same request (collections with drafts)")
+        .action(action((ctx, collection: string, id: string, opts: any) => dataCmd.recordsUpdate(ctx, collection, id, { file: opts.file, publish: opts.publish })));
+    data.command("publish <collection> <id>").description("Publish a record's working copy: the site starts serving it").action(action((ctx, collection: string, id: string) => dataCmd.recordsPublish(ctx, collection, id)));
+    data.command("unpublish <collection> <id>").description("Take a record off the site; the working copy stays (asks to confirm)")
+        .action(action((ctx, collection: string, id: string) => dataCmd.recordsUnpublish(ctx, collection, id, { yes: ctx.flags.yes })));
+    const revisions = data.command("revisions").description("What a record looked like each time it was published (the last 20)");
+    revisions.command("ls <collection> <id>").description("List a record's published revisions").action(action((ctx, collection: string, id: string) => dataCmd.revisionsLs(ctx, collection, id)));
+    revisions.command("get <collection> <id> <revision>").description("Show a revision's fields (rev_…)")
+        .action(action((ctx, collection: string, id: string, revision: string) => dataCmd.revisionsGet(ctx, collection, id, revision)));
+    revisions.command("restore <collection> <id> <revision>").description("Copy a revision into the record's working copy; nothing is published (asks to confirm)")
+        .action(action((ctx, collection: string, id: string, revision: string) => dataCmd.revisionsRestore(ctx, collection, id, revision, { yes: ctx.flags.yes })));
     data.command("rm <collection> <id>").description("Delete a record (asks to confirm)").action(action((ctx, collection: string, id: string) => dataCmd.recordsRm(ctx, collection, id, { yes: ctx.flags.yes })));
     data.command("export <collection>").description("Export every record as CSV or JSON to a file or stdout")
         .addOption(new Option("--format <format>", "file format").choices(["csv", "json"]).default("csv"))
@@ -279,6 +298,59 @@ export const run = async (argv: readonly string[], deps: ContextDeps = {}): Prom
         .action(action((ctx, opts: any) => dataCmd.keys(ctx, { createSecret: opts.createSecret, rotatePublishable: opts.rotatePublishable, revokeSecret: opts.revokeSecret, yes: ctx.flags.yes })));
     data.command("hooks").description("The last 50 change hook deliveries").option("--collection <name>", "only this collection")
         .action(action((ctx, opts: any) => dataCmd.hooks(ctx, { collection: opts.collection })));
+
+    // Faz 12: site kullanıcıları, roller ve Stüdyo (backend docs/API.md §23)
+    const users = program.command("users").description("Site users: the people who edit this project's content in Studio or the site's own admin (not Perafly accounts)")
+        .action(action((ctx) => siteCmd.usersLs(ctx)));
+    users.command("ls").description("List site users with role, status and last sign-in").action(action((ctx) => siteCmd.usersLs(ctx)));
+    users.command("get <user>").description("Show a site user (usr_… or email)").action(action((ctx, who: string) => siteCmd.usersGet(ctx, who)));
+    users.command("invite <email>").description("Invite a person; they get an email with a link to set a password")
+        .option("--role <role>", "role name (see: perafly roles ls)")
+        .option("--name <name>", "display name")
+        .addOption(new Option("--locale <locale>", "language of the invitation email").choices(["en", "tr"]))
+        .option("--show-link", "also print the set-password link once (a credential; not with --json)")
+        .action(action((ctx, email: string, opts: any) => siteCmd.usersInvite(ctx, email, { role: opts.role, name: opts.name, locale: opts.locale, showLink: opts.showLink })));
+    users.command("update <user>").description("Change a site user's role or name, or stop or allow their sign-in")
+        .option("--role <role>", "new role")
+        .option("--name <name>", "new display name")
+        .option("--disable", "stop sign-in and end their sessions")
+        .option("--enable", "allow sign-in again")
+        .action(action((ctx, who: string, opts: any) => siteCmd.usersUpdate(ctx, who, { role: opts.role, name: opts.name, disable: opts.disable, enable: opts.enable })));
+    users.command("rm <user>").description("Delete a site user (asks to confirm)").action(action((ctx, who: string) => siteCmd.usersRm(ctx, who, { yes: ctx.flags.yes })));
+    users.command("password-link <user>").description("Email a site user a new link to set a password (earlier links stop working)")
+        .option("--show-link", "also print the link once (a credential; not with --json)")
+        .action(action((ctx, who: string, opts: any) => siteCmd.usersPasswordLink(ctx, who, { showLink: opts.showLink })));
+
+    const GRANT_HELP = "\nGrants: --content takes <collection>=<actions> and can repeat. Actions: read, create, update, delete, publish; or all, none, inherit.\n* is every collection without its own row; a collection's own row replaces it (posts=none closes posts; posts=inherit removes the row).\nExamples:\n  perafly roles create writer --label Writer --content '*=read' --content posts=read,create,update --media write\n  perafly roles update writer --content posts=all --manage-users\n  perafly roles update writer --grants grants.json     { \"content\": { \"*\": [\"read\"] }, \"media\": \"read\", \"users\": false }";
+    const roles = program.command("roles").description("Roles of site users: what each role may do with content, media and other users")
+        .action(action((ctx) => siteCmd.rolesLs(ctx)));
+    roles.command("ls").description("List roles with their grants and how many users have them").action(action((ctx) => siteCmd.rolesLs(ctx)));
+    roles.command("show <role>").description("Show a role's grants per collection").action(action((ctx, role: string) => siteCmd.rolesShow(ctx, role)));
+    roles.command("create <name>").description("Create a role (a role cannot give more than the signed-in caller has)")
+        .option("--label <label>", "name shown to people")
+        .option("--grants <file>", "grants JSON { content, media, users }, or - for stdin")
+        .option("--content <expr>", "<collection|*>=<actions>; repeatable", collect, [])
+        .addOption(new Option("--media <level>", "media library access").choices(["none", "read", "write"]))
+        .option("--manage-users", "may invite and manage site users")
+        .addHelpText("after", GRANT_HELP)
+        .action(action((ctx, name: string, opts: any) => siteCmd.rolesCreate(ctx, name, { label: opts.label, grants: opts.grants, content: opts.content, media: opts.media, manageUsers: opts.manageUsers })));
+    roles.command("update <role>").description("Change a role's label or grants; flags change only what they name")
+        .option("--label <label>", "name shown to people")
+        .option("--grants <file>", "the complete grants JSON { content, media, users }, or - for stdin")
+        .option("--content <expr>", "<collection|*>=<actions>; repeatable", collect, [])
+        .addOption(new Option("--media <level>", "media library access").choices(["none", "read", "write"]))
+        .option("--manage-users", "may invite and manage site users")
+        .option("--no-manage-users", "may not manage site users")
+        .addHelpText("after", GRANT_HELP)
+        .action(action((ctx, role: string, opts: any) => siteCmd.rolesUpdate(ctx, role, { label: opts.label, grants: opts.grants, content: opts.content, media: opts.media, manageUsers: opts.manageUsers })));
+    roles.command("rm <role>").description("Delete a role nobody has (asks to confirm)").action(action((ctx, role: string) => siteCmd.rolesRm(ctx, role, { yes: ctx.flags.yes })));
+
+    program.command("studio").description("Open Perafly Studio, the content editor of this project; or set where the site previews drafts")
+        .option("--local [address]", "edit visually against the site running on this computer (default http://localhost:3000)")
+        .option("--preview-path <path>", "the site's draft preview route, e.g. /api/perafly/preview (none clears it)")
+        .option("--set-password-path <path>", "the site's own set-password page for site users (none uses Studio's)")
+        .addHelpText("after", "\nWithout options it prints the Studio address; in an interactive terminal it also opens it in the browser.\nExamples:\n  perafly studio\n  perafly studio --local 3000\n  perafly studio --preview-path /api/perafly/preview")
+        .action(action((ctx, opts: any) => siteCmd.studio(ctx, { previewPath: opts.previewPath, setPasswordPath: opts.setPasswordPath, local: opts.local })));
 
     const envGroup = program.command("env").description("Environment variables of the project; changes apply from the next version");
     envGroup.command("ls").description("List variables (sensitive values are never shown)").action(action((ctx) => envCmd.ls(ctx)));

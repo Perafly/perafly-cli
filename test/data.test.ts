@@ -117,7 +117,7 @@ describe("data: koleksiyonlar ve kayıtlar", () => {
         expect(calls).toHaveLength(0);
     });
 
-    test("koleksiyon: şema dosyadan (yalnız fields/rules/hook gider), Idempotency-Key; liste ve gösterim; silme onay ister", async () => {
+    test("koleksiyon: şema dosyadan (yalnız şema anahtarları gider), Idempotency-Key; liste ve gösterim; silme onay ister", async () => {
         await writeFile(join(dir, "schema.json"), JSON.stringify({ $schema: "x", name: "ignored", fields: COLLECTION.fields, rules: COLLECTION.rules }));
         const created = await cli(["data", "collections", "create", "posts", "--schema", "schema.json", "--project", "acme", "--cwd", dir], () => ({ status: 201, json: COLLECTION }));
         expect(created.code).toBe(0);
@@ -130,7 +130,7 @@ describe("data: koleksiyonlar ve kayıtlar", () => {
         expect((await cli(["data", "collections", "create", "Bad Name", "--schema", "-", "--project", "acme"], () => undefined, {}, "[]")).code).toBe(2);
 
         const ls = await cli(["data", "collections", "--project", "acme"], () => ({ status: 200, json: { data: [COLLECTION] } }));
-        expect(ls.stdout).toMatch(/posts\s+2\s+2\s+read public · create secret/);
+        expect(ls.stdout).toMatch(/posts\s+list\s+2\s+2\s+no\s+read public · create secret/);
         const show = await cli(["data", "collections", "show", "posts", "--project", "acme"], () => ({ status: 200, json: COLLECTION }));
         expect(show.stdout).toMatch(/status\s+select\s+no\s+yes\s+draft, published/);
 

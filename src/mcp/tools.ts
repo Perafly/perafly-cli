@@ -32,7 +32,11 @@ export const HIDDEN_OPERATIONS = new Set([
     "exportCollection", "createStorageUpload", "uploadStorageFile", "downloadStorageFile",
     // Depo bağlamak ve çataldan gelen kodu (projenin ortam değişkenleriyle) derletmek kişinin kararıdır (backend
     // docs/API.md §21.1); barındırılan MCP ile aynı
-    "setProjectGit", "disconnectProjectGit", "approveGitBuild"
+    "setProjectGit", "disconnectProjectGit", "approveGitBuild",
+    // Site oturumu site kullanıcısının kimliğidir (takım kimliğiyle çağrılmaz); kişi eklemek, rol vermek ve belirteç
+    // üretmek kişinin kararıdır (backend docs/API.md §23.5–§23.7); barındırılan MCP ile aynı
+    "siteLogin", "siteLogout", "getSiteSession", "updateSiteSession", "forgotSitePassword", "setSitePassword", "createPreviewSession",
+    "createSiteUser", "updateSiteUser", "deleteSiteUser", "createSitePasswordLink", "createSiteRole", "updateSiteRole", "deleteSiteRole"
 ]);
 
 /** İşlem → gereken izin; `null` her kimlik görür. Listede olmayan işlem araç olmaz. */
@@ -49,6 +53,11 @@ export const OPERATION_PERMISSION: Record<string, string | null> = {
     listRecords: "projects.read", getRecord: "projects.read", createRecord: "projects.write", updateRecord: "projects.write", deleteRecord: "projects.write",
     getDataKeys: "projects.read", listHookDeliveries: "projects.read", listEnvVars: "env.read",
     listStorage: "projects.read", getStorageFile: "projects.read", moveStorage: "projects.write", deleteStorage: "projects.write", listSftpAccounts: "projects.read",
+    // İçerik (backend docs/API.md §23): ajan taslağı yazar, yayınlar, geçmişi okur; site kullanıcılarını ve rolleri yalnız
+    // görür. Barındırılan MCP ile aynı (app/mcp/hosted.ts)
+    publishRecord: "projects.write", unpublishRecord: "projects.write", listRecordRevisions: "projects.read", getRecordRevision: "projects.read",
+    restoreRecordRevision: "projects.write", listSiteUsers: "projects.read", getSiteUser: "projects.read", listSiteRoles: "projects.read",
+    getContentSettings: "projects.read", updateContentSettings: "projects.write",
     // Git (backend docs/API.md §21): ajan derlemeleri ve dal adreslerini okuyup hatayı bulabilsin
     getProjectGit: "projects.read", listGitBuilds: "projects.read", listProjectBranches: "projects.read",
     // Faz 11 (backend docs/API.md §15.3, §22.3, §22.4): adresten proje (CLI `inspect`), herkese açık planlar, belge

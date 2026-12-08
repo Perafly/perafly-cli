@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" role="img" aria-labelledby="t">
+<title id="t">Portrait of Mara Lindqvist</title>
+<rect width="400" height="400" fill="#2e5b46"/>
+<path d="M58 400v-56c0-48 34-72 82-76h120c48 4 82 28 82 76v56z" fill="#f2f0ea"/>
+<path d="M142 268h116l-10 132H152z" fill="#c9965a"/>
+<g fill="#9c6a38"><rect x="138" y="268" width="14" height="132" transform="rotate(-6 138 268)"/><rect x="248" y="268" width="14" height="132" transform="rotate(6 262 268)"/></g>
+<rect x="172" y="222" width="56" height="54" fill="#d9a77c"/>
+<circle cx="200" cy="168" r="74" fill="#e0b38c"/>
+<path d="M126 172a74 74 0 0 1 148 0c-20-22-46-34-74-34s-54 12-74 34z" fill="#1f2522"/>
+<circle cx="200" cy="82" r="32" fill="#1f2522"/>
+<path d="M266 104l46-34 8 10-46 34z" fill="#a2523a"/>
+<path d="M312 70l14-10-6 20z" fill="#e2bf8a"/>
+</svg>

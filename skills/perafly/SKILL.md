@@ -1,6 +1,6 @@
 ---
 name: perafly
-description: Publish websites with Perafly and manage their versions, data, files, environment variables and Git builds. Use when the user wants to publish, deploy, preview, promote, roll back or check a site on Perafly (*.perafly.app), store records or files for it, connect a folder or repository to a Perafly project, or publish from Git or CI.
+description: Publish websites with Perafly and manage their versions, content, data, files, environment variables and Git builds. Use when the user wants to publish, deploy, preview, promote, roll back or check a site on Perafly (*.perafly.app), model or edit its content (collections, drafts, publishing, Perafly Studio), store records or files for it, connect a folder or repository to a Perafly project, or publish from Git or CI.
 ---
 
 # Perafly
@@ -71,6 +71,38 @@ SFTP accounts.
   ~/.ssh/id_ed25519.pub` or `perafly data export <collection> --out file.csv`. Never ask for a secret in the chat
   and never pass one as a command argument.
 
+## Content and Studio
+
+A site's editable content lives in the same data layer: collections are the content types. People edit them in
+**Perafly Studio** (the hosted editor) or in an admin panel the site ships itself; both use the open API, so anything
+Studio does a site can do with `@perafly/site`.
+
+- **Content schema.** Describe the collections in one file and apply it: `perafly data apply content.schema.json`
+  (run it with `--dry-run` first). It creates and updates collections and deletes nothing. Start the file with
+  `"$schema": "https://perafly.com/schemas/content.json"`. `kind: "single"` is a collection with exactly one record,
+  addressed as `single` (the home page, site settings). `drafts: true` keeps a draft next to the published record.
+  Field types: `text`, `number`, `boolean`, `date`, `select`, `json`, `file`, `relation`, `richtext`, `image`
+  (`{ src, alt }`), `link` (`{ href, label }`), `object` (`fields`), `list` (`item`), `blocks` (`blocks`: typed page
+  sections; every value carries its block name as `type`).
+- **Drafts and publishing.** In a collection with drafts, `createRecord` and `updateRecord` write the draft
+  (`publish: true` publishes in the same call) and `listRecords` and `getRecord` return what is published unless
+  `draft: true`. `publishRecord`, `unpublishRecord`; `listRecordRevisions`, `getRecordRevision`,
+  `restoreRecordRevision` (copies a revision into the draft; it doesn't publish). `_status` is `draft`, `published` or
+  `changed` (published, with unpublished changes). CLI: `perafly data publish posts rec_…`, `perafly data ls posts
+  --draft --json`, `perafly data revisions ls posts rec_…`. Report content as live only after you published it.
+- **In the site's code** use `@perafly/site`: `serverClient()` from `@perafly/site/next` reads published content
+  (and drafts while previewing), `editable(collection, record)` marks elements for visual editing, `<PeraflyBridge />`
+  goes in the layout, `revalidateHandler()` is the collection's change hook and `previewHandler()` the draft preview
+  route. Then point Studio at the preview route once: `updateContentSettings` with `previewPath:
+  "/api/perafly/preview"` (CLI: `perafly studio --preview-path /api/perafly/preview`).
+- **Studio.** `getContentSettings` returns `studioUrl`: give that address to the user. `perafly studio --local` opens
+  visual editing against the site running on `http://localhost:3000`.
+- **Site users and roles** are the people who edit content. They are not Perafly accounts and only reach this
+  project's content, as far as their role allows. You can read them (`listSiteUsers`, `getSiteUser`,
+  `listSiteRoles`). **Only the user can** invite, change or remove site users, create or change roles and send
+  password links: `perafly users invite <email> --role editor`, `perafly roles create writer --content '*=read'
+  --content posts=read,create,update --media write`. Never ask for a set-password link or a password in the chat.
+
 ## Git and CI
 
 Team projects build from Git: a push to the production branch publishes to live, other branches become branch
@@ -102,7 +134,11 @@ Errors carry a stable `code` (RFC 9457). Common ones: `path_blocked` (a file isn
 (nothing changed), `approval_required`, `approval_declined`, `version_not_ready`, `rate_limited` (wait for
 `Retry-After`). Data and storage: `field_not_indexed` (mark the field `indexed` to filter or sort by it),
 `rule_requires_person`, `record_too_large` (64 KB), `storage_path_invalid` (paths start with `public/` or
-`private/`), `storage_exists` (pass `overwrite`). `plan_limit_*` and `plan_feature_unavailable` (HTTP 402, CLI exit
-30) mean the plan doesn't allow it: tell the user; don't work around it. Git: `git_build_not_awaiting` (the build is
+`private/`), `storage_exists` (pass `overwrite`). Content: `drafts_disabled` (the collection has no drafts: writes are live at
+once), `collection_is_single` (address the record as `single`), `collection_kind_change` and `field_type_change` (a
+collection's kind and a field's type can't change; add a new field or collection instead), `relation_not_found` (the
+linked record doesn't exist), `drafts_pending` (publish or delete the drafts before turning drafts off),
+`grant_exceeds_own` and `cannot_change_self` (site users and roles). `plan_limit_*` and `plan_feature_unavailable`
+(HTTP 402, CLI exit 30) mean the plan doesn't allow it: tell the user; don't work around it. Git: `git_build_not_awaiting` (the build is
 not waiting for approval), `git_repository_not_found` (the repository isn't in the team's GitHub installations),
 `github_not_configured` (GitHub isn't available; direct push still works).

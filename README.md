@@ -2,7 +2,7 @@
 
 **`perafly` komutu (kısa adı `pf`): bir klasörü canlı adrese çevirir, ajanları Perafly'a bağlar.**
 
-> **Durum (15 Kasım 2026): Faz 3–11 komutları çalışıyor, npm'de henüz yayında değil (`0.9.0`).** Faz 3: `login`
+> **Durum (8 Aralık 2026): Faz 3–12 komutları çalışıyor, npm'de henüz yayında değil (`0.10.0`).** Faz 3: `login`
 > (cihaz akışı, `--token-stdin`), `logout`, `whoami`, `teams ls`, `profiles`, `switch`, `init`, `link`, `unlink`,
 > `status`, `open`, `publish` (hesapsız yayın dahil), `versions`, `promote`, `rollback`, `operations get|wait`,
 > `projects ls|get|create|update|rm|claim`, `logs build`. Faz 4: onay bekleme (`publish`, `promote`, `rollback`;
@@ -11,7 +11,10 @@
 > `data ls|get|add|update|rm|export|keys|hooks`, `env ls|set|rm`, `storage ls|put|get|mv|rm|sync`, `sftp ls|add|rm`. Faz 10:
 > `git [status]`, `git remote`, `git credential`, `git set|disconnect|builds|approve`, `branches`, CI'da `publish`'in dal
 > ve işleme algılaması (`--branch`, `--commit`). Faz 11: `api`, `inspect`, `docs`, `doctor` (§2.9),
-> `publish --access`, `agent --session|--new|--detach`. Planlananlar (kodda yok): `projects transfer` (backend ucu yok),
+> `publish --access`, `agent --session|--new|--detach`. Faz 12: `data apply`, `data publish|unpublish`,
+> `data revisions ls|get|restore`, `data ls|get --draft`, `data add|update --publish`, `users`, `roles`, `studio` (§2.10)
+> ve sitelerin kullandığı `@perafly/site` paketi (`packages/site`), örnek tema (`examples/content-site`).
+> Planlananlar (kodda yok): `projects transfer` (backend ucu yok),
 > `publish --build-command` ve diğer `build` bayrakları, `skills status|remove` ve `plugins` komutları (beceri bugün
 > `setup agent` ile kurulur). Kurulum:
 > `npm install && npm run build`, sonra `node dist/cli.js`. Denetim: `npm run typecheck && npm test && npm run build`.
@@ -108,10 +111,17 @@ kodda yoktur; komut ya da bayrak verilirse CLI onu tanımaz.
 | `domains add\|check\|ls\|rm` | Özel alan adı ekler, kurulacak DNS kaydını ve durumunu gösterir, listeler, kaldırır (onaylı) | 8 (bitti) |
 | `share`, `share public\|private\|link\|password\|add\|rm` | Erişim modu; bağlantı (bir kez gösterilir), parola (stdin), kişi ile paylaşım; istekler panelde ve mobilde onaylanır | 8 (bitti) |
 | `env ls\|set\|rm` | Ortam değişkenleri (§2.8); değer stdin'den ya da yankısız sorudan, argümandan asla; `--plain` görünür değer; değişiklik sonraki sürümde; `rm` onaylı | 9 (bitti) |
-| `data collections [ls]\|show\|create\|update\|rm` | Headless veri katmanı: koleksiyon şemaları (backend §5, API §20.1); şema dosyadan ya da stdin'den (`--schema`); `rm` kayıtlarla birlikte siler (onaylı) | 9 (bitti) |
-| `data ls\|get\|add\|update\|rm\|export` | Kayıtlar (§2.8): `--filter alan=değer`, `--filter alan:op=değer`, `--sort`, sayfalama; kayıt JSON'u dosyadan ya da stdin'den; `export` CSV ya da JSON | 9 (bitti) |
+| `data collections [ls]\|show\|create\|update\|rm` | Headless veri katmanı: koleksiyon şemaları (backend §5, API §20.1, §23.1); şema dosyadan ya da stdin'den (`--schema`: `{ kind?, label?, drafts?, fields, rules?, hook? }`); `rm` kayıtlarla birlikte siler (onaylı) | 9 (bitti); içerik alanları 12 |
+| `data ls\|get\|add\|update\|rm\|export` | Kayıtlar (§2.8): `--filter alan=değer`, `--filter alan:op=değer`, `--sort`, sayfalama; kayıt JSON'u dosyadan ya da stdin'den; `export` CSV ya da JSON; taslaklı koleksiyonda `--draft` (okuma) ve `--publish` (yazma) | 9 (bitti); `--draft`, `--publish` 12 |
 | `data keys`, `data hooks` | Yayınlanabilir anahtar (sır değil), gizli anahtar (`--create-secret`, bir kez gösterilir), `--rotate-publishable`, `--revoke-secret`; son kanca teslimleri | 9 (bitti) |
 | `storage ls\|put\|get\|mv\|rm\|sync` | Proje depolaması: yol adresli dosyalar (§2.7); `sync` eksik ya da boyutu farklı dosyaları yükler, silmez; `rm` onaylı | 9 (bitti) |
+| **İçerik: şema, yayın, site kullanıcıları, Stüdyo** | | |
+| `data apply [dosya]` | İçerik şeması dosyasındaki (`{ collections: [...] }`, şeması `schemas/content.json`) koleksiyonları oluşturur ya da günceller; hiçbir şeyi silmez; `--dry-run` (§2.10) | 12 (bitti) |
+| `data publish\|unpublish <koleksiyon> <kayıt>` | Taslağı yayınlar; yayından alır (onaylı). Tekil koleksiyonun kaydı `single` | 12 (bitti) |
+| `data revisions ls\|get\|restore` | Kaydın yayın geçmişi (son 20); `restore` sürümü taslağa yazar, yayınlamaz (onaylı) | 12 (bitti) |
+| `users [ls]\|get\|invite\|update\|rm\|password-link` | Site kullanıcıları (Perafly hesabı değil; yalnız projenin içeriği): davet e-postayla gider, parola bağlantısı çıktıya yazılmaz (`--show-link` yalnız insan çıktısında); `<kullanıcı>` `usr_…` ya da e-posta (§2.10) | 12 (bitti) |
+| `roles [ls]\|show\|create\|update\|rm` | Site kullanıcılarının rolleri: koleksiyon başına işler, medya, kullanıcı yönetimi; `--content`, `--media`, `--manage-users` ya da `--grants <dosya>` (§2.10) | 12 (bitti) |
+| `studio` | Stüdyo'nun (içerik editörü) adresi; terminalde tarayıcıda açar. `--local [adres]` görsel düzenlemeyi bu bilgisayardaki siteyle açar; `--preview-path`, `--set-password-path` içerik ayarları (§2.10) | 12 (bitti) |
 | **Gözlem** | | |
 | `logs [access\|runtime\|build]` | Logları gösterir ve izler (§2.2); `logs build` barındırıcının derleme logu | `build` 3; diğerleri 7 |
 | `metrics`, `top` | Projenin trafiği (istek, görüntüleme, ziyaretçi, yollar) ve çalışma ölçümleri (§2.3); `top` takımın projelerini sıralar | 7 |
@@ -348,7 +358,7 @@ Koleksiyon ve kayıtlar projenin headless veri katmanıdır (backend API §20.1�
 geçerlidir (§20.5). İkisi de yalnız takım projesindedir.
 
 ```bash
-perafly data collections create posts --schema posts.schema.json     # { fields, rules?, hook? }
+perafly data collections create posts --schema posts.schema.json     # { kind?, label?, drafts?, fields, rules?, hook? }
 perafly data ls posts --filter status=published --filter views:gte=100 --sort -createdAt --limit 20
 echo '{"title":"Hello"}' | perafly data add posts
 perafly data export posts --format csv --out posts.csv
@@ -403,6 +413,42 @@ No failures, 1 warning(s).
 | `inspect <adres>` | `GET /v1/lookup?url=` (`lookupUrl`, `projects.read`; proje anahtarı da olur): tür (canlı, sürüm, dal önizlemesi, özel alan adı, depolama dosyası), proje, canlı sürüm, adresin gösterdiği sürüm ve dal. Başka takımın projesi ve bilinmeyen adres 404: "bu kimliğin göreceği bir Perafly projesi değil" (çıkış 20); biçimsiz adres çıkış 2. `--json` sunucunun nesnesi |
 | `docs <sorgu>` | `GET /v1/docs/search` (`searchDocs`): kimlik gönderilmez. `--lang en\|tr` (varsayılan sistem dili: `LC_ALL`, `LC_MESSAGES`, `LANG`, `LANGUAGE` `tr` ile başlıyorsa tr, değilse en), `--limit 1–20` (varsayılan 8). Sonuç başlık, bağlam, adres ve kısa alıntı; `--json` liste. Dizin alınamazsa 503 `docs_unavailable` (çıkış 1) anlaşılır iletiyle |
 | `doctor` | Satırlar: Node.js (≥ 22), CLI sürümü ve kurulum türü (npm paketi, npx, tek dosya ikili, yerel derleme), API adresi ve erişimi (kimliksiz `GET /v1/plans`, süre), profil ve takım, kimlik deposu (anahtar zinciri, düz dosya ve izni `0600` mı, `PERAFLY_TOKEN`, klasör anahtarı), giriş geçerli mi (`GET /v1/me`), proje bağı (`GET /v1/projects/{id}`), `perafly.jsonc` şemaya uygun mu, Git'te Perafly itme adresi ve kimlik yardımcısı, ajan istemcilerinde (Claude Code, Cursor, Codex) MCP yapılandırması, becerinin bu sürümle aynılığı ve `perafly`'ın PATH'te olup olmadığı. Ağ isteği yalnız API'ye gider; anahtarın değeri hiçbir satıra, `--json`'a ya da hataya yazılmaz. `--json`: `{ data: { ok, summary, checks: [{ id, title, status: ok\|warn\|fail, message, hint }] } }`. FAIL varsa rapordan sonra `doctor_check_failed` (çıkış 1); WARN çıkış kodunu değiştirmez. Yapılandırma dosyası bozuksa rapor yine yazılır (`Settings` FAIL) |
+
+### 2.10 İçerik: `data apply`, yayın, `users`, `roles`, `studio`
+
+Bir sitenin içeriği projenin veri katmanında durur (backend API §23): koleksiyonlar içerik türleridir (`kind: list`
+çok kayıt, `single` tek kayıt), `drafts: true` koleksiyonda yazım taslağa gider ve site yayınlanana dek eski hâli
+sunar. İçeriği **Stüdyo** (Perafly'ın hazır editörü) ya da sitenin kendi admin paneli düzenler; ikisi de aynı açık
+API'yi kullanır (`@perafly/site`, `packages/site/README.md`). Düzenleyenler **site kullanıcılarıdır**: Perafly hesabı
+değildirler, yalnız o projenin içeriğine rolleri kadar erişirler.
+
+```bash
+perafly data apply content.schema.json --dry-run      # ne oluşturulacak, ne güncellenecek
+perafly data apply content.schema.json                # koleksiyonları oluşturur ya da günceller; hiçbir şeyi silmez
+
+echo '{"title":"Hello"}' | perafly data add posts     # taslak
+perafly data publish posts rec_…                      # yayınla (ya da: data add posts --publish)
+perafly data get home single --draft                  # tekil koleksiyonun taslağı
+perafly data revisions ls posts rec_…                 # yayın geçmişi
+perafly data revisions restore posts rec_… rev_…      # sürümü taslağa geri yükler (yayınlamaz)
+
+perafly roles create writer --label Writer --content '*=read' --content posts=read,create,update --media write
+perafly users invite ada@example.com --role writer    # davet e-postayla gider
+perafly users update ada@example.com --disable
+
+perafly studio                                        # Stüdyo'yu açar
+perafly studio --local                                # görsel düzenleme, http://localhost:3000 ile
+perafly studio --preview-path /api/perafly/preview    # sitenin taslak önizleme rotası
+```
+
+| Kural | Açıklama |
+| --- | --- |
+| İçerik şeması | `{ "$schema": "https://perafly.com/schemas/content.json", "collections": [{ "name", "kind"?, "label"?, "drafts"?, "fields", "rules"?, "hook"? }] }`. Şema bu repoda `schemas/content.json`'dadır (editör tamamlaması; son sözü sunucu söyler). Alan türleri: `text`, `number`, `boolean`, `date`, `select`, `json`, `file`, `relation`, `richtext`, `image`, `link`, `object`, `list`, `blocks` |
+| `data apply` | Dosyada olup projede olmayan koleksiyon oluşturulur (ilişki hedefi önce; birbirini gösterenler önce alansız açılır, sonra alanları yazılır), ikisinde de olan güncellenir, yalnız projede olana dokunulmaz (silme `data collections rm` ile, onaylı). `fields` tam listedir: listeden çıkan alan koleksiyondan kalkar. `kind` ve alan türü değişmez (sunucu 409 verir). Yarıda kalırsa yapılanlar stderr'e yazılır; komut yinelenebilir |
+| Taslak ve yayın | `drafts: true` koleksiyonda `data add\|update` taslağa yazar; `--publish` aynı istekte yayınlar. `data ls\|get` yayındaki hâli verir, `--draft` çalışma kopyasını. `_status`: `draft`, `published`, `changed`. `unpublish` ve `revisions restore` onay ister |
+| Site kullanıcısı | `users invite` parola almaz: sunucu kişiye parola belirleme bağlantısı yollar (davet 7 gün, sıfırlama 1 saat). Bağlantı tek kullanımlık kimlik bilgisidir: `--json` verisine hiç girmez, loglarda karartılır; `--show-link` yalnız insan çıktısında bir kez yazar ve `--json` ile ajan kipinde istek atılmadan reddedilir. Kullanıcı ve rol yazmak kişinin işidir: ajan girişiyle sunucu 403 verir |
+| Rol izinleri | `--content <koleksiyon\|*>=<işler>` yinelenir. İşler: `read`, `create`, `update`, `delete`, `publish`; ya da `all`, `none`, `inherit`. `*` kendi satırı olmayan bütün koleksiyonlardır; koleksiyonun satırı `*`'ın yerine geçer (`posts=none` kapatır, `posts=inherit` satırı kaldırır). `--media none\|read\|write`, `--manage-users` / `--no-manage-users`. Sunucuya her zaman tam `grants` gider: `roles update` bayrakla çağrılınca rolün bugünkü izinlerini okur ve üstüne uygular (verilmeyen bölüm sunucuda en dar değere çekildiği için). `--grants <dosya\|->` izinlerin tamamıdır. `admin` yerleşik roldür, değişmez |
+| `studio` | Adres sunucudan gelir (`getContentSettings`'in `studioUrl`'i; `?team=` taşır). Etkileşimli terminalde tarayıcıda açılır, değilse yalnız yazılır. `--local [adres\|port]` yalnız geri döngü `http` adresi alır (`localhost`, `127.0.0.1`, `[::1]`); Stüdyo çerçevede açmadan önce ekranda onay ister. `--preview-path` ve `--set-password-path` sitenin içindeki yoldur (`/` ile başlar; `none` kaldırır) |
 
 ## 3. Genel bayraklar, ortam değişkenleri, dosyalar
 
@@ -581,7 +627,11 @@ planlanan) ve tek projeye bağlı anahtar verir; argüman olarak verilirse `hand
 
 MCP araçları açık API'nin işlem adlarını taşır (`listProjects`, `promoteProjectVersion`, `lookupUrl`, `searchDocs`…);
 buna şu üçü eklenir (backend §4.1). Liste elle yazılmaz, OpenAPI'den üretilir (§7); izinler barındırılan MCP'yle
-aynıdır (`lookupUrl` `projects.read` ister, `searchDocs` ve `listPlans` her kimliğe açıktır).
+aynıdır (`lookupUrl` `projects.read` ister, `searchDocs` ve `listPlans` her kimliğe açıktır). İçerikte ajan taslağı
+yazar, yayınlar ve geçmişi okur (`publishRecord`, `unpublishRecord`, `listRecordRevisions`, `getRecordRevision`,
+`restoreRecordRevision`), içerik ayarlarını okur ve yazar, site kullanıcılarını ve rolleri yalnız görür
+(`listSiteUsers`, `getSiteUser`, `listSiteRoles`). Kişi eklemek, rol vermek, parola bağlantısı üretmek ve site oturumu
+uçları araç değildir.
 
 - `publish`: yerelde `path` (klasör, dosya, arşiv) ya da çalışma klasörü; barındırılanda satır içi dosyalar.
 - `operation_status`: `opr_…` durumunu sorgular; başarı yalnız uç durum başarılıysa bildirilir.
@@ -619,10 +669,18 @@ perafly-cli/
 │   ├── git/               # CI algılama, dal kuralları, uzak adres ve Git kimlik yardımcısı
 │   └── output/            # insan çıktısı, --json zarfı, hata nesnesi, çıkış kodları
 ├── schemas/perafly.json   # perafly.jsonc JSON Şeması (tek kaynak)
+├── schemas/content.json   # içerik şeması dosyasının JSON Şeması (`data apply`; tek kaynak)
+├── packages/site/         # @perafly/site: sitelerin içerik istemcisi, site kullanıcısı girişi, Stüdyo köprüsü
+├── examples/content-site/ # örnek tema: içerik şeması, önizleme, görsel düzenleme, kendi admin paneli
 ├── plugins/               # claude-code/, cursor/, codex/
 ├── skills/perafly/        # beceri
 └── test/                  # birim, sözleşme (OpenAPI) ve uçtan uca testler
 ```
+
+`packages/site` ayrı bir pakettir (`@perafly/site`; kendi `package.json`'ı, testleri ve derlemesi vardır) ve CLI'ın
+`dist`'ine girmez. Bağımlılığı yoktur, yalnız açık API'yi çağırır; Stüdyo aynı istemcinin kopyasını kullanır
+(`perafly-frontend` `npm run studio:sdk`). İçerik şemasının kopyası da `perafly-frontend/public/schemas/`'tadır
+(`https://perafly.com/schemas/content.json`).
 
 MCP sunucusu ve köprü resmî TypeScript SDK'sıyla (`@modelcontextprotocol/sdk`) yazılır. Diğer seçimler karar değil,
 öneridir: argüman ayrıştırıcı `commander` (hafif) ya da `oclif` (yardım ve komut haritası verir); OpenAPI istemcisi
@@ -709,8 +767,8 @@ Yayımlamak kişinin kararıdır: iş akışı yalnız taslak açar; taslağı y
   adresine gider; profil ya da `--api-url` değişince başka adrese gönderilmez.
 - **Belirteç argümanda verilmez**: API anahtarı `PERAFLY_TOKEN` ya da `perafly login --token-stdin`; devir bağlantısı,
   `env set` değeri ve paylaşım parolası stdin'den ya da sorudan okunur. Sır belirteci (`pfa_`, `pfc_`, `pfs_`, `pfk_`,
-  `pfw_`, `pfo_`, `pfr_`, `pfl_`, `pfh_`) taşıyan argüman komut çalışmadan reddedilir; yayınlanabilir anahtar (`pfp_`)
-  sır değildir.
+  `pfw_`, `pfo_`, `pfr_`, `pfl_`, `pfh_`, site oturumu `pfu_`, site kullanıcısının parola belirteci `pfi_`) taşıyan
+  argüman komut çalışmadan reddedilir; yayınlanabilir anahtar (`pfp_`) sır değildir.
 - **Hiçbir yoldan yüklenmeyen dosyalar**: `.env*`, `.git`, `node_modules`, `*.pem`, `*.key`, `id_rsa`,
   `.perafly/` (state.json dahil); ayrıca kimlik dosyaları (`.npmrc`, `.netrc` …), kimlik klasörleri (`.ssh`, `.aws`),
   Git dosyaları (`.gitignore` …) ve işletim sistemi artıkları (`src/publish/exclude.ts`). Ev klasörü ve dosya sistemi
@@ -720,8 +778,10 @@ Yayımlamak kişinin kararıdır: iş akışı yalnız taslak açar; taslağı y
   itme adresinin kökü için kurar ve o adresteki başka yardımcıları sıfırlar (anahtar Git'in başka bir deposunda
   saklanmaz). Yardımcı anahtarı yalnız yapılandırılmış API'nin ana bilgisayarına ve `git.` kardeşine
   (`git.perafly.com`), yalnız Git istediğinde verir. SFTP parolası bir kez gösterilir, diske yazılmaz.
-- **Çıktı**: anahtarlar ve imzalı adresler ekrana, `--json`'a ve `PERAFLY_DEBUG` loglarına yazılmaz. Hesapsız projenin
-  anahtarı yalnız `.perafly/state.json`'da (izin `0600`) durur. Ajan tavanı, izinler ve onaylar backend §4.3'e göre
+- **Çıktı**: anahtarlar ve imzalı adresler ekrana, `--json`'a ve `PERAFLY_DEBUG` loglarına yazılmaz. Site kullanıcısının
+  parola belirleme bağlantısı (`setPasswordUrl`, `pfi_`) ve site oturumu (`pfu_`) da öyle: bağlantı yalnız açık
+  `--show-link` ile, yalnız insan çıktısında bir kez yazılır; `perafly api` ve yerel MCP sonuçlarında karartılır.
+  Hesapsız projenin anahtarı yalnız `.perafly/state.json`'da (izin `0600`) durur. Ajan tavanı, izinler ve onaylar backend §4.3'e göre
   sunucuda uygulanır; CLI yalnız gösterir.
 - **Telemetri**: varsayılan kapalıdır; ilk sürümlerde hiç toplanmaz. İleride eklenirse açık rızayla açılır; dosya
   içeriği, yol adı ve belirteç toplanmaz; `PERAFLY_TELEMETRY_DISABLED` ya da `DO_NOT_TRACK` her durumda kapatır.
@@ -742,6 +802,7 @@ OpenAPI'ye dayanır. Bitti ölçütleri backend §13'ten kısaltılmıştır; 5 
 | 9 | `env`, `data`, `storage`, `sftp`, `perafly.jsonc` `crons` | Koleksiyon şeması dosyadan uygulanıyor; `storage sync` bir klasörü depolamaya eşitliyor; `sftp create` ile açılan hesap bağlanıyor |
 | 10 | `git` (durum, ayarlar, uzak adres, kimlik yardımcısı, derlemeler, çatal onayı), `branches`; CI'dan yayın (`PERAFLY_TOKEN` + `perafly publish`, dal algılama) (bitti; elle derleme ucu yok) | Ana dala itiş canlıya, diğer dal önizlemeye gidiyor; `git push perafly HEAD:main` GitHub olmadan yayınlıyor |
 | 11 | `api`, `inspect`, `docs`, `doctor`, `publish --access`, `agent --session\|--new\|--detach`, yerel MCP'de `lookupUrl` ve `searchDocs` (bitti); tek dosya ikililer ve kurulum betikleri (§8). Planlanan: `projects transfer`, `publish --build-command` ve diğer `build` bayrakları, `skills status\|remove`, `plugins` | `perafly doctor` kurulumu açıklıyor; `perafly inspect <adres>` projeyi buluyor |
+| 12 | `data apply`, `data publish\|unpublish`, `data revisions`, `--draft`, `--publish`, `users`, `roles`, `studio` (§2.10); `schemas/content.json`; `@perafly/site` (`packages/site`); örnek tema (`examples/content-site`); yerel MCP'de içerik araçları (bitti) | Şema dosyası tek komutla uygulanıyor; davet edilen site kullanıcısı Stüdyo'da rolü kadarını düzenliyor; `perafly studio --local` yerel siteyi görsel düzenlemede açıyor |
 
 ## 11. Geliştirme düzeni
 
