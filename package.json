@@ -4,7 +4,6 @@
   "description": "Publish a folder to a live URL with Perafly, and connect agents to it.",
   "type": "module",
   "license": "UNLICENSED",
-  "private": true,
   "bin": {
     "perafly": "dist/cli.js",
     "pf": "dist/cli.js"
@@ -48,5 +47,19 @@
     "tsup": "^8.3.5",
     "typescript": "^5.7.2",
     "vitest": "^3.0.0"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Perafly/perafly-cli.git"
+  },
+  "homepage": "https://perafly.com",
+  "bugs": {
+    "url": "https://github.com/Perafly/perafly-cli/issues"
+  },
+  "keywords": [
+    "perafly",
+    "cli",
+    "deploy",
+    "mcp"
+  ]
 }
