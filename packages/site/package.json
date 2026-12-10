@@ -4,7 +4,15 @@
   "description": "Content client, site-user auth and Studio visual editing for sites published with Perafly.",
   "type": "module",
   "license": "UNLICENSED",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Perafly/perafly-cli.git",
+    "directory": "packages/site"
+  },
+  "homepage": "https://perafly.com",
+  "bugs": {
+    "url": "https://github.com/Perafly/perafly-cli/issues"
+  },
   "sideEffects": false,
   "exports": {
     ".": {
@@ -32,7 +40,8 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.src.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
     "next": ">=14",
@@ -45,5 +54,8 @@
     "react": {
       "optional": true
     }
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -1,0 +1,80 @@
+name: Packages
+
+# Sitelerin kurduğu iki paketin yayını (CLI'ınki release.yml'dir):
+#   site-v<sürüm>   → packages/site  (@perafly/site)
+#   admin-v<sürüm>  → packages/admin (@perafly/admin; eş bağımlılığı @perafly/site önce yayımlanmış olmalı)
+# Etiketteki sürüm paketin package.json sürümüyle aynı olmalıdır. Testten geçen paket npm'e --provenance ile gider;
+# NPM_TOKEN yoksa yayın adımı atlanır. Paketlerin derleme ve test araçları kök depodadır (npm ci kökte).
+
+on:
+  push:
+    tags: ["site-v*", "admin-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  publish:
+    name: Test and publish ${{ github.ref_name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - name: Package and version
+        id: pkg
+        run: |
+          case "$GITHUB_REF_NAME" in
+            site-v*) dir=packages/site; version="${GITHUB_REF_NAME#site-v}" ;;
+            admin-v*) dir=packages/admin; version="${GITHUB_REF_NAME#admin-v}" ;;
+            *) echo "::error::Unknown tag $GITHUB_REF_NAME"; exit 1 ;;
+          esac
+          actual=$(node -p "require('./$dir/package.json').version")
+          if [ "$actual" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match $dir/package.json version $actual"
+            exit 1
+          fi
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - name: Test @perafly/site
+        if: steps.pkg.outputs.dir == 'packages/site'
+        working-directory: packages/site
+        run: |
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Test @perafly/admin
+        if: steps.pkg.outputs.dir == 'packages/admin'
+        run: npm test --prefix packages/admin
+      - name: Check prerequisites
+        id: gate
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NPM_TOKEN" ]; then
+            echo "::notice::NPM_TOKEN is not set; npm publish skipped."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish
+        if: steps.gate.outputs.publish == 'true'
+        working-directory: ${{ steps.pkg.outputs.dir }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public

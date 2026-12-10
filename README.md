@@ -698,6 +698,10 @@ modüllerini (`@site/*`) içe aktarır ve onu sitenin derleyicisi derler. Mimari
 | `npm run admin:routes -- <site>/app` | Rota haritasını (`packages/admin/routes.json`) başvuru sitenin `app/admin` ağacından üretir |
 | `npm run admin:dev -- --site <site>` | Geliştirirken: kaynağı sitenin `node_modules/@perafly/admin` klasörüne kopyalar ve değiştikçe eşitler (`next dev` canlı görür) |
 
+İki paket npm'e kendi etiketleriyle gider (`.github/workflows/packages.yml`, kaynak doğrulamalı): `site-v<sürüm>`
+`@perafly/site`'ı, `admin-v<sürüm>` `@perafly/admin`'i yayımlar; etiketteki sürüm paketin `package.json`'ıyla aynı
+olmalıdır. Önce `@perafly/site` yayımlanır (panelin eş bağımlılığı). Elle yayın: paketin klasöründe `npm publish`.
+
 Paketin kendi komutu sitede çalışır: `npx @perafly/admin init` (rota dosyaları, boş sitede başlangıç bağdaştırıcıları,
 `tsconfig` yolu), `routes`, `doctor`.
 `perafly` komutunun sözleşmesine (§2–§5) girmez.

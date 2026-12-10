@@ -3,7 +3,15 @@
   "version": "0.1.0",
   "description": "The admin panel and page editor for Next.js sites published with Perafly: one fixed /admin for every site.",
   "license": "UNLICENSED",
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Perafly/perafly-cli.git",
+    "directory": "packages/admin"
+  },
+  "homepage": "https://perafly.com",
+  "bugs": {
+    "url": "https://github.com/Perafly/perafly-cli/issues"
+  },
   "bin": {
     "perafly-admin": "bin/cli.mjs"
   },
@@ -31,7 +39,8 @@
     "node": ">=20.9"
   },
   "scripts": {
-    "test": "node --test \"bin/*.test.mjs\" && rm -rf .test-build && tsc -p tsconfig.test.json && node --test \".test-build/**/*.test.js\""
+    "test": "node --test \"bin/*.test.mjs\" && rm -rf .test-build && tsc -p tsconfig.test.json && node --test \".test-build/**/*.test.js\"",
+    "prepublishOnly": "npm test"
   },
   "dependencies": {
     "server-only": "^0.0.1"
@@ -41,5 +50,8 @@
     "next": ">=16.0.0",
     "react": ">=19.0.0",
     "react-dom": ">=19.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
