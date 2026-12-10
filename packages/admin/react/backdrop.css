@@ -1,0 +1,338 @@
+/*
+ * Bölümün video ve sanat arka planları (./Backdrop.tsx). Bölümün görsel katmanının (`pfx-media`, ./frame.css) içinde
+ * dururlar; düzenleyicideki küçük önizlemeler de aynı sınıfları kullanır.
+ *
+ * Video: `pfx-video` videonun kendisi, `pfx-poster` altındaki kapak görseli (CSS zemini). Hareketi azaltmak isteyen
+ * ziyaretçide video gizlenir, kapak kalır.
+ *
+ * Sanat: `pfx-art pfx-art-<desen>`. Desenler yalnız CSS'tir (degradeler, anahtar kareler; görsel ve betik yok) ve
+ * yalnız `transform` ile `opacity` canlanır. Her desen üç katmandır: kutunun kendi zemini (durgun) ve iki sözde öge.
+ * Değişkenler (Backdrop.tsx verir, hiçbiri zorunlu değildir):
+ *
+ *   --pfx-c1, --pfx-c2  desenin iki rengi; yoksa bölümün renk temasından: vurgu ve yazı rengi
+ *   --pfx-time          sürelerin çarpanı (hız %50 → 2); --pfx-play: paused desen durgun
+ *   --pfx-scale         desenin ölçeği (1 = %100)
+ *
+ * Renkler sitenin değişkenlerinden okunur (`--color-brand-500`, `--color-ink-50`, `--color-ink-950`): bölümün renk
+ * teması bunları kendi renkleriyle değiştirir (./frame.css), desen de onlarla değişir. Desenler açık ve koyu zeminde
+ * okunur kalacak saydamlıktadır; daha fazlası için bölümün karartması vardır.
+ */
+
+/* ─── Video ─── */
+
+.pfx-video,
+.pfx-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pfx-video {
+  display: block;
+  object-fit: cover;
+}
+
+.pfx-poster {
+  background-position: 50% 50%;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+/* ─── Sanat: ortak ─── */
+
+.pfx-art {
+  --pfx-a: var(--pfx-c1, var(--color-brand-500));
+  --pfx-b: var(--pfx-c2, var(--color-ink-50));
+  --pfx-s: var(--pfx-scale, 1);
+  --pfx-t: var(--pfx-time, 1);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--color-ink-950);
+}
+
+.pfx-art::before,
+.pfx-art::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+}
+
+/* ─── Kuzey ışığı: yavaşça salınan iki ışık şeridi ─── */
+
+.pfx-art-aurora::before,
+.pfx-art-aurora::after {
+  inset: -10%;
+}
+
+.pfx-art-aurora::before {
+  background-image:
+    radial-gradient(calc(44% * var(--pfx-s)) calc(17% * var(--pfx-s)) at 30% 32%, color-mix(in oklab, var(--pfx-a) 60%, transparent), transparent),
+    radial-gradient(calc(30% * var(--pfx-s)) calc(12% * var(--pfx-s)) at 72% 22%, color-mix(in oklab, var(--pfx-b) 26%, transparent), transparent);
+  animation: pfx-aurora-a calc(17s * var(--pfx-t)) ease-in-out infinite alternate;
+}
+
+.pfx-art-aurora::after {
+  background-image:
+    radial-gradient(calc(40% * var(--pfx-s)) calc(15% * var(--pfx-s)) at 64% 58%, color-mix(in oklab, var(--pfx-a) 42%, transparent), transparent),
+    radial-gradient(calc(28% * var(--pfx-s)) calc(11% * var(--pfx-s)) at 28% 74%, color-mix(in oklab, var(--pfx-b) 18%, transparent), transparent);
+  animation: pfx-aurora-b calc(23s * var(--pfx-t)) ease-in-out infinite alternate;
+}
+
+@keyframes pfx-aurora-a {
+  from {
+    transform: translate3d(-5%, -2%, 0) rotate(-9deg) scale(1);
+  }
+
+  to {
+    transform: translate3d(6%, 5%, 0) rotate(5deg) scale(1.12);
+  }
+}
+
+@keyframes pfx-aurora-b {
+  from {
+    transform: translate3d(4%, 3%, 0) rotate(8deg) scale(1.08);
+  }
+
+  to {
+    transform: translate3d(-6%, -4%, 0) rotate(-6deg) scale(0.94);
+  }
+}
+
+/* ─── Dalgalar: alttan akan iki dalga katmanı ───
+ * Dalganın çizgisi iki daire dizisidir: tepeler (dairenin içi dolu) ve çukurlar (dairenin dışı dolu), yarım dalga
+ * kaydırılmış; daireler birbirine teğettir, çizgi kırılmaz. İki dizi üst üste biner: katman rengin kendisiyle çizilir,
+ * saydamlığı katmanın `opacity`'sidir (yarı saydam renk üst üste bindiği yerde koyulaşır, daireler seçilirdi). Katman
+ * sağa bir dalga boyu (`--pfx-p`) taşar ve tam bir dalga boyu kayar: döngü dikişsizdir.
+ */
+
+.pfx-art-waves {
+  background-image: radial-gradient(80% 60% at 50% 0%, color-mix(in oklab, var(--pfx-a) 14%, transparent), transparent 70%);
+}
+
+.pfx-art-waves::before,
+.pfx-art-waves::after {
+  --pfx-r: calc(var(--pfx-p) * 0.3202);
+  inset: auto calc(-1 * var(--pfx-p)) 0 0;
+  background:
+    radial-gradient(var(--pfx-r) at 50% calc(var(--pfx-p) * 0.45), var(--pfx-w) 99%, transparent 101%) calc(50% - var(--pfx-p) / 2) 0 / var(--pfx-p) 100%,
+    radial-gradient(var(--pfx-r) at 50% calc(var(--pfx-p) * -0.2), transparent 99%, var(--pfx-w) 101%) 50% calc(var(--pfx-p) * 0.25) / var(--pfx-p) 100% repeat-x;
+  /* Dalganın gövdesi aşağı doğru solar: bölümün altı ağırlaşmaz (maske yatay kaymada değişmez) */
+  -webkit-mask-image: linear-gradient(#000 25%, rgb(0 0 0 / 0.3));
+  mask-image: linear-gradient(#000 25%, rgb(0 0 0 / 0.3));
+  animation: pfx-wave calc(var(--pfx-d) * var(--pfx-t)) linear infinite;
+}
+
+.pfx-art-waves::before {
+  --pfx-p: calc(280px * var(--pfx-s));
+  --pfx-w: var(--pfx-a);
+  --pfx-d: 18s;
+  top: 44%;
+  opacity: 0.2;
+}
+
+.pfx-art-waves::after {
+  --pfx-p: calc(190px * var(--pfx-s));
+  --pfx-w: var(--pfx-b);
+  --pfx-d: 12s;
+  top: 62%;
+  opacity: 0.09;
+  animation-direction: reverse;
+}
+
+@keyframes pfx-wave {
+  to {
+    transform: translate3d(calc(-1 * var(--pfx-p)), 0, 0);
+  }
+}
+
+/* ─── Izgara: çapraz kayan çizim ızgarası, üstünde gezinen bir ışık ───
+ * Izgara katmanı yukarı ve sola bir göz (`--pfx-g`) taşar ve tam bir göz kayar: döngü dikişsizdir.
+ */
+
+.pfx-art-grid {
+  background-image: radial-gradient(70% 55% at 50% 0%, color-mix(in oklab, var(--pfx-a) 16%, transparent), transparent 75%);
+}
+
+.pfx-art-grid::before {
+  --pfx-g: calc(56px * var(--pfx-s));
+  inset: calc(-1 * var(--pfx-g)) 0 0 calc(-1 * var(--pfx-g));
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--pfx-b) 13%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--pfx-b) 13%, transparent) 1px, transparent 1px);
+  background-size: var(--pfx-g) var(--pfx-g);
+  animation: pfx-pan calc(9s * var(--pfx-t)) linear infinite;
+}
+
+.pfx-art-grid::after {
+  inset: 5% 15%;
+  background-image: radial-gradient(closest-side, color-mix(in oklab, var(--pfx-a) 30%, transparent), transparent);
+  animation: pfx-grid-light calc(14s * var(--pfx-t)) ease-in-out infinite alternate;
+}
+
+@keyframes pfx-pan {
+  to {
+    transform: translate3d(var(--pfx-g), var(--pfx-g), 0);
+  }
+}
+
+@keyframes pfx-grid-light {
+  from {
+    transform: translate3d(-30%, -14%, 0) scale(0.8);
+  }
+
+  to {
+    transform: translate3d(30%, 14%, 0) scale(1.1);
+  }
+}
+
+/* ─── Noktalar: sık ve ince bir nokta dokusu, üstünde seyrek, nabız gibi atan vurgu noktaları ─── */
+
+.pfx-art-dots::before,
+.pfx-art-dots::after {
+  inset: calc(-1 * var(--pfx-g)) 0 0 calc(-1 * var(--pfx-g));
+  background-size: var(--pfx-g) var(--pfx-g);
+}
+
+.pfx-art-dots::before {
+  --pfx-g: calc(24px * var(--pfx-s));
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--pfx-b) 30%, transparent) calc(1.5px * var(--pfx-s)), transparent calc(1.5px * var(--pfx-s) + 1px));
+  animation: pfx-pan calc(12s * var(--pfx-t)) linear infinite;
+}
+
+.pfx-art-dots::after {
+  --pfx-g: calc(96px * var(--pfx-s));
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--pfx-a) 80%, transparent) calc(3px * var(--pfx-s)), transparent calc(3px * var(--pfx-s) + 1px));
+  background-position: calc(var(--pfx-g) / 4) calc(var(--pfx-g) / 2);
+  animation:
+    pfx-pan calc(20s * var(--pfx-t)) linear infinite reverse,
+    pfx-pulse calc(3.5s * var(--pfx-t)) ease-in-out infinite alternate;
+}
+
+@keyframes pfx-pulse {
+  from {
+    opacity: 0.3;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* ─── Işınlar: yukarıdan inen, yavaşça yelpazelenen ışık huzmeleri ───
+ * Huzmeler bölümün üstündeki bir noktadan (bölümün yatay ortası, bölüm yüksekliğinin %15'i yukarısı) çıkar ve o
+ * noktanın çevresinde döner. Katman bölümün bir boyu yukarı ve yarım eni yanlara taşar (2 en × 2 boy; nokta katmanın
+ * %50 %42,5'i): dönerken üst köşeleri bölümün içine inmez. Huzmeler noktadan uzaklaştıkça maskeyle silinir: alt kenar
+ * da görünmez.
+ */
+
+.pfx-art-rays {
+  background-image: radial-gradient(60% 55% at 50% 0%, color-mix(in oklab, var(--pfx-a) 26%, transparent), transparent 70%);
+}
+
+.pfx-art-rays::before,
+.pfx-art-rays::after {
+  inset: -100% -50% 0;
+  transform-origin: 50% 42.5%;
+  -webkit-mask-image: radial-gradient(70% 55% at 50% 42.5%, #000 20%, transparent 88%);
+  mask-image: radial-gradient(70% 55% at 50% 42.5%, #000 20%, transparent 88%);
+}
+
+.pfx-art-rays::before {
+  background-image: repeating-conic-gradient(
+    from 0deg at 50% 42.5%,
+    transparent 0deg,
+    color-mix(in oklab, var(--pfx-a) 34%, transparent) calc(1.5deg * var(--pfx-s)),
+    transparent calc(3deg * var(--pfx-s)),
+    transparent calc(10deg * var(--pfx-s))
+  );
+  animation: pfx-rays calc(15s * var(--pfx-t)) ease-in-out infinite alternate;
+}
+
+.pfx-art-rays::after {
+  background-image: repeating-conic-gradient(
+    from 4deg at 50% 42.5%,
+    transparent 0deg,
+    color-mix(in oklab, var(--pfx-b) 16%, transparent) calc(1deg * var(--pfx-s)),
+    transparent calc(2deg * var(--pfx-s)),
+    transparent calc(16deg * var(--pfx-s))
+  );
+  animation: pfx-rays calc(21s * var(--pfx-t)) ease-in-out infinite alternate-reverse;
+}
+
+@keyframes pfx-rays {
+  from {
+    transform: rotate(-8deg);
+  }
+
+  to {
+    transform: rotate(8deg);
+  }
+}
+
+/* ─── Renk geçişi: bölümü kaplayan, yavaşça yer değiştiren yumuşak renk alanları ─── */
+
+.pfx-art-mesh {
+  background-image:
+    radial-gradient(calc(70% * var(--pfx-s)) calc(80% * var(--pfx-s)) at 0% 0%, color-mix(in oklab, var(--pfx-a) 40%, transparent), transparent 70%),
+    radial-gradient(calc(70% * var(--pfx-s)) calc(80% * var(--pfx-s)) at 100% 100%, color-mix(in oklab, var(--pfx-b) 18%, transparent), transparent 70%);
+}
+
+.pfx-art-mesh::before,
+.pfx-art-mesh::after {
+  inset: -15%;
+}
+
+.pfx-art-mesh::before {
+  background-image:
+    radial-gradient(calc(40% * var(--pfx-s)) calc(45% * var(--pfx-s)) at 70% 30%, color-mix(in oklab, var(--pfx-a) 48%, transparent), transparent 70%),
+    radial-gradient(calc(36% * var(--pfx-s)) calc(40% * var(--pfx-s)) at 26% 74%, color-mix(in oklab, color-mix(in oklab, var(--pfx-a) 55%, var(--pfx-b)) 36%, transparent), transparent 70%);
+  animation: pfx-mesh-a calc(19s * var(--pfx-t)) ease-in-out infinite alternate;
+}
+
+.pfx-art-mesh::after {
+  background-image: radial-gradient(calc(32% * var(--pfx-s)) calc(38% * var(--pfx-s)) at 46% 50%, color-mix(in oklab, var(--pfx-b) 20%, transparent), transparent 70%);
+  animation: pfx-mesh-b calc(25s * var(--pfx-t)) ease-in-out infinite alternate;
+}
+
+@keyframes pfx-mesh-a {
+  from {
+    transform: translate3d(-8%, 6%, 0) rotate(0deg);
+  }
+
+  to {
+    transform: translate3d(8%, -6%, 0) rotate(24deg);
+  }
+}
+
+@keyframes pfx-mesh-b {
+  from {
+    transform: translate3d(10%, -8%, 0) scale(1.1);
+  }
+
+  to {
+    transform: translate3d(-10%, 8%, 0) scale(0.85);
+  }
+}
+
+/* ─── Hız 0 ve hareketi azaltma ───
+ * En sonda: desenlerin `animation` kısaltması oynatma hâlini de yazar, bu kural onun üzerine yazmalı.
+ */
+
+.pfx-art::before,
+.pfx-art::after {
+  animation-play-state: var(--pfx-play, running);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfx-art::before,
+  .pfx-art::after {
+    animation: none;
+  }
+
+  .pfx-video {
+    display: none;
+  }
+}

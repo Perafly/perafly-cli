@@ -1,0 +1,123 @@
+/*
+ * Tam ekran sayfanın çerçevesi (./Sheet.tsx). Ölçüler başvuru panelin 1512 piksellik penceredeki ölçüleridir
+ * (../../docs/reference.md §8 ve §12): sayfa üstten 22 px aşağıda başlar, üst köşeleri 6 px yuvarlaktır; sol sütun
+ * 256 px'tir. Burada yalnız yerleşim vardır: düğmeler ve alanlar arayüz takımındandır.
+ */
+
+.pfa-sheet-back {
+  position: absolute;
+  inset: 0;
+  background: rgb(236 236 236);
+}
+
+.pfa-sheet {
+  position: absolute;
+  inset: 22px 0 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 6px 6px 0 0;
+  background: #fff;
+  box-shadow: rgb(0 0 0 / 0.1) 0 0 28px;
+  animation: pfa-sheet-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes pfa-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfa-sheet {
+    animation: none;
+  }
+}
+
+.pfa-sheet-head {
+  flex: none;
+  min-width: 0;
+}
+
+.pfa-sheet-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pfa-sheet-aside {
+  flex: none;
+  width: 256px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pfa-sheet-main {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+}
+
+.pfa-sheet-main:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfa-sheet-main {
+    scroll-behavior: auto;
+  }
+}
+
+/* Ayarlar: başın altında ve sol sütunun sağında çizgi; orta sütun kalan alanın ortasında */
+.pfa-sheet-settings .pfa-sheet-head {
+  border-bottom: 1px solid rgb(231 231 231);
+}
+
+.pfa-sheet-settings .pfa-sheet-aside {
+  border-right: 1px solid rgb(231 231 231);
+}
+
+/*
+ * Kayıt düzenleyicisi: sol sütun (çapa listesi) içeriğin üstünde durur, orta sütun pencerenin ortasındadır
+ * (1512 pikselde kartlar x=403'te başlar).
+ */
+.pfa-sheet-editor .pfa-sheet-aside {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+}
+
+/* Orta sütun: çağıran içeriğini bununla sarar */
+.pfa-sheet-col {
+  width: min(100% - 48px, 560px);
+  margin: 0 auto;
+}
+
+.pfa-sheet-editor .pfa-sheet-col {
+  width: min(100% - 48px, 707px);
+}
+
+/* Dar pencere: sol sütun içeriğin üstüne taşmasın diye gizlenir; gezinmeyi çağıran başka yerde sunar */
+@media (max-width: 1239px) {
+  .pfa-sheet-editor .pfa-sheet-aside {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .pfa-sheet {
+    inset: 0;
+    border-radius: 0;
+  }
+
+  .pfa-sheet-settings .pfa-sheet-aside {
+    display: none;
+  }
+}

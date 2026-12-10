@@ -1,0 +1,507 @@
+/*
+ * Alan denetimlerinin (bu klasör) kendi parçaları. Anahtar, parçalı seçici, açılır seçim, düğme, simge
+ * düğmesi ve menü arayüz takımınındır (../shell/ui.css); burada yalnız alanın çerçevesi, gri girdi kutusu, sayaç,
+ * görsel önizlemesi ve liste satırları durur.
+ *
+ * Denetimler `.pfs` sınıflı bir atanın içinde çizilir: renk, köşe ve yazı tipi takımın değişkenlerinden (--pfs-*)
+ * gelir, burada renk sabiti yoktur. Ölçüler takımınkilerdir: girdi 36 piksel ve 14 piksel yazı (takımın küçük metin
+ * kutusu), etiket 11 piksel küçük büyük harf (takımın alt alta satırı), açıklama 12 piksel.
+ *
+ * Ağırlık: her kural en az `.pfs .pfe-…` (0,2,0). Doğal girdinin kuralları bir ata sınıfı daha taşır (0,3,0): yönetim
+ * panelinin `.admin input:not(…)` (0,2,1) kuralı yüklü olduğu sayfada da girdiyi biçimlendiremesin.
+ */
+
+/* ─── Alan: etiket, denetim, açıklama ─── */
+
+.pfs .pfe-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.pfs .pfe-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 20px;
+}
+
+.pfs .pfe-label {
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  color: var(--pfs-ink-2);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Etiket satırının sağı: sayaç, kısa not, biçim düğmeleri, anahtar */
+.pfs .pfe-aside {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: -4px -6px -4px 0;
+}
+
+.pfs .pfe-help {
+  margin: 0;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-wrap: pretty;
+}
+
+/* Yan yana alan (anahtar): etiket satır yazısıdır, satır takımın panel satırı kadar yüksektir */
+.pfs .pfe-field-inline {
+  gap: 2px;
+}
+
+.pfs .pfe-field-inline .pfe-head {
+  min-height: 36px;
+}
+
+.pfs .pfe-field-inline .pfe-label {
+  overflow: visible;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.pfs .pfe-field-inline .pfe-aside {
+  margin: 0;
+}
+
+.pfs .pfe-count {
+  flex: none;
+  color: var(--pfs-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.pfs .pfe-count[data-state="full"] {
+  color: var(--pfs-ink);
+}
+
+.pfs .pfe-count[data-state="over"],
+.pfs .pfe-count.pfe-note {
+  color: var(--pfs-red);
+}
+
+/* Görsel alanının parçalarının adı ("Adres", "Alternatif metin"): alanın etiketinden bir kademe sessiz */
+.pfs .pfe-sublabel {
+  color: var(--pfs-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.pfs .pfe-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+/* Ekranda görünmez, ekran okuyucu okur */
+.pfs .pfe-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Sessiz uyarı: henüz bir hata değil; küçük bir işaret ve iki kısa satır */
+.pfs .pfe-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--pfs-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs .pfe-warn > p {
+  margin: 0;
+}
+
+.pfs .pfe-warn > .pfe-ico {
+  margin-top: 1px;
+}
+
+.pfs .pfe-warn-hint {
+  display: block;
+  color: var(--pfs-muted);
+}
+
+.pfs .pfe-error {
+  margin: 0;
+  color: var(--pfs-red);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+/* ─── Gri girdi kutusu: takımın küçük metin kutusunun görünüşü ─── */
+
+.pfs .pfe-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--pfs-r-field);
+  background: var(--pfs-fill);
+  color: var(--pfs-ink-2);
+  cursor: text;
+}
+
+.pfs .pfe-box:has(.pfe-input:focus-visible) {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 0;
+}
+
+.pfs .pfe-box.is-invalid {
+  box-shadow: inset 0 0 0 1px var(--pfs-red);
+}
+
+.pfs .pfe-box-multi {
+  align-items: stretch;
+  height: auto;
+  padding: 0;
+}
+
+.pfs .pfe-box .pfe-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  letter-spacing: normal;
+  transition: none;
+  appearance: none;
+}
+
+.pfs .pfe-box .pfe-input:focus-visible {
+  outline: none;
+}
+
+.pfs .pfe-box .pfe-input::placeholder {
+  color: var(--pfs-muted);
+  opacity: 1;
+}
+
+/* Geçersiz alanın çerçevesi kutunun kendisindedir: girdinin üstüne başka hiçbir kural gölge ya da çerçeve çizemez */
+.pfs .pfe-box .pfe-input[aria-invalid="true"] {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.pfs .pfe-box .pfe-number {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Yüksekliği TextControl ölçer (3 ile 12 satır arası): satır yüksekliği ve dolgu buradan okunur; elle büyütme yok */
+.pfs .pfe-box .pfe-textarea {
+  display: block;
+  height: auto;
+  padding: 7px 10px;
+  overflow-y: hidden;
+  resize: none;
+  scrollbar-width: thin;
+}
+
+/* Ölçü alınan görünmez eş: yerinde durur, yer kaplamaz */
+.pfs .pfe-box .pfe-shadow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 0;
+  visibility: hidden;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Biçim düğmeleri etiket satırının sağında: takımın küçük simge düğmeleri, aralıksız */
+.pfs .pfe-tools {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+/* ─── Görsel ─── */
+
+/* Önizleme kutusu: sabit oranlı, görsel kutuyu doldurur; saydam görselin ardında takımın dama deseni */
+.pfs .pfe-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  border-radius: var(--pfs-r-field);
+  background: var(--pfs-checker);
+}
+
+.pfs .pfe-preview[data-empty] {
+  background: var(--pfs-fill-2);
+  box-shadow: inset 0 0 0 1px var(--pfs-line);
+}
+
+.pfs .pfe-preview img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pfs .pfe-preview-empty {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* Yükleme sürerken kutunun altında ince, ucu belirsiz bir çizgi: sunucu ilerleme bildirmez */
+.pfs .pfe-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  overflow: hidden;
+  background: var(--pfs-blue-tint);
+}
+
+.pfs .pfe-progress::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: var(--pfs-blue);
+  animation: pfe-progress 1.1s var(--pfs-ease) infinite;
+}
+
+@keyframes pfe-progress {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.pfs .pfe-image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ─── Liste ─── */
+
+.pfs .pfe-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+/* Satırlar tek bir kutunun içinde, ince çizgilerle ayrılır; açık satır zemininden bir ton ayrışır */
+.pfs .pfe-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--pfs-r-field);
+  box-shadow: inset 0 0 0 1px var(--pfs-line);
+  list-style: none;
+}
+
+.pfs .pfe-row {
+  min-width: 0;
+}
+
+.pfs .pfe-row + .pfe-row {
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfs .pfe-row[data-open] {
+  background: var(--pfs-fill-2);
+}
+
+.pfs .pfe-row-head {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 4px;
+}
+
+.pfs .pfe-row-toggle {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 6px 0 4px;
+  border: 0;
+  border-radius: var(--pfs-r-btn);
+  background: transparent;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfe-row-toggle:hover {
+  background: var(--pfs-fill);
+}
+
+.pfs .pfe-row-toggle:focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: -2px;
+}
+
+.pfs .pfe-row-chevron {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--pfs-muted);
+  transition: transform var(--pfs-slow) var(--pfs-ease);
+}
+
+.pfs .pfe-row-toggle[aria-expanded="true"] .pfe-row-chevron {
+  transform: rotate(90deg);
+}
+
+.pfs .pfe-row-num {
+  flex: none;
+  min-width: 14px;
+  color: var(--pfs-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.pfs .pfe-row-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Adı olmayan satır ("Madde 3") yazılmış bir addan ayrılsın */
+.pfs .pfe-row-title[data-fallback] {
+  color: var(--pfs-muted);
+  font-weight: 400;
+}
+
+.pfs .pfe-row-tools {
+  display: flex;
+  flex: none;
+  gap: 0;
+}
+
+.pfs .pfe-row-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 4px 12px 14px;
+}
+
+.pfs .pfe-row-body[hidden] {
+  display: none;
+}
+
+.pfs .pfe-empty {
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--pfs-r-field);
+  box-shadow: inset 0 0 0 1px var(--pfs-line);
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.pfs .pfe-add {
+  display: flex;
+}
+
+/* ─── Dokunmatik ekran: satır düğmesi bir parmak boyuna yaklaşır ─── */
+
+@media (pointer: coarse) {
+  .pfs .pfe-row-toggle {
+    min-height: 36px;
+  }
+
+  .pfs .pfe-box {
+    height: 44px;
+  }
+}
+
+/* ─── Hareketi azalt: yükleme çizgisi durur ve yarı dolu görünür (geçişleri takım kapatır) ─── */
+
+@media (prefers-reduced-motion: reduce) {
+  .pfs .pfe-progress::before {
+    width: 50%;
+  }
+}
+
+/* ─── Panellerdeki yerleşim: içerik alanlarının listesi, tasarım satırları arasındaki içerik denetimi ─── */
+
+.pfs .pfe-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  padding-top: 20px;
+}
+
+.pfs .pfe-design-field {
+  padding: 12px 0 16px;
+  border-bottom: 1px solid var(--pfs-line);
+}

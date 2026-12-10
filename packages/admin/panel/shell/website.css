@@ -1,0 +1,22 @@
+/*
+ * Panelin "Web sitesi" sayfası (../../next/panel/website.tsx): sitenin önizleme kartı ana alanı doldurur. Kenar boşluğu
+ * Sayfalar ekranının önizlemesiyle aynıdır (../../editor/pages/pages.css `.pfp-stage`): üstte, sağda ve altta 16 px,
+ * solda kenar çubuğunun çizgisine kadar.
+ */
+
+.pfa-website {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  padding: 16px 16px 16px 0;
+}
+
+.pfa-website-none {
+  margin: auto;
+}
+
+@media (max-width: 900px) {
+  .pfa-website {
+    padding: 12px;
+  }
+}

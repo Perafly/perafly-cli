@@ -1,0 +1,237 @@
+"use client";
+
+/*
+ * Kayıt formunun bir alanı; koleksiyonun şemasındaki tanımından çizilir. Girdi adları lib/admin/fields.ts'ten gelir
+ * (`inputName`); kaydetme eylemi onları aynı adlarla geri okur.
+ *
+ * Görünüş başvuru panelin kayıt düzenleyicisindeki alanlardır (../../docs/reference.md §8): etiket üstte (12/16 px,
+ * 500), girdi arayüz takımının gri dolgulu kutusu (`pfs-field`, `pfs-select`), yardım ve hata altta. Onay kutusu gerçek
+ * bir onay kutusudur: JavaScript'siz gönderilen formda da değerini taşır.
+ */
+import type { ReactNode } from "react";
+import type { Field } from "@perafly/site";
+import { Icon } from "../../editor/icons";
+import { cx } from "../../editor/shell/ui";
+import { useFormAnswer } from "./ActionForm";
+import { ImageInput } from "./ImageInput";
+import { ListEditor } from "./ListEditor";
+import { RichTextEditor } from "./RichTextEditor";
+import { fieldLabel, inputName, isDay, listPosition, listShape, type FormValues } from "../lib/fields";
+import "../styles/fields.css";
+
+export interface RelationOption {
+    id: string;
+    title: string;
+}
+
+interface Props {
+    field: Field;
+    /** Kaydın değerleri (lib/admin/fields.ts `formValues`) */
+    initial: FormValues;
+    /** İlişkili koleksiyonun kayıtları; bu oturum onu okuyabiliyorsa */
+    relation?: RelationOption[];
+    /** Taslaksız koleksiyon `required`'ı her kayıtta denetler; taslaklıda yalnız yayınlarken denetlenir */
+    enforceRequired: boolean;
+    disabled: boolean;
+    /** Rol depolamaya dosya yükleyebiliyor mu (görsel alanındaki "Görsel yükle") */
+    mayUpload: boolean;
+    /** Ad yalnız ekran okuyucuya: alan, adını başlığında zaten taşıyan kartın tek alanıdır ("Metin" kartında "Metin") */
+    labelHidden?: boolean;
+}
+
+/** Bu uzunluğa kadar metin tek satırlık girdi alır; daha uzunu çok satırlı */
+const ONE_LINE = 200;
+
+export function FieldInput({ field, initial, relation, enforceRequired, disabled, mayUpload, labelHidden }: Props) {
+    const answer = useFormAnswer();
+    const value = (part?: string): string => {
+        const name = inputName(field.name, part);
+        return answer.values?.[name] ?? initial[name] ?? "";
+    };
+    const id = `f-${field.name}`;
+    const invalid = answer.field === field.name;
+    const required = enforceRequired && field.required;
+    const describedBy = [field.help ? `${id}-help` : "", invalid ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
+    const shared = { id, name: inputName(field.name), disabled, required, className: "pfs-input", "aria-invalid": invalid || undefined, "aria-describedby": describedBy };
+    /** Takımın gri dolgulu kutusu: tek satır 36 px, çok satır kendi yüksekliğinde */
+    const box = (multiline = false) => cx("pfs-field", multiline ? "pfs-field-multi" : "pfs-field-sm", invalid && "is-invalid", disabled && "is-disabled");
+    /** Kendi etiketini taşıyan girdiler dışında alanın adı bir `label`'dır; liste ve zengin metinde düz başlık */
+    let labelFor: string | undefined = id;
+    /** Onay kutusunda ad kutunun yanında durur */
+    let inline = false;
+
+    const select = (children: ReactNode) => (
+        // Anahtar, gösterilecek değer değişince denetimi yeniden kurar: React bir seçimin varsayılanını taşımaz.
+        // Yayılımdan önce durur: sonra gelseydi alt ögeler anahtarsız liste olarak derlenirdi
+        <span className="pfs-select-wrap is-block">
+            <select key={value()} {...shared} className="pfs-select" defaultValue={value()}>
+                {children}
+            </select>
+            <Icon name="chevronDown" size={14} />
+        </span>
+    );
+
+    let control;
+    if (listShape(field)) {
+        labelFor = undefined;
+        // Anahtar: gösterilecek değer değişince (kayıt, yenileme) düzenleyici yeni değerle baştan kurulur
+        control = <ListEditor key={value()} id={id} field={field} name={inputName(field.name)} value={value()} disabled={disabled} invalid={invalid ? (listPosition(answer.path) ?? { index: -1 }) : undefined} describedBy={describedBy} />;
+    } else {
+        switch (field.type) {
+            case "richtext":
+                labelFor = undefined;
+                control = <RichTextEditor key={value()} id={id} name={inputName(field.name)} value={value()} disabled={disabled} invalid={invalid} labelledBy={`${id}-label`} describedBy={describedBy} maxLength={field.maxLength} />;
+                break;
+            case "text":
+                control =
+                    (field.maxLength ?? Infinity) > ONE_LINE ? (
+                        <div className={box(true)}>
+                            <textarea {...shared} rows={4} defaultValue={value()} maxLength={field.maxLength} />
+                        </div>
+                    ) : (
+                        <div className={box()}>
+                            <input {...shared} type="text" defaultValue={value()} maxLength={field.maxLength} />
+                        </div>
+                    );
+                break;
+            case "number":
+                // Metin girdisi: virgüllü ondalık da yazılabilsin (lib/admin/fields.ts çevirir), fare tekeri değeri değiştirmesin
+                control = (
+                    <div className={box()}>
+                        <input {...shared} type="text" inputMode={field.integer ? "numeric" : "decimal"} defaultValue={value()} />
+                    </div>
+                );
+                break;
+            case "date":
+                // Gün, tarih seçiciyle düzenlenir. İçinde saat olan değer metin kalır (ISO 8601): saat kaybolmasın
+                control = (
+                    <div className={box()}>
+                        {isDay(value()) ? <input {...shared} type="date" defaultValue={value()} /> : <input {...shared} type="text" defaultValue={value()} placeholder="2026-03-04 ya da 2026-03-04T10:30:00Z" />}
+                    </div>
+                );
+                break;
+            case "boolean":
+                inline = true;
+                // Gizli girdi, kutu işaretli değilken "bu alan formdaydı" der (lib/admin/fields.ts)
+                control = (
+                    <>
+                        <input type="hidden" name={inputName(field.name)} value="" disabled={disabled} />
+                        <input {...shared} className={undefined} required={false} type="checkbox" defaultChecked={value() === "on"} />
+                    </>
+                );
+                break;
+            case "select":
+                control = select(
+                    <>
+                        <option value="">—</option>
+                        {/* Şemadan çıkarılmış bir seçenek kayıtta duruyorsa yerini korur */}
+                        {value() && !(field.options ?? []).includes(value()) ? <option value={value()}>{value()}</option> : null}
+                        {(field.options ?? []).map((option) => (
+                            <option key={option} value={option}>
+                                {option}
+                            </option>
+                        ))}
+                    </>
+                );
+                break;
+            case "relation":
+                control = relation ? (
+                    select(
+                        <>
+                            <option value="">—</option>
+                            {/* Listede olmayan (ilk sayfanın ötesindeki) kayıt yerini korur */}
+                            {value() && !relation.some((option) => option.id === value()) ? <option value={value()}>{value()}</option> : null}
+                            {relation.map((option) => (
+                                <option key={option.id} value={option.id}>
+                                    {option.title}
+                                </option>
+                            ))}
+                        </>
+                    )
+                ) : (
+                    <div className={box()}>
+                        <input {...shared} type="text" defaultValue={value()} placeholder="rec_…" />
+                    </div>
+                );
+                break;
+            case "image":
+                control = (
+                    <ImageInput
+                        key={`${value("src")}\n${value("alt")}`}
+                        id={id}
+                        field={field}
+                        src={value("src")}
+                        alt={value("alt")}
+                        disabled={disabled}
+                        required={required}
+                        invalid={invalid}
+                        describedBy={describedBy}
+                        mayUpload={mayUpload}
+                    />
+                );
+                break;
+            case "link":
+                control = (
+                    <div className="pfc-parts">
+                        <div className={box()}>
+                            <input {...shared} name={inputName(field.name, "href")} type="text" defaultValue={value("href")} placeholder="/hakkimizda ya da https://…" aria-label="Adres" />
+                        </div>
+                        <div className={cx("pfs-field", "pfs-field-sm", disabled && "is-disabled")}>
+                            <input className="pfs-input" name={inputName(field.name, "label")} type="text" defaultValue={value("label")} placeholder="Bağlantı metni" aria-label="Bağlantı metni" disabled={disabled} />
+                        </div>
+                        <label className="pfc-check">
+                            <input type="hidden" name={inputName(field.name, "newTab")} value="" disabled={disabled} />
+                            <input name={inputName(field.name, "newTab")} type="checkbox" defaultChecked={value("newTab") === "on"} disabled={disabled} />
+                            <span className="pfc-check-label">Yeni sekmede açılsın</span>
+                        </label>
+                    </div>
+                );
+                break;
+            default:
+                return null;
+        }
+    }
+
+    const label = (
+        <>
+            {fieldLabel(field)}
+            {field.required ? <span className="pfc-req"> (zorunlu)</span> : null}
+        </>
+    );
+    return (
+        <div className={cx("pfc-field", `pfc-field-${field.type}`)}>
+            {inline ? (
+                <div className="pfc-check">
+                    {control}
+                    <label className="pfc-check-label" id={`${id}-label`} htmlFor={id}>
+                        {label}
+                    </label>
+                </div>
+            ) : (
+                <>
+                    {labelFor ? (
+                        <label className={cx("pfc-label", labelHidden && "pfs-vh")} id={`${id}-label`} htmlFor={labelFor}>
+                            {label}
+                        </label>
+                    ) : (
+                        <span className={cx("pfc-label", labelHidden && "pfs-vh")} id={`${id}-label`}>
+                            {label}
+                        </span>
+                    )}
+                    {control}
+                </>
+            )}
+            {field.help ? (
+                <p className="pfc-help" id={`${id}-help`}>
+                    {field.help}
+                </p>
+            ) : null}
+            {/* Sesli okunan, formun üstündeki iletidir; bu, girdinin yanında kalır */}
+            {invalid && answer.error ? (
+                <p className="pfc-error" id={`${id}-error`}>
+                    {answer.error}
+                </p>
+            ) : null}
+        </div>
+    );
+}

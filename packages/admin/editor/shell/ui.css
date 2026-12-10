@@ -1,0 +1,2373 @@
+/*
+ * Düzenleyicinin arayüz takımının görünüşü (./ui.tsx). Açık tema: beyaz yüzeyler, neredeyse siyah metin, gri dolgular,
+ * tek vurgu rengi mavi. Ölçüler örnek aldığımız düzenleyicinin 1512 piksellik penceredeki ölçüleridir.
+ *
+ * Kapsam. Her kural `.pfs` sınıflı bir atanın içinde geçerlidir; değişkenler (--pfs-*) o sınıftadır. Takım üç belgede
+ * çalışır: panel, düzenleyicinin kabuğu ve tuvaldeki sitenin kendisi. Hepsinde sitenin genel stilleri (app/globals.css)
+ * de yüklüdür. Bu yüzden:
+ *
+ *   - Sıfırlamalar (başlık, liste, düğme, girdi, seçim, odak, kaydırma çubuğu) `:where()` içindedir, ağırlıkları
+ *     sıfırdır: tüketicinin kendi sınıfı her zaman kazanır. globals.css'in kuralları kaskad katmanındadır, bu dosya
+ *     katmansızdır: ağırlığı sıfır olan kural bile onları yener.
+ *   - Bileşen kuralları en az `.pfs .pfs-…` (0,2,0) ağırlığındadır; doğal girdilerin kuralları bir ata sınıfı daha
+ *     taşır (0,3,0), odak halkası da öyle: sitenin katmansız yazılmış bir öge kuralı (`a:hover`, `:focus-visible`)
+ *     takımın parçalarını bozamaz.
+ *
+ * Tailwind sınıflarına güvenilmez. `.pfs` içinde Tailwind yardımcıları kullanılırsa, buradaki sıfırlamalar katmansız
+ * olduğundan onları ezebilir (kenar rengi, başlık yazı tipi, düğme zemini): takımın içinde düz CSS kullanın.
+ */
+
+/* ─── Değişkenler ve kök ─── */
+
+.pfs {
+  --pfs-ink: rgb(14 14 14);
+  --pfs-ink-2: rgb(62 62 62);
+  --pfs-muted: rgb(118 118 118);
+  --pfs-faint: rgb(182 182 182);
+  --pfs-fill: rgb(242 242 242);
+  --pfs-fill-2: rgb(249 249 249);
+  --pfs-fill-hover: rgb(236 236 236);
+  --pfs-press: rgb(231 231 231);
+  --pfs-line: rgb(231 231 231);
+  --pfs-line-strong: rgb(214 214 214);
+  --pfs-white: #fff;
+  --pfs-blue: #027aff;
+  --pfs-blue-2: #0067d6;
+  --pfs-blue-tint: rgb(2 122 255 / 0.1);
+  /* Örnekteki "kaldır" kırmızısı: beyaz üstünde 6:1 */
+  --pfs-red: #b4284d;
+  --pfs-red-2: #96203f;
+  --pfs-red-tint: rgb(180 40 77 / 0.08);
+  /* Açık anahtarın yeşili (örnekte de yeşildir) */
+  --pfs-green: rgb(72 169 128);
+  --pfs-green-2: rgb(56 145 107);
+  --pfs-green-ink: rgb(28 107 74);
+  --pfs-green-tint: rgb(72 169 128 / 0.13);
+  --pfs-r-btn: 3px;
+  --pfs-r-field: 6px;
+  --pfs-r-panel: 11px;
+  --pfs-shadow: rgba(0, 0, 0, 0.08) 0 0 10px;
+  --pfs-shadow-pop: rgba(0, 0, 0, 0.08) 0 0 10px, rgba(0, 0, 0, 0.06) 0 6px 20px;
+  --pfs-shadow-modal: rgba(0, 0, 0, 0.1) 0 18px 56px, rgba(0, 0, 0, 0.06) 0 0 1px;
+  /* Pencere ve açılır kutu arkasındaki örtü: arka plan açık griye çekilir */
+  --pfs-overlay: rgb(222 222 222 / 0.68);
+  --pfs-checker: repeating-conic-gradient(rgb(214 214 214) 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+  --pfs-ease: cubic-bezier(0.2, 0, 0, 1);
+  --pfs-fast: 120ms;
+  --pfs-slow: 180ms;
+
+  color-scheme: light;
+  color: var(--pfs-ink);
+  font-family: var(--pfs-font, "Inter"), "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 20px;
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: left;
+  text-indent: 0;
+  text-shadow: none;
+  text-transform: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Taşınan katmanların (pencere, panel, açılır kutu, ipucu) kökü yer kaplamaz; değişkenleri ve yazı tipini taşır */
+.pfs.pfs-layer {
+  display: contents;
+}
+
+/* ─── Sıfırlamalar (ağırlıksız) ─── */
+
+:where(.pfs, .pfs *, .pfs ::before, .pfs ::after) {
+  box-sizing: border-box;
+}
+
+:where(.pfs *) {
+  border-color: var(--pfs-line);
+}
+
+:where(.pfs h1, .pfs h2, .pfs h3, .pfs h4, .pfs h5, .pfs h6) {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  letter-spacing: inherit;
+  text-transform: none;
+  text-wrap: wrap;
+}
+
+:where(.pfs p, .pfs ul, .pfs ol, .pfs menu, .pfs dl, .pfs dd, .pfs figure, .pfs blockquote, .pfs pre) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.pfs p) {
+  text-wrap: wrap;
+}
+
+:where(.pfs ul, .pfs ol, .pfs menu) {
+  list-style: none;
+}
+
+:where(.pfs a) {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+:where(.pfs code, .pfs kbd, .pfs samp, .pfs pre) {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+:where(.pfs button, .pfs input, .pfs select, .pfs textarea) {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+}
+
+:where(.pfs button) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: inherit;
+  cursor: pointer;
+  appearance: none;
+}
+
+:where(.pfs button:disabled) {
+  cursor: default;
+}
+
+:where(.pfs img, .pfs svg, .pfs video) {
+  max-width: 100%;
+}
+
+/* Klavye odağı: 2 piksellik mavi halka, 2 piksel açıkta. Bileşenler aşağıda aynısını daha ağır yazar */
+:where(.pfs :focus-visible) {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 2px;
+}
+
+/* Seçim: sitenin turuncusu yerine açık mavi */
+.pfs::selection,
+.pfs ::selection {
+  background: rgb(2 122 255 / 0.2);
+  color: var(--pfs-ink);
+}
+
+/* Kaydırma çubuğu: ince, açık gri, zeminsiz (sitenin koyu çubuğu yerine) */
+:where(.pfs, .pfs *) {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(200 200 200) transparent;
+}
+
+.pfs::-webkit-scrollbar,
+.pfs ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+
+.pfs::-webkit-scrollbar-track,
+.pfs ::-webkit-scrollbar-track,
+.pfs ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.pfs::-webkit-scrollbar-thumb,
+.pfs ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgb(205 205 205) content-box;
+}
+
+.pfs ::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(170 170 170);
+}
+
+/* Ekranda görünmez, ekran okuyucu okur */
+.pfs .pfs-vh {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.pfs .pfe-ico {
+  display: block;
+  flex: none;
+}
+
+/* ─── Odak halkası: her etkileşimli parça, sitenin kendi odak renginden ağır ─── */
+
+.pfs :is(.pfs-btn, .pfs-ibtn, .pfs-tab, .pfs-seg-opt, .pfs-toggle, .pfs-drill, .pfs-action, .pfs-info, .pfs-color, .pfs-swatch-btn, .pfs-float-back, .pfs-modal-close-text, .pfs-sv):focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 2px;
+}
+
+/* Kapsayıcılar programla odaklanır (pencere, panel, açılır kutu): halka çizilmez */
+.pfs :is(.pfs-modal, .pfs-float, .pfs-pop):focus-visible,
+.pfs :is(.pfs-modal, .pfs-float, .pfs-pop):focus {
+  outline: none;
+}
+
+/* Etkin olmayan düğme: soluklaştırma (opacity) yerine kendi renkleri */
+.pfs :is(.pfs-btn, .pfs-ibtn, .pfs-tab, .pfs-seg-opt, .pfs-toggle, .pfs-drill, .pfs-action, .pfs-menu-item, .pfs-color):disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* ─── Düğme ─── */
+
+.pfs .pfs-btn {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: var(--pfs-r-btn);
+  background: var(--pfs-ink);
+  color: var(--pfs-white);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0;
+  text-align: center;
+  text-decoration: none;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--pfs-fast) var(--pfs-ease),
+    border-color var(--pfs-fast) var(--pfs-ease),
+    color var(--pfs-fast) var(--pfs-ease),
+    box-shadow var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfs-btn-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pfs .pfs-btn-sm {
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+}
+
+.pfs .pfs-btn-lg {
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfs .pfs-btn-square {
+  width: 36px;
+  padding: 0;
+}
+
+.pfs .pfs-btn-square.pfs-btn-sm {
+  width: 28px;
+}
+
+.pfs .pfs-btn-square.pfs-btn-lg {
+  width: 44px;
+}
+
+.pfs .pfs-btn-block {
+  display: flex;
+  width: 100%;
+}
+
+/* Büyük harfli küçük işlem düğmesi ("BÖLÜMÜ DÜZENLE") */
+.pfs .pfs-btn-upper {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+.pfs .pfs-btn-upper.pfs-btn-sm {
+  font-size: 11px;
+}
+
+.pfs .pfs-btn-dark:hover {
+  background: rgb(46 46 46);
+}
+
+.pfs .pfs-btn-dark:active {
+  background: rgb(0 0 0);
+}
+
+.pfs .pfs-btn-light {
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+}
+
+.pfs .pfs-btn-light:hover {
+  background: var(--pfs-press);
+}
+
+.pfs .pfs-btn-outline {
+  border-color: var(--pfs-line-strong);
+  background: var(--pfs-white);
+  color: var(--pfs-ink);
+}
+
+.pfs .pfs-btn-outline:hover {
+  border-color: rgb(176 176 176);
+  background: var(--pfs-fill-2);
+}
+
+.pfs .pfs-btn-ghost {
+  background: transparent;
+  color: var(--pfs-ink);
+}
+
+.pfs .pfs-btn-ghost:hover {
+  background: var(--pfs-fill);
+}
+
+.pfs .pfs-btn-blue {
+  background: var(--pfs-blue);
+  color: var(--pfs-white);
+}
+
+.pfs .pfs-btn-blue:hover {
+  background: var(--pfs-blue-2);
+}
+
+.pfs .pfs-btn-danger {
+  background: var(--pfs-white);
+  color: var(--pfs-red);
+}
+
+.pfs .pfs-btn-danger:hover {
+  background: var(--pfs-red-tint);
+}
+
+.pfs .pfs-btn-danger.pfs-btn-solid {
+  background: var(--pfs-red);
+  color: var(--pfs-white);
+}
+
+.pfs .pfs-btn-danger.pfs-btn-solid:hover {
+  background: var(--pfs-red-2);
+}
+
+/* Tuval üstündeki beyaz kart düğme ("+ BLOK EKLE") */
+.pfs .pfs-btn-card {
+  border-radius: var(--pfs-r-field);
+  background: var(--pfs-white);
+  color: var(--pfs-ink);
+  box-shadow: rgba(0, 0, 0, 0.08) 0 0 10px, rgba(0, 0, 0, 0.06) 0 1px 2px;
+}
+
+.pfs .pfs-btn-card:hover {
+  background: var(--pfs-fill-2);
+}
+
+.pfs .pfs-btn-card:active {
+  background: var(--pfs-press);
+}
+
+/* Etkin değil: örnekteki temiz "Kaydet" gibi gri zemin, açık yazı. Üzerine gelince değişmez (aynı ağırlık, sonra) */
+.pfs .pfs-btn-dark:disabled,
+.pfs .pfs-btn-blue:disabled,
+.pfs .pfs-btn-danger.pfs-btn-solid:disabled {
+  background: var(--pfs-faint);
+  color: rgb(246 246 246);
+}
+
+.pfs .pfs-btn-light:disabled {
+  background: var(--pfs-fill);
+  color: var(--pfs-faint);
+}
+
+.pfs .pfs-btn-outline:disabled {
+  border-color: var(--pfs-line);
+  background: var(--pfs-white);
+  color: var(--pfs-faint);
+}
+
+.pfs .pfs-btn-ghost:disabled,
+.pfs .pfs-btn-danger:disabled {
+  background: transparent;
+  color: var(--pfs-faint);
+}
+
+.pfs .pfs-btn-card:disabled {
+  background: var(--pfs-white);
+  color: var(--pfs-faint);
+}
+
+/* Meşgul: yazı yerinde (genişlik değişmez) ama görünmez, ortada dönen halka */
+.pfs .pfs-btn[aria-busy="true"] {
+  cursor: progress;
+}
+
+.pfs .pfs-btn[aria-busy="true"] > :not(.pfs-btn-spin) {
+  visibility: hidden;
+}
+
+.pfs .pfs-btn-spin {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+/* ─── Simge düğmesi ─── */
+
+.pfs .pfs-ibtn {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pfs-r-btn);
+  background: transparent;
+  color: var(--pfs-ink);
+  cursor: pointer;
+  transition:
+    background-color var(--pfs-fast) var(--pfs-ease),
+    color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfs-ibtn-sm {
+  width: 28px;
+  height: 28px;
+}
+
+.pfs .pfs-ibtn-lg {
+  width: 44px;
+  height: 44px;
+}
+
+.pfs .pfs-ibtn:hover {
+  background: var(--pfs-fill);
+}
+
+.pfs .pfs-ibtn.is-active,
+.pfs .pfs-ibtn:active {
+  background: var(--pfs-press);
+}
+
+.pfs .pfs-ibtn-danger {
+  color: var(--pfs-red);
+}
+
+.pfs .pfs-ibtn-danger:hover {
+  background: var(--pfs-red-tint);
+}
+
+.pfs .pfs-ibtn-blue {
+  color: var(--pfs-blue);
+}
+
+.pfs .pfs-ibtn-blue:hover {
+  background: var(--pfs-blue-tint);
+}
+
+/* Tuval üstündeki beyaz kare ("Katmanlar") */
+.pfs .pfs-ibtn-card {
+  border-radius: var(--pfs-r-field);
+  background: var(--pfs-white);
+  box-shadow: rgba(0, 0, 0, 0.08) 0 0 10px, rgba(0, 0, 0, 0.06) 0 1px 2px;
+}
+
+.pfs .pfs-ibtn-card:hover {
+  background: var(--pfs-fill-2);
+}
+
+.pfs .pfs-ibtn-card.is-active,
+.pfs .pfs-ibtn-card:active {
+  background: var(--pfs-press);
+}
+
+.pfs .pfs-ibtn:disabled {
+  background: transparent;
+  color: rgb(200 200 200);
+}
+
+.pfs .pfs-ibtn-card:disabled {
+  background: var(--pfs-white);
+}
+
+/* `off`: çalışmayan ama ipucunda nedenini söyleyen düğme; odak halkası kalır */
+.pfs .pfs-ibtn.is-off,
+.pfs .pfs-ibtn.is-off:hover,
+.pfs .pfs-ibtn.is-off:active {
+  background: transparent;
+  color: rgb(200 200 200);
+  cursor: default;
+}
+
+.pfs .pfs-ibtn-card.is-off,
+.pfs .pfs-ibtn-card.is-off:hover,
+.pfs .pfs-ibtn-card.is-off:active {
+  background: var(--pfs-white);
+}
+
+/* ─── İpucu ve tuş ─── */
+
+.pfs .pfs-tip-anchor {
+  display: contents;
+}
+
+.pfs .pfs-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--pfs-ink);
+  color: var(--pfs-white);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.16);
+  animation: pfs-fade var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfs-tip-keys {
+  display: flex;
+  flex: none;
+  gap: 3px;
+}
+
+.pfs .pfs-kbd {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--pfs-fill);
+  color: var(--pfs-muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.pfs .pfs-tip .pfs-kbd {
+  background: rgb(255 255 255 / 0.16);
+  color: var(--pfs-white);
+}
+
+/* ─── Sekmeler ─── */
+
+.pfs .pfs-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 15px;
+  min-width: 0;
+  height: 52px;
+}
+
+.pfs .pfs-tabs-stretch {
+  gap: 4px;
+}
+
+.pfs .pfs-tabs-stretch .pfs-tab {
+  flex: 1 1 0;
+}
+
+.pfs .pfs-tab {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--pfs-muted);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfs-tab:hover {
+  color: var(--pfs-ink-2);
+}
+
+.pfs .pfs-tab.is-selected {
+  color: var(--pfs-ink);
+}
+
+.pfs .pfs-tab-text {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pfs .pfs-tab-text::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--pfs-ink);
+  transform: scaleX(0);
+  transition: transform var(--pfs-slow) var(--pfs-ease);
+}
+
+.pfs .pfs-tab.is-selected .pfs-tab-text::after {
+  transform: none;
+}
+
+/* Pencerenin sol sütununda sekmeler alt alta durur ("Genel", "Gezinme", …) */
+.pfs .pfs-modal-aside .pfs-tabs {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  height: auto;
+}
+
+/* Geniş pencerede (şablon türleri) seçili olmayan soluk, seçili koyu ve altı çizili */
+.pfs .pfs-modal-aside .pfs-tab {
+  flex: none;
+  height: 34px;
+  color: var(--pfs-muted);
+  font-weight: 400;
+}
+
+.pfs .pfs-modal-aside .pfs-tab:hover,
+.pfs .pfs-modal-aside .pfs-tab.is-selected {
+  color: var(--pfs-ink);
+}
+
+.pfs .pfs-modal-aside .pfs-tab-text::after {
+  bottom: 4px;
+}
+
+/* Orta pencerenin gri sütununda (Sayfa ayarları) hepsi koyu, 13 px, orta kalınlık */
+.pfs .pfs-modal-medium .pfs-modal-aside .pfs-tab {
+  color: var(--pfs-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ─── Parçalı seçici ─── */
+
+.pfs .pfs-seg {
+  display: inline-flex;
+  flex: none;
+  align-items: stretch;
+  gap: 2px;
+  height: 32px;
+  max-width: 100%;
+  padding: 2px;
+  border-radius: 4px;
+  background: var(--pfs-fill);
+}
+
+.pfs .pfs-seg-sm {
+  height: 28px;
+}
+
+.pfs .pfs-seg-block {
+  display: flex;
+  width: 100%;
+}
+
+.pfs .pfs-seg-block .pfs-seg-opt {
+  flex: 1 1 0;
+}
+
+.pfs .pfs-seg-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 28px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--pfs-r-btn);
+  background: transparent;
+  color: var(--pfs-muted);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--pfs-fast) var(--pfs-ease),
+    color var(--pfs-fast) var(--pfs-ease),
+    box-shadow var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfs-seg-sm .pfs-seg-opt {
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs .pfs-seg-opt:hover {
+  color: var(--pfs-ink-2);
+}
+
+.pfs .pfs-seg-opt.is-on {
+  background: var(--pfs-white);
+  color: var(--pfs-ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+
+.pfs .pfs-seg-icons .pfs-seg-opt {
+  width: 44px;
+  padding: 0;
+}
+
+.pfs .pfs-seg-icons.pfs-seg-sm .pfs-seg-opt {
+  width: 32px;
+}
+
+.pfs .pfs-seg-icons.pfs-seg-block .pfs-seg-opt {
+  width: auto;
+}
+
+.pfs .pfs-seg-opt:disabled {
+  color: var(--pfs-faint);
+}
+
+/*
+ * Satırın denetiminde (yan yana Row) ve pencerede iz yoktur: seçenekler 36 px kare, seçili olan gri dolgulu (bölüm
+ * ayarlarındaki Boşluk, Yükseklik, Hizalama; "Bölüm ekle"deki önizleme boyu). İzli biçim üst çubukta, `block` ve
+ * `Row stack` içinde kalır (Masaüstü | Mobil, Görsel | Video | Çizim).
+ */
+.pfs :is(:where(.pfs-row:not(.pfs-row-stack)) .pfs-row-control > .pfs-seg, :where(.pfs-modal) .pfs-seg):not(.pfs-seg-block) {
+  gap: 6px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+}
+
+.pfs :is(:where(.pfs-row:not(.pfs-row-stack)) .pfs-row-control > .pfs-seg, :where(.pfs-modal) .pfs-seg):not(.pfs-seg-block).pfs-seg-sm {
+  gap: 4px;
+  height: 28px;
+}
+
+.pfs :is(:where(.pfs-row:not(.pfs-row-stack)) .pfs-row-control > .pfs-seg, :where(.pfs-modal) .pfs-seg):not(.pfs-seg-block) .pfs-seg-opt {
+  min-width: 36px;
+  padding: 0 8px;
+  color: var(--pfs-ink);
+}
+
+.pfs :is(:where(.pfs-row:not(.pfs-row-stack)) .pfs-row-control > .pfs-seg, :where(.pfs-modal) .pfs-seg):not(.pfs-seg-block).pfs-seg-sm .pfs-seg-opt {
+  min-width: 28px;
+  padding: 0 6px;
+}
+
+.pfs :is(:where(.pfs-row:not(.pfs-row-stack)) .pfs-row-control > .pfs-seg, :where(.pfs-modal) .pfs-seg):not(.pfs-seg-block).pfs-seg-icons .pfs-seg-opt {
+  width: 36px;
+  padding: 0;
+}
+
+.pfs :is(:where(.pfs-row:not(.pfs-row-stack)) .pfs-row-control > .pfs-seg, :where(.pfs-modal) .pfs-seg):not(.pfs-seg-block).pfs-seg-icons.pfs-seg-sm .pfs-seg-opt {
+  width: 28px;
+}
+
+.pfs :is(:where(.pfs-row:not(.pfs-row-stack)) .pfs-row-control > .pfs-seg, :where(.pfs-modal) .pfs-seg):not(.pfs-seg-block) .pfs-seg-opt:hover {
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+}
+
+.pfs :is(:where(.pfs-row:not(.pfs-row-stack)) .pfs-row-control > .pfs-seg, :where(.pfs-modal) .pfs-seg):not(.pfs-seg-block) .pfs-seg-opt.is-on {
+  background: var(--pfs-press);
+  box-shadow: none;
+}
+
+.pfs :is(:where(.pfs-row:not(.pfs-row-stack)) .pfs-row-control > .pfs-seg, :where(.pfs-modal) .pfs-seg):not(.pfs-seg-block) .pfs-seg-opt:disabled {
+  background: transparent;
+  color: var(--pfs-faint);
+}
+
+/* ─── Anahtar ─── */
+
+.pfs .pfs-toggle {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(104 104 104);
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background-color var(--pfs-slow) var(--pfs-ease);
+}
+
+/* Tıklama alanı görünüşten büyük: satırın yüksekliğine yakın */
+.pfs .pfs-toggle::before {
+  content: "";
+  position: absolute;
+  inset: -8px -6px;
+}
+
+.pfs .pfs-toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--pfs-white);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.14);
+  transition: transform var(--pfs-slow) var(--pfs-ease);
+}
+
+.pfs .pfs-toggle:hover {
+  background: rgb(78 78 78);
+}
+
+.pfs .pfs-toggle.is-on {
+  background: var(--pfs-green);
+}
+
+.pfs .pfs-toggle.is-on:hover {
+  background: var(--pfs-green-2);
+}
+
+.pfs .pfs-toggle.is-on .pfs-toggle-knob {
+  transform: translateX(12px);
+}
+
+.pfs .pfs-toggle:disabled {
+  background: rgb(214 214 214);
+}
+
+.pfs .pfs-toggle.is-on:disabled {
+  background: rgb(189 189 189);
+}
+
+/* ─── Kaydırıcı ─── */
+
+.pfs .pfs-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 140px;
+}
+
+.pfs .pfs-slider .pfs-range,
+.pfs .pfs-picker .pfs-range {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.pfs .pfs-slider .pfs-range:focus-visible,
+.pfs .pfs-picker .pfs-range:focus-visible {
+  outline: none;
+}
+
+.pfs .pfs-slider .pfs-range::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--pfs-ink) 0 var(--pfs-pct, 0%), rgb(214 214 214) var(--pfs-pct, 0%) 100%);
+}
+
+.pfs .pfs-slider .pfs-range::-moz-range-track {
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(214 214 214);
+}
+
+.pfs .pfs-slider .pfs-range::-moz-range-progress {
+  height: 2px;
+  border-radius: 2px;
+  background: var(--pfs-ink);
+}
+
+.pfs .pfs-slider .pfs-range::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pfs-white);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.22);
+  transition: transform var(--pfs-fast) var(--pfs-ease), box-shadow var(--pfs-fast) var(--pfs-ease);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.pfs .pfs-slider .pfs-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pfs-white);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.16), 0 1px 3px rgb(0 0 0 / 0.22);
+}
+
+.pfs .pfs-slider .pfs-range:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.pfs .pfs-slider .pfs-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--pfs-white), 0 0 0 4px var(--pfs-blue);
+}
+
+.pfs .pfs-slider .pfs-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--pfs-white), 0 0 0 4px var(--pfs-blue);
+}
+
+.pfs .pfs-slider .pfs-num-field {
+  width: 60px;
+  height: 32px;
+  padding: 0 6px;
+}
+
+.pfs .pfs-slider.is-disabled .pfs-range {
+  cursor: default;
+}
+
+.pfs .pfs-slider.is-disabled .pfs-range::-webkit-slider-runnable-track {
+  background: rgb(226 226 226);
+}
+
+.pfs .pfs-slider.is-disabled .pfs-range::-webkit-slider-thumb {
+  transform: none;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.1);
+}
+
+/* ─── Sayı kutusu ─── */
+
+.pfs .pfs-num {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+}
+
+.pfs .pfs-num-field {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: 77px;
+  max-width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--pfs-r-btn);
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+  cursor: text;
+}
+
+.pfs .pfs-num-field:has(.pfs-num-input:focus-visible) {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 0;
+}
+
+.pfs .pfs-num-field .pfs-num-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  transition: none;
+  appearance: none;
+}
+
+.pfs .pfs-num-field .pfs-num-input:focus-visible {
+  outline: none;
+}
+
+.pfs .pfs-num-field .pfs-num-input:disabled {
+  background: transparent;
+  color: var(--pfs-faint);
+  cursor: default;
+}
+
+.pfs .pfs-num-unit {
+  flex: none;
+  margin-left: 4px;
+  color: var(--pfs-muted);
+  font-size: 13px;
+  line-height: 20px;
+  pointer-events: none;
+}
+
+.pfs .pfs-num-field:has(.pfs-num-unit) .pfs-num-input {
+  text-align: right;
+}
+
+/* − / + düğmeli hâli: zeminsiz değer, yanında iki küçük simge düğmesi ("16 px − +") */
+.pfs .pfs-num-stepper .pfs-num-field {
+  width: auto;
+  padding: 0 6px 0 2px;
+  background: transparent;
+}
+
+.pfs .pfs-num-stepper .pfs-num-input {
+  flex: none;
+  width: 36px;
+  text-align: right;
+}
+
+.pfs .pfs-num-stepper .pfs-num-unit {
+  color: var(--pfs-ink);
+  font-size: 14px;
+}
+
+/* ─── Açılır seçim ─── */
+
+.pfs .pfs-select-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--pfs-ink);
+}
+
+.pfs .pfs-select-wrap.is-block {
+  display: flex;
+  width: 100%;
+}
+
+.pfs .pfs-select-wrap .pfs-select {
+  width: 100%;
+  min-width: 96px;
+  height: 36px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 32px 0 11px;
+  border: 0;
+  border-radius: var(--pfs-r-btn);
+  background: var(--pfs-fill);
+  box-shadow: none;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color var(--pfs-fast) var(--pfs-ease);
+  appearance: none;
+}
+
+.pfs .pfs-select-wrap .pfs-select:hover {
+  background-color: var(--pfs-fill-hover);
+}
+
+.pfs .pfs-select-wrap .pfs-select:focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 0;
+}
+
+.pfs .pfs-select-wrap .pfs-select:disabled {
+  background: var(--pfs-fill);
+  color: var(--pfs-faint);
+  cursor: default;
+}
+
+.pfs .pfs-select-wrap .pfs-select option {
+  background: var(--pfs-white);
+  color: var(--pfs-ink);
+}
+
+.pfs .pfs-select-wrap > .pfe-ico {
+  position: absolute;
+  right: 10px;
+  color: var(--pfs-ink-2);
+  pointer-events: none;
+}
+
+/* ─── Metin kutusu ─── */
+
+.pfs .pfs-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 11px;
+  border-radius: var(--pfs-r-field);
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+  cursor: text;
+  transition: box-shadow var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfs-field-sm {
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+}
+
+.pfs .pfs-field:has(.pfs-input:focus-visible) {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 0;
+}
+
+.pfs .pfs-field.is-invalid {
+  box-shadow: inset 0 0 0 1px var(--pfs-red);
+}
+
+.pfs .pfs-field .pfs-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  letter-spacing: normal;
+  resize: none;
+  transition: none;
+  appearance: none;
+}
+
+.pfs .pfs-field .pfs-input:focus-visible {
+  outline: none;
+}
+
+/* Geçersiz alanın çerçevesi kutunun kendisindedir: girdinin üstüne başka hiçbir kural gölge ya da çerçeve çizemez */
+.pfs .pfs-field .pfs-input[aria-invalid="true"] {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.pfs .pfs-field .pfs-input::placeholder {
+  color: var(--pfs-muted);
+  opacity: 1;
+}
+
+/* Kapalı ve salt okunur kutu: değer okunur kalır, yazma imleci ve odak çerçevesi kutuyu "yazılabilir" göstermez */
+.pfs .pfs-field.is-disabled,
+.pfs .pfs-field.is-readonly {
+  cursor: default;
+}
+
+.pfs .pfs-field.is-disabled .pfs-input {
+  color: var(--pfs-muted);
+  -webkit-text-fill-color: var(--pfs-muted);
+  opacity: 1;
+  cursor: default;
+}
+
+.pfs .pfs-field.is-disabled > svg {
+  color: var(--pfs-muted);
+}
+
+.pfs .pfs-field.is-readonly .pfs-input {
+  cursor: default;
+}
+
+.pfs .pfs-field .pfs-input::-webkit-search-decoration,
+.pfs .pfs-field .pfs-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.pfs .pfs-field-multi {
+  align-items: flex-start;
+  height: auto;
+  padding: 0;
+}
+
+.pfs .pfs-field-multi > .pfe-ico {
+  margin: 13px 0 0 11px;
+}
+
+.pfs .pfs-field-multi .pfs-input {
+  height: auto;
+  padding: 11px;
+  resize: vertical;
+}
+
+.pfs .pfs-field-multi > .pfe-ico + .pfs-input {
+  padding-left: 0;
+}
+
+.pfs .pfs-field-trail {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-right: -6px;
+  color: var(--pfs-ink-2);
+}
+
+.pfs .pfs-field-multi .pfs-field-trail {
+  margin: 4px 4px 0 0;
+}
+
+/* ─── Renk ─── */
+
+.pfs .pfs-color {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  height: 32px;
+  margin: 0;
+  padding: 0 10px 0 6px;
+  border: 0;
+  border-radius: var(--pfs-r-btn);
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  cursor: pointer;
+  transition: background-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfs-color:hover,
+.pfs .pfs-color[aria-expanded="true"] {
+  background: var(--pfs-fill-hover);
+}
+
+.pfs .pfs-color-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pfs .pfs-swatch,
+.pfs .pfs-swatch-btn {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: var(--pfs-checker);
+}
+
+.pfs .pfs-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+}
+
+.pfs .pfs-swatch::before,
+.pfs .pfs-swatch-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--pfs-sw, transparent);
+}
+
+.pfs .pfs-swatch::after,
+.pfs .pfs-swatch-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+
+/* "Yok": beyaz üstünde kırmızı çapraz çizgi */
+.pfs .pfs-swatch.is-none::before,
+.pfs .pfs-swatch-btn.is-none::before {
+  background: linear-gradient(to top right, transparent calc(50% - 1px), var(--pfs-red) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), var(--pfs-white);
+}
+
+.pfs .pfs-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pfs .pfs-picker > .pfs-tabs {
+  height: 36px;
+  margin: -8px 0 0;
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+.pfs .pfs-palette {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pfs .pfs-swatch-btn {
+  aspect-ratio: 1;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pfs-r-field);
+  cursor: pointer;
+  transition: box-shadow var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfs-swatch-btn[aria-pressed="true"] {
+  overflow: visible;
+  box-shadow: 0 0 0 2px var(--pfs-white), 0 0 0 4px var(--pfs-ink);
+}
+
+.pfs .pfs-swatch-btn::before {
+  border-radius: inherit;
+}
+
+.pfs .pfs-sv {
+  position: relative;
+  height: 150px;
+  border-radius: var(--pfs-r-field);
+  background:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, hsl(var(--pfs-hue, 0) 100% 50%));
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.pfs .pfs-sv-thumb {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--pfs-sw, transparent);
+  box-shadow: 0 0 0 2px var(--pfs-white), 0 0 0 3px rgb(0 0 0 / 0.22), inset 0 0 0 1px rgb(0 0 0 / 0.18);
+  pointer-events: none;
+}
+
+.pfs .pfs-picker .pfs-range {
+  height: 12px;
+  border-radius: 6px;
+}
+
+.pfs .pfs-picker .pfs-hue {
+  background: linear-gradient(to right, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00);
+}
+
+.pfs .pfs-picker .pfs-alpha {
+  background:
+    linear-gradient(to right, rgb(var(--pfs-rgb, 0 0 0) / 0), rgb(var(--pfs-rgb, 0 0 0) / 1)),
+    var(--pfs-checker);
+}
+
+.pfs .pfs-picker .pfs-range::-webkit-slider-runnable-track {
+  height: 12px;
+  background: transparent;
+}
+
+.pfs .pfs-picker .pfs-range::-moz-range-track {
+  height: 12px;
+  background: transparent;
+}
+
+.pfs .pfs-picker .pfs-range::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -1px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 2px var(--pfs-white), 0 0 0 3px rgb(0 0 0 / 0.25);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.pfs .pfs-picker .pfs-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 2px var(--pfs-white), 0 0 0 3px rgb(0 0 0 / 0.25);
+}
+
+.pfs .pfs-picker .pfs-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--pfs-white), 0 0 0 4px var(--pfs-blue);
+}
+
+.pfs .pfs-picker .pfs-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--pfs-white), 0 0 0 4px var(--pfs-blue);
+}
+
+.pfs .pfs-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pfs .pfs-picker-row .pfs-field {
+  flex: 1 1 auto;
+  gap: 2px;
+}
+
+.pfs .pfs-picker-hash {
+  flex: none;
+  color: var(--pfs-muted);
+}
+
+.pfs .pfs-picker-row .pfs-input {
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+}
+
+.pfs .pfs-picker-row .pfs-num-field {
+  width: 64px;
+  padding: 0 6px;
+}
+
+/* ─── Panel satırları ─── */
+
+.pfs .pfs-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+.pfs .pfs-row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+}
+
+.pfs .pfs-row-head {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  /* Dar yerde etiket kelime ortasından bölünmez; önce denetim daralır */
+  min-width: min-content;
+}
+
+.pfs .pfs-row-label {
+  min-width: 0;
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  overflow-wrap: break-word;
+  cursor: default;
+}
+
+.pfs .pfs-row-control {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pfs .pfs-row-hint {
+  padding: 2px 0 6px;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Alt alta: küçük büyük harfli etiket, altında boydan boya denetim (Sayfa ayarlarındaki "SAYFA BAŞLIĞI") */
+.pfs .pfs-row-stack {
+  padding: 8px 0 24px;
+  border-bottom: 0;
+}
+
+.pfs .pfs-row-stack .pfs-row-main {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-height: 0;
+}
+
+.pfs .pfs-row-stack .pfs-row-label {
+  color: var(--pfs-ink-2);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+.pfs .pfs-row-stack .pfs-row-control {
+  display: block;
+}
+
+.pfs .pfs-row-stack .pfs-row-hint {
+  padding: 8px 0 0;
+}
+
+/* ─── Grup ─── */
+
+.pfs .pfs-group {
+  padding-top: 22px;
+}
+
+.pfs .pfs-group-divider {
+  margin-top: 22px;
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfs .pfs-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 18px;
+  margin-bottom: 2px;
+}
+
+.pfs .pfs-group-head:has(.pfs-group-action) {
+  min-height: 28px;
+}
+
+.pfs .pfs-group-title {
+  min-width: 0;
+  margin: 0;
+  color: var(--pfs-muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  text-wrap: wrap;
+}
+
+.pfs .pfs-group-action {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin: -4px -6px -4px auto;
+}
+
+/* ─── Alt görünüme geçen satır, işlem satırı, bilgi noktası ─── */
+
+.pfs .pfs-drill,
+.pfs .pfs-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--pfs-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfs-drill {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.pfs .pfs-drill-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfs-drill-value {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pfs-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfs-drill-chev {
+  color: var(--pfs-ink-2);
+  transition: transform var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfs-drill:hover .pfs-drill-chev {
+  color: var(--pfs-ink);
+  transform: translateX(2px);
+}
+
+.pfs .pfs-drill:disabled,
+.pfs .pfs-drill:disabled .pfs-drill-value,
+.pfs .pfs-drill:disabled .pfs-drill-chev {
+  color: var(--pfs-faint);
+  transform: none;
+}
+
+.pfs .pfs-action {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+.pfs .pfs-action:hover {
+  color: rgb(70 70 70);
+}
+
+.pfs .pfs-action.is-danger {
+  color: var(--pfs-red);
+}
+
+.pfs .pfs-action.is-danger:hover {
+  color: var(--pfs-red-2);
+}
+
+.pfs .pfs-action:disabled {
+  color: var(--pfs-faint);
+}
+
+.pfs .pfs-info {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pfs-ink-2);
+  cursor: help;
+}
+
+.pfs .pfs-info::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.pfs .pfs-info:hover {
+  color: var(--pfs-ink);
+}
+
+/* ─── Kalıp pencere ─── */
+
+.pfs .pfs-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: var(--pfs-overlay);
+  animation: pfs-fade var(--pfs-slow) var(--pfs-ease);
+}
+
+.pfs .pfs-modal-pos {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 44px 24px;
+  pointer-events: none;
+}
+
+.pfs .pfs-modal-pos-wide {
+  align-items: stretch;
+  padding: 40px 24px;
+}
+
+.pfs .pfs-modal-pos-small {
+  padding: 32px 16px;
+}
+
+.pfs .pfs-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 0;
+  background: var(--pfs-white);
+  color: var(--pfs-ink);
+  box-shadow: var(--pfs-shadow-modal);
+  pointer-events: auto;
+  animation: pfs-rise var(--pfs-slow) var(--pfs-ease);
+}
+
+.pfs .pfs-modal-wide {
+  max-width: 1240px;
+  height: 100%;
+}
+
+.pfs .pfs-modal-medium {
+  width: min(900px, 100%);
+  height: min(680px, 100%);
+}
+
+.pfs .pfs-modal-small {
+  width: min(420px, 100%);
+  border-radius: var(--pfs-r-panel);
+}
+
+.pfs .pfs-modal-head {
+  flex: none;
+  padding: 33px 84px 15px 33px;
+}
+
+.pfs .pfs-modal-title {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 32px;
+  letter-spacing: -0.2px;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+.pfs .pfs-modal-x {
+  position: absolute;
+  top: 26px;
+  right: 26px;
+  z-index: 1;
+}
+
+.pfs .pfs-modal-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.pfs .pfs-modal-aside {
+  flex: none;
+  width: 336px;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 24px 33px 33px;
+}
+
+.pfs .pfs-modal-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 33px 33px;
+}
+
+.pfs .pfs-modal-wide.has-aside .pfs-modal-main {
+  padding-left: 20px;
+}
+
+.pfs .pfs-modal-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 33px;
+  border-top: 1px solid var(--pfs-line);
+}
+
+/* Orta boy (Sayfa ayarları): solda gri sütun, içinde "KAPAT", başlık ve alt alta sekmeler */
+.pfs .pfs-modal-medium .pfs-modal-head {
+  padding: 28px 80px 14px 33px;
+}
+
+.pfs .pfs-modal-medium .pfs-modal-title {
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.pfs .pfs-modal-medium .pfs-modal-x {
+  top: 20px;
+  right: 20px;
+}
+
+.pfs .pfs-modal-medium.has-aside {
+  flex-direction: row;
+}
+
+.pfs .pfs-modal-medium .pfs-modal-aside {
+  display: flex;
+  flex-direction: column;
+  width: 324px;
+  padding: 28px 33px 33px;
+  background: var(--pfs-fill);
+}
+
+.pfs .pfs-modal-close-text {
+  align-self: flex-start;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--pfs-ink-2);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.pfs .pfs-modal-close-text:hover {
+  color: var(--pfs-ink);
+}
+
+.pfs .pfs-modal-medium .pfs-modal-aside .pfs-modal-title {
+  margin-top: 36px;
+}
+
+.pfs .pfs-modal-aside-body {
+  margin-top: 30px;
+}
+
+.pfs .pfs-modal-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pfs .pfs-modal-medium.has-aside .pfs-modal-main {
+  padding: 82px 55px 40px 56px;
+}
+
+.pfs .pfs-modal-medium .pfs-modal-foot {
+  padding: 14px 55px 14px 56px;
+}
+
+/* Küçük (onay) */
+.pfs .pfs-modal-small .pfs-modal-head {
+  padding: 22px 60px 8px 24px;
+}
+
+.pfs .pfs-modal-small .pfs-modal-title {
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.pfs .pfs-modal-small .pfs-modal-x {
+  top: 14px;
+  right: 14px;
+}
+
+.pfs .pfs-modal-small .pfs-modal-main {
+  padding: 4px 24px 24px;
+  color: var(--pfs-ink-2);
+}
+
+.pfs .pfs-modal-small .pfs-modal-foot {
+  padding: 0 24px 24px;
+  border-top: 0;
+}
+
+/* ─── Yüzen panel ─── */
+
+.pfs .pfs-float {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  border-radius: var(--pfs-r-panel);
+  background: var(--pfs-white);
+  color: var(--pfs-ink);
+  box-shadow: var(--pfs-shadow);
+  animation: pfs-rise var(--pfs-slow) var(--pfs-ease);
+}
+
+.pfs .pfs-float-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 12px 0 21px;
+  user-select: none;
+}
+
+.pfs .pfs-float-head.is-draggable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.pfs .pfs-float-head.is-dragging {
+  cursor: grabbing;
+}
+
+.pfs .pfs-float-head.has-custom {
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+.pfs .pfs-float-custom {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: stretch;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.pfs .pfs-float-custom > .pfs-tabs {
+  margin-bottom: -1px;
+}
+
+.pfs .pfs-float-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfs-float-back {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 32px;
+  margin: 0 auto 0 -8px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: var(--pfs-r-btn);
+  background: transparent;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfs-float-back:hover {
+  background: var(--pfs-fill);
+}
+
+.pfs .pfs-float-x {
+  margin-left: auto;
+  color: var(--pfs-muted);
+}
+
+.pfs .pfs-float-x:hover {
+  color: var(--pfs-ink);
+}
+
+.pfs .pfs-float-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 21px 21px;
+}
+
+.pfs .pfs-float-head.has-custom + .pfs-float-body {
+  padding-top: 0;
+}
+
+.pfs .pfs-float-body.is-flush {
+  padding: 0;
+}
+
+.pfs .pfs-float-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 21px;
+  border-top: 1px solid var(--pfs-line);
+}
+
+/* ─── Açılır kutu ve menü ─── */
+
+.pfs .pfs-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: var(--pfs-overlay);
+  animation: pfs-fade var(--pfs-slow) var(--pfs-ease);
+}
+
+.pfs .pfs-pop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1200;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: 16px;
+  border-radius: var(--pfs-r-panel);
+  background: var(--pfs-white);
+  color: var(--pfs-ink);
+  box-shadow: var(--pfs-shadow-pop);
+  overscroll-behavior: contain;
+  animation: pfs-rise var(--pfs-slow) var(--pfs-ease);
+}
+
+.pfs .pfs-pop:has(> .pfs-menu:only-child) {
+  padding: 6px;
+}
+
+.pfs .pfs-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+}
+
+.pfs .pfs-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--pfs-r-field);
+  background: transparent;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pfs .pfs-menu-item:hover,
+.pfs .pfs-menu-item:focus {
+  background: var(--pfs-fill);
+}
+
+.pfs .pfs-menu-item:focus {
+  outline: none;
+}
+
+.pfs .pfs-menu-item:focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: -2px;
+}
+
+.pfs .pfs-menu-item.is-danger {
+  color: var(--pfs-red);
+}
+
+.pfs .pfs-menu-item.is-danger:hover,
+.pfs .pfs-menu-item.is-danger:focus {
+  background: var(--pfs-red-tint);
+}
+
+.pfs .pfs-menu-item:disabled {
+  background: transparent;
+  color: var(--pfs-faint);
+}
+
+.pfs .pfs-menu-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+}
+
+.pfs .pfs-menu-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pfs .pfs-menu-keys {
+  display: flex;
+  flex: none;
+  gap: 3px;
+  margin-left: 16px;
+}
+
+.pfs .pfs-menu-sep {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--pfs-line);
+}
+
+/* ─── Etiket, ileti, dönen halka, boş durum ─── */
+
+.pfs .pfs-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 16px;
+  padding: 0 8px;
+  border-radius: var(--pfs-r-btn);
+  background: var(--pfs-blue);
+  color: var(--pfs-white);
+  font-size: 9.75px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pfs .pfs-chip-dark {
+  background: var(--pfs-ink);
+}
+
+.pfs .pfs-chip-light {
+  background: var(--pfs-fill);
+  color: var(--pfs-ink-2);
+}
+
+.pfs .pfs-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--pfs-r-field);
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfs .pfs-notice > .pfe-ico {
+  margin-top: 1px;
+}
+
+.pfs .pfs-notice-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pfs .pfs-notice-ok {
+  background: var(--pfs-green-tint);
+  color: var(--pfs-green-ink);
+}
+
+.pfs .pfs-notice-error {
+  background: var(--pfs-red-tint);
+  color: var(--pfs-red);
+}
+
+.pfs .pfs-notice .pfs-ibtn {
+  margin: -6px -6px -6px 0;
+  color: inherit;
+}
+
+.pfs .pfs-notice .pfs-ibtn:hover {
+  background: rgb(0 0 0 / 0.06);
+}
+
+.pfs .pfs-spin {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  animation: pfs-spin 700ms linear infinite;
+}
+
+.pfs .pfs-spin-track {
+  opacity: 0.2;
+}
+
+.pfs .pfs-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 20px 16px;
+  border: 1px solid var(--pfs-line);
+  border-radius: var(--pfs-r-field);
+  text-align: center;
+}
+
+.pfs .pfs-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+}
+
+.pfs .pfs-empty-title {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: normal;
+}
+
+.pfs .pfs-empty-text {
+  color: var(--pfs-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs .pfs-empty-action {
+  margin-top: 12px;
+}
+
+/* ─── Hareket ─── */
+
+@keyframes pfs-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pfs-rise {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
+@keyframes pfs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfs *,
+  .pfs *::before,
+  .pfs *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* Dönen halka bir durum bildirir: durmaz, yavaşlar (globals.css'in tek tura indirmesini de geçer) */
+  .pfs .pfs-spin {
+    animation: pfs-spin 1.6s linear infinite !important;
+  }
+}

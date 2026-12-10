@@ -2,7 +2,7 @@
 
 **`perafly` komutu (kısa adı `pf`): bir klasörü canlı adrese çevirir, ajanları Perafly'a bağlar.**
 
-> **Durum (8 Aralık 2026): Faz 3–12 komutları çalışıyor, npm'de henüz yayında değil (`0.10.0`).** Faz 3: `login`
+> **Durum (10 Aralık 2026): Faz 3–12 komutları çalışıyor. npm'de `perafly@0.10.0` (8 Aralık 2026); `0.10.1` hazır, yayımlanmadı.** Faz 3: `login`
 > (cihaz akışı, `--token-stdin`), `logout`, `whoami`, `teams ls`, `profiles`, `switch`, `init`, `link`, `unlink`,
 > `status`, `open`, `publish` (hesapsız yayın dahil), `versions`, `promote`, `rollback`, `operations get|wait`,
 > `projects ls|get|create|update|rm|claim`, `logs build`. Faz 4: onay bekleme (`publish`, `promote`, `rollback`;
@@ -13,7 +13,8 @@
 > ve işleme algılaması (`--branch`, `--commit`). Faz 11: `api`, `inspect`, `docs`, `doctor` (§2.9),
 > `publish --access`, `agent --session|--new|--detach`. Faz 12: `data apply`, `data publish|unpublish`,
 > `data revisions ls|get|restore`, `data ls|get --draft`, `data add|update --publish`, `users`, `roles`, `studio` (§2.10)
-> ve sitelerin kullandığı `@perafly/site` paketi (`packages/site`), örnek tema (`examples/content-site`).
+> ve sitelerin kullandığı `@perafly/site` paketi (`packages/site`), örnek tema (`examples/content-site`). Faz 13:
+> sitelerin yönetim paketi `@perafly/admin` (`packages/admin`; kendi komutu `perafly-admin init|routes|doctor`).
 > Planlananlar (kodda yok): `projects transfer` (backend ucu yok),
 > `publish --build-command` ve diğer `build` bayrakları, `skills status|remove` ve `plugins` komutları (beceri bugün
 > `setup agent` ile kurulur). Kurulum:
@@ -671,6 +672,7 @@ perafly-cli/
 ├── schemas/perafly.json   # perafly.jsonc JSON Şeması (tek kaynak)
 ├── schemas/content.json   # içerik şeması dosyasının JSON Şeması (`data apply`; tek kaynak)
 ├── packages/site/         # @perafly/site: sitelerin içerik istemcisi, site kullanıcısı girişi, Stüdyo köprüsü
+├── packages/admin/        # @perafly/admin: sitelerin yönetim paneli ve sayfa düzenleyicisi (TypeScript kaynağı)
 ├── examples/content-site/ # örnek tema: içerik şeması, önizleme, görsel düzenleme, kendi admin paneli
 ├── plugins/               # claude-code/, cursor/, codex/
 ├── skills/perafly/        # beceri
@@ -681,6 +683,24 @@ perafly-cli/
 `dist`'ine girmez. Bağımlılığı yoktur, yalnız açık API'yi çağırır; Stüdyo aynı istemcinin kopyasını kullanır
 (`perafly-frontend` `npm run studio:sdk`). İçerik şemasının kopyası da `perafly-frontend/public/schemas/`'tadır
 (`https://perafly.com/schemas/content.json`).
+
+`packages/admin` da ayrı bir pakettir (`@perafly/admin`): Perafly'da yayınlanan Next.js sitelerinin kendi `/admin`'i.
+Her sitede aynı panel (ana sayfa, web sitesi, sitenin tarif ettiği bölümler, dosyalar, SEO, ayarlar) ve isteğe bağlı
+sayfa düzenleyicisi. CLI'ın `dist`'ine girmez ve derlenmez: TypeScript kaynağı olarak dağıtılır, çünkü sitenin
+modüllerini (`@site/*`) içe aktarır ve onu sitenin derleyicisi derler. Mimarisi, kurulumu ve sözleşmesi
+`packages/admin/docs/`'tadır (`architecture.md`, `install.md`, `adapters.md`); kararlar backend
+`docs/DEVELOPMENT_STEPS.md` §17'dedir. Çalışma komutları:
+
+| Komut | İş |
+| --- | --- |
+| `npm run admin:test` | Paketin testleri: kurulum komutu ve çekirdek (React ve Next.js'siz yarısı) |
+| `npm run admin:pack [-- --to <site> [--install]]` | Testleri koşar, `.tgz` üretir; `--to` ile onu ve site SDK'sını (`@perafly/site`) sitenin `vendor/` klasörüne koyar, `--install` ile sitede kurar (kilit dosyasındaki özeti de yeniler). Paket npm'de yayınlanana dek siteler bu dosyalardan kurar (`file:` bağımlılığı) |
+| `npm run admin:routes -- <site>/app` | Rota haritasını (`packages/admin/routes.json`) başvuru sitenin `app/admin` ağacından üretir |
+| `npm run admin:dev -- --site <site>` | Geliştirirken: kaynağı sitenin `node_modules/@perafly/admin` klasörüne kopyalar ve değiştikçe eşitler (`next dev` canlı görür) |
+
+Paketin kendi komutu sitede çalışır: `npx @perafly/admin init` (rota dosyaları, boş sitede başlangıç bağdaştırıcıları,
+`tsconfig` yolu), `routes`, `doctor`.
+`perafly` komutunun sözleşmesine (§2–§5) girmez.
 
 MCP sunucusu ve köprü resmî TypeScript SDK'sıyla (`@modelcontextprotocol/sdk`) yazılır. Diğer seçimler karar değil,
 öneridir: argüman ayrıştırıcı `commander` (hafif) ya da `oclif` (yardım ve komut haritası verir); OpenAPI istemcisi
@@ -803,6 +823,7 @@ OpenAPI'ye dayanır. Bitti ölçütleri backend §13'ten kısaltılmıştır; 5 
 | 10 | `git` (durum, ayarlar, uzak adres, kimlik yardımcısı, derlemeler, çatal onayı), `branches`; CI'dan yayın (`PERAFLY_TOKEN` + `perafly publish`, dal algılama) (bitti; elle derleme ucu yok) | Ana dala itiş canlıya, diğer dal önizlemeye gidiyor; `git push perafly HEAD:main` GitHub olmadan yayınlıyor |
 | 11 | `api`, `inspect`, `docs`, `doctor`, `publish --access`, `agent --session\|--new\|--detach`, yerel MCP'de `lookupUrl` ve `searchDocs` (bitti); tek dosya ikililer ve kurulum betikleri (§8). Planlanan: `projects transfer`, `publish --build-command` ve diğer `build` bayrakları, `skills status\|remove`, `plugins` | `perafly doctor` kurulumu açıklıyor; `perafly inspect <adres>` projeyi buluyor |
 | 12 | `data apply`, `data publish\|unpublish`, `data revisions`, `--draft`, `--publish`, `users`, `roles`, `studio` (§2.10); `schemas/content.json`; `@perafly/site` (`packages/site`); örnek tema (`examples/content-site`); yerel MCP'de içerik araçları (bitti) | Şema dosyası tek komutla uygulanıyor; davet edilen site kullanıcısı Stüdyo'da rolü kadarını düzenliyor; `perafly studio --local` yerel siteyi görsel düzenlemede açıyor |
+| 13 | `@perafly/admin` (`packages/admin`): yönetim paneli ve sayfa düzenleyicisi, `withPeraflyAdmin`, `perafly-admin init\|routes\|doctor`, paketleme ve eşitleme betikleri, başlangıç bağdaştırıcıları ve boş sitede kurulum kanıtı (bitti); örnek temanın pakete geçmesi ve npm yayını (sırada) | Boş bir Next.js sitesi `npx @perafly/admin init` ile panele kavuşuyor |
 
 ## 11. Geliştirme düzeni
 

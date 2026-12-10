@@ -4,7 +4,25 @@ Sürümleme anlamsaldır (README §8). `--json` biçimi, hata `code`'ları, çı
 `perafly.jsonc` şeması sözleşmedir; bunları bozan değişiklik ana sürüm ister ve aşağıda "Sözleşme" başlığında yazılır.
 Faz 4 bitene dek `0.x`.
 
-## 0.10.0 — yayımlanmadı (Faz 12)
+## 0.10.1 — yayımlanmadı
+
+### Değişenler
+
+- `sftp ls`: bu Perafly SFTP sunmuyorsa (`connection: null`; backend `docs/API.md` §20.7) "SFTP is not offered on this
+  Perafly" der ve dosyaları `storage put` ya da `storage sync` ile taşımayı önerir; plan uyarısı ve hesap açma ipucu
+  yazılmaz. `--json` çıktısı sunucunun yanıtıdır (`connection: null`).
+- `sftp add`: SFTP sunulmuyorsa sunucu 503 `sftp_not_configured` döner; komut iletisini gösterir ve sıfırdan farklı
+  kodla çıkar.
+- OpenAPI kopyası (`src/api/openapi.json`): `listSftpAccounts` yanıtında `connection` boş olabilir, `createSftpAccount`
+  503 döndürebilir.
+
+### Yayın
+
+- `prepublishOnly`: `npm publish` önce derler. Elle yayında eski bir `dist/` paketlenmez (yayın hattı zaten derler).
+
+## 0.10.0 — 8 Aralık 2026 (Faz 12)
+
+npm'e elle yayımlandı (yayın hattından değil): kaynak doğrulaması (provenance) yoktur.
 
 İçerik: sitelerin düzenlenebilir içeriği, taslak ve yayın, site kullanıcıları ve rolleri, Stüdyo (backend
 `docs/API.md` §23). Komutlar §2.10'da.

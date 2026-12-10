@@ -1,0 +1,564 @@
+/*
+ * Panelin çerçevesi (./Frame.tsx, ./Sidebar.tsx) ve açılan kutularının içi (./SearchDialog.tsx, ./Notifications.tsx,
+ * ./Account.tsx, ./Help.tsx). Ölçüler başvuru panelin 1512 piksellik penceredeki ölçüleridir (../../docs/reference.md
+ * §2, §13): kenar çubuğu 256 px; işaret x=33, y=37; arama ve çan x=139 ve x=186, y=30; ilk gezinme satırı y=123, satır
+ * aralığı 34 px; ikinci grup 22 px aşağıda; alt ögeler x=43. Düğmeler, pencere ve açılır kutular takımındandır
+ * (../../editor/shell/ui.css); burada yerleşim var. Takımın bir parçasının ölçüsünü değiştiren kural bir ata sınıfı daha
+ * taşır: takımın kendi kuralı hangi sırayla yüklenirse yüklensin geçilir.
+ */
+
+.pfa-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+/* Dar ekranın üst çubuğu: geniş ekranda yoktur */
+.pfa-bar {
+  display: none;
+}
+
+/* ─── Kenar çubuğu ─── */
+
+.pfa-side {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 256px;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--pfs-line);
+  background: #fff;
+}
+
+.pfa-side:focus {
+  outline: none;
+}
+
+.pfa-side-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  margin-top: 30px;
+  padding: 0 33px;
+}
+
+.pfa-mark {
+  display: block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+}
+
+.pfa-mark img {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+}
+
+/* İşareti olmayan sitenin baş harfi (./SiteMark.tsx) */
+.pfa-mark-letter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 3px;
+  background: var(--pfs-ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.pfa-side-tools {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+/* Çekmeceyi kapatan düğme yalnız dar ekranda */
+.pfs .pfa-side-tools .pfa-side-close {
+  display: none;
+}
+
+.pfa-bell {
+  position: relative;
+  display: inline-flex;
+}
+
+.pfa-bell-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pfs-blue);
+  box-shadow: 0 0 0 2px #fff;
+  pointer-events: none;
+}
+
+.pfa-nav {
+  flex: 1 0 auto;
+  padding: 57px 33px 24px;
+}
+
+.pfa-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* İkinci grubun ilk satırı öncekinden 56 px aşağıda: satır aralığı 34 + 22 */
+.pfa-group + .pfa-group {
+  margin-top: 34px;
+}
+
+.pfa-subs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  padding-left: 10px;
+}
+
+.pfa-link,
+.pfa-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  border-radius: 2px;
+  color: rgb(102 102 102);
+  font-weight: 500;
+  line-height: 22px;
+  text-decoration: none;
+  transition: color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfa-link {
+  font-size: 16px;
+}
+
+.pfa-sub {
+  font-size: 14px;
+}
+
+.pfa-link:hover,
+.pfa-sub:hover,
+.pfa-link.is-current,
+.pfa-sub.is-current {
+  color: var(--pfs-ink);
+}
+
+.pfa-nav-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Geçerli sayfa altı çizili; alt ögesi seçili bölümün adı yalnız koyu */
+.pfa-link.is-page .pfa-nav-text,
+.pfa-sub.is-current .pfa-nav-text {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* Bekleyen sayısı */
+.pfa-count {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 20px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--pfs-blue);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Alt satır: hesap dairesi (x≈30), sağda üç simge düğmesi (x≈117, 155, 193) */
+.pfa-side-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 26px 24px 30px;
+}
+
+.pfa-foot-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pfs .pfa-side-foot .pfa-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.2px;
+}
+
+.pfs .pfa-side-foot .pfa-avatar:hover,
+.pfs .pfa-side-foot .pfa-avatar[aria-expanded="true"] {
+  background: var(--pfs-press);
+}
+
+/* ─── Ana alan ─── */
+
+.pfa-main {
+  /* İçindeki mutlak konumlu ögeler (yalnız ekran okuyucunun okuduğu metinler) köke göre değil bu alana göre yerleşir */
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  padding: 33px;
+}
+
+.pfa-main:focus {
+  outline: none;
+}
+
+/* Kenar boşluğu istemeyen sayfa (Web sitesi) içeriğini bu sınıfla sarar */
+.pfa-main:has(> .pfa-bleed) {
+  padding: 0;
+}
+
+/* ─── Açılır kutuların içi ─── */
+
+.pfa-pop-title {
+  margin: 0 0 12px;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.pfa-notes {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -8px;
+}
+
+.pfa-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: none;
+}
+
+.pfa-note:hover {
+  background: var(--pfs-fill);
+}
+
+.pfa-note:focus-visible {
+  outline-offset: -2px;
+}
+
+.pfa-note-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pfs-blue);
+}
+
+.pfa-note-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pfa-note .pfe-ico {
+  color: var(--pfs-muted);
+}
+
+.pfa-notes-empty {
+  padding: 4px 0 2px;
+}
+
+.pfa-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.pfa-keys-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.pfa-keys dt {
+  display: flex;
+  gap: 3px;
+}
+
+.pfa-keys dd {
+  margin: 0;
+  color: var(--pfs-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfa-help-note {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pfs-line);
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.pfa-account {
+  padding: 2px 2px 12px;
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+.pfa-account-name {
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.pfa-account-role {
+  margin-top: 2px;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfa-account-actions {
+  display: flex;
+  flex-direction: column;
+  margin: 8px -8px -8px;
+}
+
+.pfs .pfa-account-actions .pfa-account-link {
+  text-decoration: none;
+}
+
+/* ─── Arama penceresi: takımın küçük penceresi, 500 px, üstten sabit yerde ─── */
+
+.pfs .pfs-modal-pos:has(.pfa-search) {
+  align-items: flex-start;
+  padding-top: max(24px, calc(50dvh - 82px));
+}
+
+.pfs .pfs-modal-small:has(.pfa-search) {
+  width: min(500px, 100%);
+}
+
+.pfs .pfs-modal-small .pfs-modal-main:has(> .pfa-search) {
+  padding: 0;
+}
+
+.pfa-search {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Büyük girdi: 66 px, 20 px yazı; sağında pencerenin kapatma düğmesi durur */
+.pfs .pfa-search .pfa-search-field {
+  gap: 14px;
+  height: 66px;
+  padding: 0 60px 0 22px;
+  border-bottom: 1px solid var(--pfs-line);
+  border-radius: 0;
+  background: #fff;
+}
+
+.pfs .pfa-search .pfa-search-field:has(.pfs-input:focus-visible) {
+  outline-offset: -2px;
+}
+
+.pfs .pfa-search .pfa-search-field .pfs-input {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.pfa-results {
+  max-height: calc(50dvh - 56px);
+  overflow-y: auto;
+  padding: 6px;
+  border-bottom: 1px solid var(--pfs-line);
+  overscroll-behavior: contain;
+}
+
+.pfa-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 6px;
+  color: var(--pfs-ink);
+  cursor: pointer;
+}
+
+.pfa-result.is-active {
+  background: var(--pfs-fill);
+}
+
+.pfa-result .pfe-ico {
+  color: var(--pfs-ink-2);
+}
+
+.pfa-result-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfa-result-where {
+  flex: 0 1 auto;
+  max-width: 45%;
+  overflow: hidden;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfa-results-none {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--pfs-line);
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfa-search-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  background: var(--pfs-fill-2);
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ─── Dar ekran: üst çubuk ve soldan açılan çekmece ─── */
+
+@media (max-width: 900px) {
+  .pfa-frame {
+    flex-direction: column;
+  }
+
+  .pfa-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 56px;
+    padding: 0 10px 0 20px;
+    border-bottom: 1px solid var(--pfs-line);
+    background: #fff;
+  }
+
+  .pfa-bar-home {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    border-radius: 3px;
+    color: var(--pfs-ink);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+    text-decoration: none;
+  }
+
+  .pfa-bar-home img {
+    display: block;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 3px;
+  }
+
+  .pfa-bar-home span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pfa-side {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    width: min(256px, 86vw);
+    height: auto;
+    box-shadow: var(--pfs-shadow-modal);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform var(--pfs-slow) var(--pfs-ease),
+      visibility 0s linear var(--pfs-slow);
+  }
+
+  .pfa-side.is-open {
+    transform: none;
+    visibility: visible;
+    transition:
+      transform var(--pfs-slow) var(--pfs-ease),
+      visibility 0s;
+  }
+
+  .pfs .pfa-side-tools .pfa-side-close {
+    display: inline-grid;
+  }
+
+  .pfa-side-tools {
+    gap: 4px;
+  }
+
+  .pfa-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: var(--pfs-overlay);
+  }
+
+  .pfa-main {
+    height: auto;
+    min-height: 0;
+    padding: 20px;
+  }
+}

@@ -1,0 +1,2 @@
+# `npm test` çıktısı: paketin saf yarısının derlenmiş hâli
+.test-build/

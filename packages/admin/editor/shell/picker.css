@@ -1,0 +1,387 @@
+/*
+ * Küçük resimler (./Thumb.tsx), şablon penceresi (./TemplatePicker.tsx; "Sayfa ekle", "Bölüm ekle"), "Bölümü kaydet"
+ * penceresi (./SaveSectionModal.tsx) ve "Yerleşimler" paneli (./LayoutsPanel.tsx). Pencere, panel, düğme, sekme ve
+ * parçalı seçici arayüz takımındandır (./ui.css); burada yalnız bu ekranlara özgü yerleşim var. Ölçüler 1512 piksellik
+ * penceredeki örnek düzenleyicinindir.
+ *
+ * Sınıflar `pft-` ile başlar; küçük resmin sanal sayfası `pf-thumb`tır (site stilleri onun içine uygulanır:
+ * ../../core/theme.ts `themeCss(…, ".pf-thumb")`).
+ */
+
+/* ─── Küçük resim ─── */
+
+/*
+ * Dış kutu: küçülmüş boyu taşır, `maxHeight`'ta keser. `overflow: hidden` onu bir kaydırma kabı yapar: sitenin
+ * yapışkan (sticky) ögeleri küçük resmin içinde yerinde durur, pencere kaydıkça kaymaz.
+ */
+.pft-thumb {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: var(--pfs-fill, rgb(242 242 242));
+  contain: layout paint style;
+}
+
+/*
+ * Sanal sayfa: 1280 piksel genişlikte dizilir, satır içi `transform` ile küçülür (dönüşüm, sitenin `fixed` ögelerini
+ * de içinde tutar). Zemini, yazısı ve yazı tipi sitenin `body` kuralınınkidir (app/globals.css): kendi zemini olmayan
+ * bölüm sitedeki gibi görünür. Arayüz takımının kökünden (`.pfs`) miras kalacak yazı ayarları da sitenin değerlerine
+ * döner. Site stilleri (`ThumbTheme`) sonra basıldığından gövde yazısının ayarlarını yine geçer.
+ */
+.pf-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  transform-origin: 0 0;
+  background-color: var(--color-ink-950);
+  color: var(--color-ink-200);
+  color-scheme: normal;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.5;
+  font-feature-settings: "ss01", "cv01";
+  font-variation-settings: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: start;
+  text-indent: 0;
+  text-shadow: none;
+  text-transform: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  pointer-events: none;
+  user-select: none;
+}
+
+/*
+ * Arayüz takımının sıfırlamaları (./ui.css "Sıfırlamalar") `.pfs` içindeki her ögeye uyar ve katmansızdır; sitenin
+ * katmanlı stillerini (Tailwind yardımcıları, globals.css `@layer base`) ezerlerdi: başlık boyu ve yazı tipi, paragraf
+ * boşluğu, düğme zemini, çizgi rengi. Küçük resmin içinde aynı özellikler `revert-layer` ile katmanlı değerlerine
+ * döner. Ağırlık bir öge kadardır (0,0,1; `:not(svg)` yalnız ağırlık ekler): ağırlıksız sıfırlamayı yükleme sırasından
+ * bağımsız geçer, sitenin sınıflı katmansız kuralları (frame.css, `.article-body …`, site stilleri) bunu geçer.
+ */
+:where(.pf-thumb *):not(svg) {
+  border-color: revert-layer;
+}
+
+:where(.pf-thumb) :is(h1, h2, h3, h4, h5, h6) {
+  margin: revert-layer;
+  color: revert-layer;
+  font: revert-layer;
+  letter-spacing: revert-layer;
+  text-transform: revert-layer;
+  text-wrap: revert-layer;
+}
+
+:where(.pf-thumb) :is(p, ul, ol, menu, dl, dd, figure, blockquote, pre) {
+  margin: revert-layer;
+  padding: revert-layer;
+}
+
+:where(.pf-thumb) p {
+  text-wrap: revert-layer;
+}
+
+:where(.pf-thumb) :is(ul, ol, menu) {
+  list-style: revert-layer;
+}
+
+:where(.pf-thumb) a {
+  color: revert-layer;
+  text-decoration: revert-layer;
+  text-underline-offset: revert-layer;
+}
+
+:where(.pf-thumb) :is(code, kbd, samp, pre) {
+  font-family: revert-layer;
+  font-size: revert-layer;
+}
+
+:where(.pf-thumb) :is(button, input, select, textarea) {
+  margin: revert-layer;
+  color: revert-layer;
+  font: revert-layer;
+  letter-spacing: revert-layer;
+  text-transform: revert-layer;
+}
+
+:where(.pf-thumb) button {
+  padding: revert-layer;
+  border: revert-layer;
+  border-radius: revert-layer;
+  background: revert-layer;
+  text-align: revert-layer;
+  cursor: revert-layer;
+  appearance: revert-layer;
+}
+
+:where(.pf-thumb) :is(img, svg, video) {
+  max-width: revert-layer;
+}
+
+/*
+ * Küçük resim durağan bir resimdir: sitenin CSS animasyonları (kayan bant, süzülme) oynamaz, azaltılmış harekette
+ * olduğu gibi hemen biter (app/globals.css `prefers-reduced-motion`). Katmansız kural, Tailwind'in `animate-*`
+ * sınıflarını geçer.
+ */
+:where(.pf-thumb *),
+:where(.pf-thumb *)::before,
+:where(.pf-thumb *)::after {
+  animation-duration: 0.001ms;
+  animation-iteration-count: 1;
+  transition-duration: 0.001ms;
+}
+
+/* Çizilemeyen küçük resim: sessiz bir not, küçültülmemiş */
+.pfs .pft-broken {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 48px;
+  padding: 8px;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* ─── Şablon penceresi: sol sütun ─── */
+
+.pfs .pft-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/*
+ * "+ Boş …" ve ayrı görünümler ("♡ Kaydedilenler"): simgeleri kategorilerin yazısıyla aynı hizada (düğmenin iç boşluğu
+ * kadar sola; takımın `margin: 0`ından ağır)
+ */
+.pfs .pft-side :is(.pft-blank, .pft-view) {
+  margin-left: -14px;
+}
+
+/* Seçili görünümün adı, seçili kategori gibi altı çizili. Boşluk iki hâlde de aynı: seçilince yazı kaymaz */
+.pfs .pft-view .pfs-btn-text {
+  padding: 3px 0;
+}
+
+.pfs .pft-view.is-on .pfs-btn-text {
+  box-shadow: inset 0 -2px var(--pfs-ink);
+}
+
+/*
+ * Başlık ("Tanıt", "Sat") ve altındaki kategoriler. Örnekteki aralıklar: üstteki satırın ortasından başlığın ortasına
+ * ve başlıktan ilk kategoriye ~50 ve ~34 piksel
+ */
+.pfs .pft-shelf {
+  width: 100%;
+  margin-top: 22px;
+}
+
+.pfs .pft-shelf-title {
+  margin: 0 0 6px;
+  color: var(--pfs-ink);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+/* Kategoriler (sekmeler) ve yanlarında öge sayıları; sayı satırları sekme satırlarıyla aynı boydadır */
+.pfs .pft-cats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  width: 100%;
+}
+
+.pfs .pft-counts {
+  display: flex;
+  flex-direction: column;
+}
+
+.pfs .pft-counts > li {
+  height: 34px;
+  color: var(--pfs-faint);
+  font-size: 12px;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.pfs .pft-counts > li.is-on {
+  color: var(--pfs-muted);
+}
+
+/* ─── Şablon penceresi: küçük resimler ─── */
+
+.pfs .pft-main {
+  position: relative;
+  min-height: 100%;
+}
+
+/* Görünüm boyu seçici: sağ üstte, pencerenin üst boşluğuna yaslı */
+.pfs .pft-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin: -16px 0 25px;
+}
+
+.pfs .pft-notice {
+  margin-bottom: 20px;
+}
+
+/*
+ * Taş duvar dizilişi: kartlar sırayla sütunlara dağılır (`grid-column`), her biri boyu kadar ince satır kaplar
+ * (`grid-row-end: span …`, satır adımı 2 piksel). `dense`, her kartı kendi sütununda bir öncekinin hemen altına koyar.
+ * Kartlar tek bir kabın çocuklarıdır: sütun sayısı değişince yeniden takılmaz (çizilmiş küçük resim kalır).
+ */
+.pfs .pft-grid {
+  display: grid;
+  grid-auto-flow: row dense;
+  grid-auto-rows: 2px;
+  align-items: start;
+  column-gap: 24px;
+}
+
+.pfs .pft-card {
+  position: relative;
+  min-width: 0;
+}
+
+/* Küçük resmin çerçevesi: üzerinde durunca ve klavye odağında mavi halka (tıklanan, kartı kaplayan düğmedir) */
+.pfs .pft-frame {
+  position: relative;
+  transition: box-shadow var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pft-card:has(.pft-pick:hover) .pft-frame,
+.pfs .pft-card:has(.pft-pick:focus-visible) .pft-frame,
+.pfs .pft-card.is-current .pft-frame {
+  box-shadow: 0 0 0 2px var(--pfs-blue);
+}
+
+.pfs .pft-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-top: 10px;
+}
+
+/* Kartın adı gerçek bir düğmedir; görünmez `::after`'ı bütün kartı kaplar (küçük resim de tıklanır) */
+.pfs .pft-pick {
+  max-width: 100%;
+  color: var(--pfs-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.pfs .pft-pick::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.pfs .pft-pick:focus-visible {
+  outline: none;
+}
+
+.pfs .pft-pick:disabled {
+  cursor: default;
+}
+
+.pfs .pft-desc {
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/*
+ * Silinebilen kartın çöp kutusu: küçük resmin sağ üst köşesinde, kartı kaplayan seçme düğmesinin (`::after`) üstünde.
+ * Kartın üzerinde durunca, klavye odağında ve onay beklerken ("Sil") görünür; dokunmatikte hep görünür.
+ */
+.pfs .pft-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pft-card:hover .pft-remove,
+.pfs .pft-card:focus-within .pft-remove,
+.pfs .pft-remove.is-armed {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .pfs .pft-remove {
+    opacity: 1;
+  }
+}
+
+.pfs .pft-none {
+  max-width: 440px;
+  margin: 24px auto 0;
+}
+
+/* Seçim işlenirken: ızgara soluk, dönen halka görünür alanın üst yarısında */
+.pfs .pft-busy {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  background: rgb(255 255 255 / 0.6);
+}
+
+.pfs .pft-busy:focus {
+  outline: none;
+}
+
+.pfs .pft-busy > span {
+  position: sticky;
+  top: 160px;
+  margin-top: 160px;
+}
+
+/* ─── "Bölümü kaydet" penceresi ─── */
+
+.pfs .pft-save {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ─── Yerleşimler paneli ─── */
+
+.pfs .pft-layouts {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 2px;
+}
+
+.pfs .pft-layouts .pft-meta {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+/*
+ * Küçük resimde video oynamaz: kaydedilen bölümün video arka planı kapağıyla görünür (../../react/Backdrop.tsx kapağı
+ * videonun altına ayrıca çizer). Pencerede birden çok video aynı anda oynamasın.
+ */
+.pf-thumb .pfx-video {
+  display: none;
+}

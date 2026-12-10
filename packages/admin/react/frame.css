@@ -1,0 +1,232 @@
+/*
+ * Blokların çerçevesi: serbest ızgara, görünüm sarmalayıcıları ve bölüm renk temaları.
+ *
+ * Yayındaki sitede ve düzenleyicinin tuvalinde aynı dosya çalışır; onu çizici içe aktarır (./render.tsx), bu yüzden
+ * blok çizilen her sayfada vardır. Kurallar katmansızdır: Tailwind'in katmanlı yardımcı sınıflarının üzerine yazar
+ * (temalı bölümün zemini, bileşenin kendi `bg-ink-950` sınıfına rağmen temanın rengidir).
+ *
+ * Sınıflar: `pfg-wrap`, `pfg` ızgara · `pfg-cell` hücre · `pfx` görünüm kutusu · `pfx-bg` arka planı olan bölüm (görsel,
+ * video ya da sanat; video ve sanatın kendi kuralları ./backdrop.css'te).
+ * Öznitelikler: `data-pf-theme` bölümün renk teması · `data-fill` kutusunu dolduran blok · `data-pin` tutunan blok.
+ */
+
+/* ─── Palet ───
+ * Site Stilleri değiştirmedikçe sitenin kendi renkleri (../core/theme.ts `DEFAULT_THEME`). `:where` ile özgüllüğü
+ * sıfırdır: temanın `:root` kuralı, hangi sırayla yüklenirse yüklensin, bunun üzerine yazar.
+ */
+:where(:root) {
+  --pf-p1: #f0f0f0;
+  --pf-p2: #e7eaee;
+  --pf-p3: #fa6102;
+  --pf-p4: #12161c;
+  --pf-p5: #06070a;
+}
+
+/* ─── Serbest ızgara ───
+ * Masaüstünde 24, telefonda 8 sütun. Satırın en az boyu sütun genişliğiyle orantılıdır (ızgara, bölümün genişliği
+ * değişse de aynı oranda kalır); içeriği sığmayan satır uzar. Sütun genişliği sarmalayıcının genişliğinden hesaplanır:
+ * `cqw` birimi için sarmalayıcı bir kap sorgusu kabıdır.
+ */
+.pfg-wrap {
+  container-type: inline-size;
+  width: 100%;
+}
+
+.pfg {
+  --pfg-cols: 24;
+  --pfg-gap: 11px;
+  /* Satırın en az boyu / sütun genişliği */
+  --pfg-ratio: 0.72;
+  --pfg-colw: calc((100cqw - (var(--pfg-cols) - 1) * var(--pfg-gap)) / var(--pfg-cols));
+  --pfg-rowh: calc(var(--pfg-colw) * var(--pfg-ratio));
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--pfg-cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--pfg-rows, 1), minmax(var(--pfg-rowh), auto));
+  grid-auto-rows: minmax(var(--pfg-rowh), auto);
+  gap: var(--pfg-gap);
+}
+
+.pfg-cell {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: var(--pf-va, flex-start);
+  grid-column: var(--x, auto) / span var(--w, 8);
+  grid-row: var(--y, auto) / span var(--h, 2);
+}
+
+.pfg-cell > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Boş ızgaranın "buraya bırakın" kutusu (yalnız düzenleyicide): ızgaranın tamamını kaplar */
+.pfg > [data-pfb-hint] {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+}
+
+/* Kutusunu dolduran blok (görsel, şekil): hücrenin boyunu alır */
+.pfg-cell[data-fill] > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Tutunan blok: sayfa kayarken bölümünün içinde ekranda kalır */
+.pfg-cell[data-pin] {
+  position: sticky;
+  top: 6rem;
+  z-index: 1;
+  align-self: start;
+}
+
+@media (max-width: 767px) {
+  .pfg {
+    --pfg-cols: 8;
+    grid-template-rows: repeat(var(--pfg-mrows, 1), minmax(var(--pfg-rowh), auto));
+  }
+
+  .pfg-cell {
+    grid-column: var(--mx, auto) / span var(--mw, 8);
+    grid-row: var(--my, auto) / span var(--mh, 1);
+  }
+}
+
+/* ─── Görünüm kutusu ─── */
+.pfx {
+  position: relative;
+  min-width: 0;
+}
+
+/* ─── Arka planı olan bölüm ───
+ * Görsel, video ya da sanat bölümün arkasında durur (`pfx-media`); bölümün kendi zemini saydamlaşır, içeriği olduğu
+ * gibi kalır.
+ */
+.pfx-bg {
+  position: relative;
+  isolation: isolate;
+}
+
+.pfx-bg > .pfx-media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.pfx-bg.pfx-inset > .pfx-media {
+  inset: clamp(0.75rem, 2vw, 1.5rem);
+  border-radius: 1.25rem;
+}
+
+.pfx-img {
+  object-fit: cover;
+}
+
+.pfx-shade {
+  position: absolute;
+  inset: 0;
+  background-color: var(--pf-bg, var(--color-ink-950));
+}
+
+.pfx-bg > :not(.pfx-media) {
+  background-color: transparent;
+  background-image: none;
+}
+
+/* ─── Bölüm renk temaları ───
+ * Tema üç renk seçer: zemin, yazı ve vurgu. Sitenin mürekkep skalası (`--color-ink-*`) zeminden yazıya, marka skalası
+ * (`--color-brand-*`) vurgudan kurulur; bölümün içindeki her bileşen kendi sınıflarıyla (`bg-ink-900`,
+ * `text-ink-300`, `bg-brand-500`) temanın rengini alır. Basamakların payları ../core/theme.ts'teki tabloyla
+ * aynıdır: birini değiştiren ötekini de değiştirir.
+ *
+ * "1" temalarında başlıklar yazı rengindedir, "2" temalarında vurgu rengindedir.
+ */
+[data-pf-theme="lightest-1"],
+[data-pf-theme="lightest-2"] {
+  --pf-bg: var(--pf-p1);
+  --pf-fg: var(--pf-p5);
+  --pf-ac: var(--pf-p3);
+}
+
+[data-pf-theme="light-1"],
+[data-pf-theme="light-2"] {
+  --pf-bg: var(--pf-p2);
+  --pf-fg: var(--pf-p5);
+  --pf-ac: var(--pf-p3);
+}
+
+[data-pf-theme="bright-1"] {
+  --pf-bg: var(--pf-p3);
+  --pf-fg: var(--pf-p5);
+  --pf-ac: var(--pf-p5);
+}
+
+[data-pf-theme="bright-2"] {
+  --pf-bg: var(--pf-p3);
+  --pf-fg: var(--pf-p1);
+  --pf-ac: var(--pf-p1);
+}
+
+[data-pf-theme="dark-1"],
+[data-pf-theme="dark-2"] {
+  --pf-bg: var(--pf-p4);
+  --pf-fg: var(--pf-p1);
+  --pf-ac: var(--pf-p3);
+}
+
+[data-pf-theme="darkest-1"],
+[data-pf-theme="darkest-2"] {
+  --pf-bg: var(--pf-p5);
+  --pf-fg: var(--pf-p1);
+  --pf-ac: var(--pf-p3);
+}
+
+[data-pf-theme] {
+  --color-ink-950: var(--pf-bg);
+  --color-ink-900: color-mix(in oklab, var(--pf-bg) 97.5%, var(--pf-fg));
+  --color-ink-850: color-mix(in oklab, var(--pf-bg) 96%, var(--pf-fg));
+  --color-ink-800: color-mix(in oklab, var(--pf-bg) 93.5%, var(--pf-fg));
+  --color-ink-700: color-mix(in oklab, var(--pf-bg) 89.5%, var(--pf-fg));
+  --color-ink-600: color-mix(in oklab, var(--pf-bg) 84%, var(--pf-fg));
+  --color-ink-500: color-mix(in oklab, var(--pf-bg) 50%, var(--pf-fg));
+  --color-ink-400: color-mix(in oklab, var(--pf-bg) 43%, var(--pf-fg));
+  --color-ink-300: color-mix(in oklab, var(--pf-bg) 33%, var(--pf-fg));
+  --color-ink-200: color-mix(in oklab, var(--pf-bg) 15%, var(--pf-fg));
+  --color-ink-100: color-mix(in oklab, var(--pf-bg) 3%, var(--pf-fg));
+  --color-ink-50: var(--pf-fg);
+  /* Sitede "beyaz", en güçlü yazı rengidir: açık zeminde koyuya döner */
+  --color-white: var(--pf-fg);
+  --color-brand-50: color-mix(in oklab, var(--pf-ac) 8%, white);
+  --color-brand-100: color-mix(in oklab, var(--pf-ac) 18%, white);
+  --color-brand-200: color-mix(in oklab, var(--pf-ac) 40%, white);
+  --color-brand-300: color-mix(in oklab, var(--pf-ac) 62%, white);
+  --color-brand-400: color-mix(in oklab, var(--pf-ac) 82%, white);
+  --color-brand-500: var(--pf-ac);
+  --color-brand-600: color-mix(in oklab, var(--pf-ac) 85%, black);
+  --color-brand-700: color-mix(in oklab, var(--pf-ac) 66%, black);
+  --color-brand-800: color-mix(in oklab, var(--pf-ac) 46%, black);
+  background-color: var(--pf-bg);
+  color: var(--color-ink-200);
+}
+
+/* Açık zeminde ara tonlar yazıya daha yakın durur: gri metin okunur kalsın */
+[data-pf-theme^="light"] {
+  --color-ink-500: color-mix(in oklab, var(--pf-bg) 40%, var(--pf-fg));
+  --color-ink-400: color-mix(in oklab, var(--pf-bg) 34%, var(--pf-fg));
+  --color-ink-300: color-mix(in oklab, var(--pf-bg) 26%, var(--pf-fg));
+}
+
+/* Vurgu rengi zeminken ara tonlar daha da yakındır */
+[data-pf-theme^="bright"] {
+  --color-ink-500: color-mix(in oklab, var(--pf-bg) 28%, var(--pf-fg));
+  --color-ink-400: color-mix(in oklab, var(--pf-bg) 24%, var(--pf-fg));
+  --color-ink-300: color-mix(in oklab, var(--pf-bg) 18%, var(--pf-fg));
+  --color-ink-200: color-mix(in oklab, var(--pf-bg) 8%, var(--pf-fg));
+}
+
+[data-pf-theme$="-2"]:not([data-pf-theme^="bright"]) :is(h1, h2, h3, h4, h5) {
+  color: var(--pf-ac);
+}

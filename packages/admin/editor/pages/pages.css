@@ -1,0 +1,660 @@
+/*
+ * Sayfalar ekranının yerleşimi (./PagesScreen.tsx, satırları ./NavRows.tsx) ve pencerelerinin içi
+ * (./PageSettingsModal.tsx, ./AddPageModal.tsx, ./NavModals.tsx). Düğme, sekme, alan, anahtar ve pencerenin kendisi takımdandır (../shell/ui.css); burada yalnız
+ * bu ekrana özgü yerleşim var. Ölçüler örnek aldığımız ekranın 1512 piksellik penceredeki ölçüleridir. Birimler
+ * pikseldir: site temasının kök yazı boyutu değişebilir.
+ *
+ * Takımın parçalarına dokunan kurallar bir ata sınıfı daha taşır (0,3,0): takımın kendi kuralı (0,2,0) hangi sırayla
+ * yüklenirse yüklensin geçilir.
+ */
+
+.pfs.pfp {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--pfs-white);
+}
+
+/* ─── Sol panel ─── */
+
+.pfs .pfp-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 342px;
+  min-height: 0;
+}
+
+/* Sürüklerken bırakılacak yerin çizgisi bu kutunun içinde, içeriğiyle birlikte kayar */
+.pfs .pfp-side-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 0 24px;
+}
+
+.pfs .pfp-side-foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 33px 24px;
+}
+
+.pfs .pfp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  margin-left: 18px;
+  padding-right: 4px;
+  border-radius: var(--pfs-r-btn);
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 44px;
+  text-decoration: none;
+}
+
+.pfs .pfp-back:hover {
+  color: var(--pfs-ink-2);
+}
+
+.pfs .pfp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 28px;
+  padding: 0 20px 0 33px;
+}
+
+.pfs .pfp-h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 32px;
+  letter-spacing: -0.2px;
+}
+
+.pfs .pfp-search {
+  margin: 12px 33px 0;
+}
+
+.pfs .pfp-none {
+  margin: 24px 33px 0;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Grup: başlık (16/22), sağında "+" ve daraltma; altında satırlar */
+.pfs .pfp-group {
+  margin-top: 36px;
+}
+
+.pfs .pfp-group + .pfp-group {
+  margin-top: 28px;
+}
+
+.pfs .pfp-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  margin-bottom: 8px;
+  padding: 0 24px 0 33px;
+}
+
+.pfs .pfp-h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.pfs .pfp-group-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.pfs .pfp-empty {
+  display: grid;
+  place-items: center;
+  height: 54px;
+  margin: 6px 33px 0;
+  padding: 0 12px;
+  border: 1px dashed var(--pfs-faint);
+  color: var(--pfs-muted);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* ─── Satır: kenardan kenara 44 yüksek bağlantı; araçları üstüne yerleşir ─── */
+
+.pfs .pfp-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfs .pfp-row {
+  position: relative;
+}
+
+/* Ana öge bağlantı (sayfa), düğme (bağlantı satırı, açılır menü) ya da düz metin olabilir: hepsi aynı görünür */
+.pfs .pfp-row-link {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  height: 44px;
+  padding: 0 64px 0 40px;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  text-align: left;
+  text-decoration: none;
+  transition: background-color var(--pfs-fast) var(--pfs-ease);
+}
+
+/* Açılır menünün içindeki satır bir basamak içeride */
+.pfs .pfp-row.is-child .pfp-row-link {
+  padding-left: 64px;
+}
+
+.pfs .pfp-row.is-child .pfp-row-home {
+  left: 35px;
+}
+
+/* Bağlantı satırının adresi: adın yanında sönük; yer daralınca önce o kısalır */
+.pfs .pfp-row-sub {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pfs-muted);
+  font-size: 11px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfp-row-link > .pfe-ico {
+  flex: none;
+}
+
+/* Açılır menünün oku: adın hemen yanında */
+.pfs .pfp-row-chev {
+  display: inline-flex;
+  flex: none;
+  margin-left: -7px;
+  color: var(--pfs-ink-2);
+}
+
+/* Menüde olup sitede olmayan sayfa: soluk */
+.pfs .pfp-row.is-missing .pfp-row-label {
+  color: var(--pfs-muted);
+}
+
+.pfs .pfp-row-link:hover {
+  background: var(--pfs-fill-2);
+}
+
+.pfs .pfp-row.is-selected .pfp-row-link {
+  background: var(--pfs-press);
+}
+
+.pfs .pfp-row-link:focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: -2px;
+}
+
+.pfs .pfp-row-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfp-row-link .pfs-chip {
+  margin-left: auto;
+}
+
+/* Ana sayfanın evi: en solda, sayfa simgesinin önünde */
+.pfs .pfp-row-home {
+  position: absolute;
+  top: 14px;
+  left: 11px;
+  z-index: 1;
+  color: var(--pfs-ink-2);
+  pointer-events: none;
+}
+
+/* Çark sağda, çöp kutusu solda; üzerine gelince ya da odak satırdayken görünür */
+.pfs .pfp-row .pfp-row-tool {
+  position: absolute;
+  top: 8px;
+  z-index: 1;
+  opacity: 0;
+  transition:
+    opacity var(--pfs-fast) var(--pfs-ease),
+    background-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfp-row .pfp-row-start {
+  left: 5px;
+}
+
+.pfs .pfp-row .pfp-row-end {
+  right: 25px;
+}
+
+.pfs .pfp-row:hover .pfp-row-tool,
+.pfs .pfp-row:focus-within .pfp-row-tool {
+  opacity: 1;
+}
+
+/* Dokunmatik ekranda üzerine gelmek yok: araçlar hep görünür */
+@media (hover: none) {
+  .pfs .pfp-row .pfp-row-tool {
+    opacity: 1;
+  }
+}
+
+/* Sayfası olmayan kayıt: iki satır (başlık, adres) */
+.pfs .pfp-stray {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 52px;
+  padding: 6px 64px 6px 40px;
+}
+
+.pfs .pfp-stray > .pfe-ico {
+  color: var(--pfs-muted);
+}
+
+.pfs .pfp-stray-text {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pfs .pfp-stray-path {
+  overflow: hidden;
+  color: var(--pfs-muted);
+  font-size: 11px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfp-stray .pfp-row-tool {
+  top: calc(50% - 14px);
+}
+
+/* ─── Sürükleme ─── */
+
+/* Sürüklenen satır yerinde soluk durur; imleci kopyası izler */
+.pfs .pfp-row.is-dragged .pfp-row-link {
+  background: none;
+}
+
+.pfs .pfp-row.is-dragged > :is(.pfp-row-link, .pfp-row-home) {
+  opacity: 0.35;
+}
+
+.pfs.pfp.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.pfs.pfp.is-dragging .pfp-row-link {
+  cursor: grabbing;
+}
+
+.pfs.pfp.is-dragging .pfp-row .pfp-row-tool {
+  visibility: hidden;
+}
+
+/* İmleci izleyen etiket: imlecin sağ altında, bırakılacak yeri örtmeyecek kadar küçük */
+.pfs .pfp-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1250;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border-radius: var(--pfs-r-btn);
+  background: var(--pfs-white);
+  box-shadow: var(--pfs-shadow-pop);
+  color: var(--pfs-ink);
+  font-size: 13px;
+  line-height: 20px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.pfs .pfp-ghost > .pfe-ico {
+  flex: none;
+}
+
+/* Bırakılacak yer: satırların arasında 2 piksellik mavi çizgi, içerideki satırlar için bir basamak içeride */
+.pfs .pfp-drop-line {
+  position: absolute;
+  right: 24px;
+  left: 33px;
+  z-index: 2;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--pfs-blue);
+  pointer-events: none;
+}
+
+.pfs .pfp-drop-line.is-child {
+  left: 57px;
+}
+
+/* İçine bırakılacak açılır menü */
+.pfs .pfp-row.is-drop .pfp-row-link {
+  background: var(--pfs-blue-tint);
+  box-shadow: inset 0 0 0 2px var(--pfs-blue);
+}
+
+/* Boş açılır menünün içi: satır kadar, bir basamak içeride */
+.pfs .pfp-empty.pfp-empty-child {
+  height: 40px;
+  margin: 2px 24px 4px 64px;
+}
+
+/* Bütün gruba bırakılacak: boş kutu ya da (grup kapalıysa) başlık belirginleşir */
+.pfs .pfp-empty.is-drop,
+.pfs .pfp-group.is-drop .pfp-empty {
+  border-color: var(--pfs-blue);
+  background: var(--pfs-blue-tint);
+  color: var(--pfs-blue-2);
+}
+
+.pfs .pfp-group.is-drop .pfp-group-head:has(+ [hidden]) {
+  background: var(--pfs-blue-tint);
+  box-shadow: inset 0 0 0 2px var(--pfs-blue);
+}
+
+/* ─── Sağ: önizleme (kartın kendisi ./preview.css'te) ─── */
+
+.pfs .pfp-stage {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 16px 16px 16px 0;
+}
+
+/* Sitede hiç sayfa yokken önizlemenin yeri: ortalanmış boş durum */
+.pfs .pfp-none {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  padding: 24px;
+}
+
+/* ─── Sayfa ayarları ─── */
+
+.pfs .pfp-set-page {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: -12px 0 24px;
+}
+
+.pfs .pfp-set-name,
+.pfs .pfp-set-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfp-set-name {
+  color: var(--pfs-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfs .pfp-set-path {
+  color: var(--pfs-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.pfs .pfp-set-h {
+  margin: 0 0 26px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.pfs .pfp-set-notice {
+  margin: 0 0 20px;
+}
+
+.pfs .pfp-set-text {
+  margin: 0 0 20px;
+  color: var(--pfs-ink-2);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.pfs .pfp-set-text.is-muted {
+  margin-top: 16px;
+  color: var(--pfs-muted);
+}
+
+.pfs .pfp-set-cap {
+  margin: 0 0 8px;
+  color: var(--pfs-ink-2);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+.pfs .pfp-set-action {
+  margin-top: 8px;
+}
+
+/* Girdi kilidi: <fieldset disabled>. Kilitli girdinin yazısı soluk, imleci düz */
+.pfs .pfp-lock {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pfs .pfp-lock:disabled .pfs-field {
+  cursor: default;
+}
+
+.pfs .pfp-lock:disabled .pfs-field .pfs-input {
+  color: var(--pfs-muted);
+}
+
+.pfs .pfp-hint-error {
+  color: var(--pfs-red);
+}
+
+/* Arama sonucu önizlemesi */
+.pfs .pfp-serp {
+  margin: 0 0 28px;
+  padding: 16px 18px;
+  border: 1px solid var(--pfs-line);
+  border-radius: var(--pfs-r-field);
+}
+
+.pfs .pfp-serp-site {
+  color: var(--pfs-ink);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfs .pfp-serp-url,
+.pfs .pfp-serp-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfp-serp-url {
+  color: var(--pfs-ink-2);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.pfs .pfp-serp-title {
+  margin-top: 4px;
+  color: rgb(26 13 171);
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.pfs .pfp-serp-desc,
+.pfs .pfp-social-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pfs .pfp-serp-desc {
+  margin-top: 2px;
+  color: var(--pfs-ink-2);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.pfs .pfp-serp-desc.is-empty {
+  color: var(--pfs-muted);
+}
+
+/* Paylaşım önizlemesi */
+.pfs .pfp-social {
+  margin: 0 0 24px;
+  overflow: hidden;
+  border: 1px solid var(--pfs-line);
+  border-radius: var(--pfs-r-field);
+}
+
+.pfs .pfp-social-media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1200 / 630;
+  background: var(--pfs-fill);
+}
+
+.pfs .pfp-social-media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pfs .pfp-social-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs .pfp-social-body {
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--pfs-line);
+  background: var(--pfs-fill-2);
+}
+
+.pfs .pfp-social-host {
+  color: var(--pfs-muted);
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.pfs .pfp-social-title {
+  overflow: hidden;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfp-social-desc {
+  color: var(--pfs-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ─── Yeni sayfa ve onay pencereleri ─── */
+
+.pfs .pfp-new-lead {
+  margin: 0 0 12px;
+  color: var(--pfs-ink-2);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.pfs .pfp-confirm-error {
+  margin-top: 12px;
+}
+
+/* Bağlantı penceresi: adres kutusunun altında eşleşen site sayfaları */
+.pfs .pfp-suggest {
+  margin-top: 6px;
+  padding: 4px;
+  border: 1px solid var(--pfs-line);
+  border-radius: var(--pfs-r-field);
+}
+
+.pfs .pfp-suggest .pfs-menu {
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfs .pfp-row-link,
+  .pfs .pfp-row .pfp-row-tool {
+    transition: none;
+  }
+}
+
+/* Yüksek karşıtlık: renkler sistemindir, bırakılacak yer yine görünsün */
+@media (forced-colors: active) {
+  .pfs .pfp-drop-line {
+    background: Highlight;
+  }
+
+  .pfs .pfp-row.is-drop .pfp-row-link,
+  .pfs .pfp-group.is-drop .pfp-group-head:has(+ [hidden]) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

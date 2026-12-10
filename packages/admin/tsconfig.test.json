@@ -1,0 +1,18 @@
+{
+  // Yalnız `npm test` için: paketin React ve Next.js'siz yarısını (çekirdek, yerinde yazmanın DOM'suz yarısı, menü
+  // düzenlemesinin kuralları, panelin kabuğunun modeli) CommonJS'e derler; çıktı node:test ile koşar. Paketin tamamının
+  // tip denetimi onu kullanan sitede yapılır: paket sitenin modüllerini (`@site/*`) içe aktarır ve tek başına derlenmez.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "commonjs",
+    "moduleResolution": "node10",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": ".test-build"
+  },
+  "include": ["core/**/*.ts", "editor/canvas/textValue.ts", "editor/canvas/textValue.test.ts", "editor/pages/navEdit.ts", "editor/pages/navEdit.test.ts", "panel/shell/model.ts", "panel/shell/model.test.ts"]
+}

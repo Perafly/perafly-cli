@@ -1,0 +1,108 @@
+/*
+ * Giriş ekranları (../../next/auth/*): beyaz sayfa, ortada ≈ 400 px'lik tek sütun. Kök panelinki gibi pencereyi doldurur
+ * ve kaymaz (../shell/base.css `pfa-root`); sayfa bu yüzden kendi içinde kayar, sütun pencere kısayken üstten
+ * kesilmesin diye ortalanırken `margin: auto` kullanır. Alanlar ve düğme arayüz takımındandır (../../editor/shell/ui.css):
+ * burada yalnız yerleşim ve yazı vardır.
+ */
+
+.pfu-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--pfs-white);
+}
+
+.pfu-col {
+  width: min(100% - 48px, 400px);
+  margin: auto;
+  padding: 48px 0;
+}
+
+.pfu-logo {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 28px;
+  margin: 0 0 36px;
+}
+
+/* Logosu olmayan sitenin adı: logonun yerinde, aynı alt boşlukla */
+.pfu-brand {
+  margin: 0 0 36px;
+  color: var(--pfs-ink);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.2px;
+  overflow-wrap: anywhere;
+}
+
+.pfu-eyebrow {
+  margin: 0 0 8px;
+  color: rgb(102 102 102);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+.pfu-title {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 30px;
+}
+
+.pfu-text {
+  margin: 8px 0 0;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.pfu-text code {
+  color: var(--pfs-ink);
+}
+
+.pfu-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.pfu-links {
+  margin: 20px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfu-links a {
+  color: var(--pfs-ink);
+}
+
+.pfu-foot {
+  margin: 40px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--pfs-line);
+  color: rgb(102 102 102);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfu-foot a {
+  color: inherit;
+}
+
+.pfu-foot a:hover {
+  color: var(--pfs-ink);
+}
+
+/* Formun cevabı: aradaki boşluğu formun kendi aralığı verir */
+.pfu-form > .pfc-form-msg {
+  margin: 0;
+}

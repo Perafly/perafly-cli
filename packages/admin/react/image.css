@@ -1,0 +1,249 @@
+/*
+ * Görsel bloğunun yeni görünümleri (builder/blocks/elements/Image.tsx): sığdırma, şekil, kırpma, efektler, kaplama
+ * ve büyütme penceresi (./ImageLightbox.tsx). Bugünkü ayarlarla çizilen görsel bu sınıfların hiçbirini taşımaz.
+ *
+ * Ölçüler kap birimleriyle (cqw, cqh) hesaplanır: dış kutu (`pf-img-stage`) ya da görselin kutusu (`pf-img-cq`)
+ * `container-type: size` taşır; içindeki kutu ve kırpılmış görsel onun ölçüsünü okur. Satır içi değişkenler:
+ *   --pf-ba          oranı bilinen kutunun oranı (şekil ya da kırpılan parça; en / boy)
+ *   --pf-cx … --pf-ch  kırpılan parçanın sol, üst, en ve boyu (görselin kesri: 0–1)
+ *   --pf-ca          kırpılan parçanın piksel oranı (en / boy)
+ *   --pf-mask        şeklin maskesi (SVG)
+ *
+ * Efektler yalnız CSS'tir: üzerine gelince (`:hover`) ya da kutuyu saran bağlantıya klavyeyle gelince
+ * (`:focus-visible`). Hareket azaltma isteyen ziyaretçide ve üzerine gelinemeyen (dokunmatik) ekranda hiçbiri
+ * çalışmaz: görsel olduğu gibi durur, gri ya da bulanık kalmaz.
+ */
+
+/* Görselin göründüğü kutu: köşe, çerçeve, şekil ve kaplama ona uygulanır */
+.pf-img-frame {
+  isolation: isolate;
+}
+
+/* İçindekiler bu kutunun ölçüsünü okur */
+.pf-img-stage,
+.pf-img-cq {
+  container-type: size;
+}
+
+/* Sığdır: görsel kendi oranında, kutunun ortasında ve kutudan taşmadan */
+.pf-img-fit {
+  position: absolute;
+  inset: 0;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+}
+
+/* Çerçeve çizgisi (1 px) kutunun içinde kalsın diye iki piksel eksik */
+.pf-img-natural {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: calc(100cqw - 2px);
+  max-height: calc(100cqh - 2px);
+}
+
+/* Oranı bilinen kutu (şekil, kırpılmış ve sığdırılmış görsel): dış kutuya sığan en büyük hâli, ortada */
+.pf-img-box {
+  --pf-bw: min(100cqw, 100cqh * var(--pf-ba));
+  --pf-bh: min(100cqh, 100cqw / var(--pf-ba));
+  position: absolute;
+  top: calc((100cqh - var(--pf-bh)) / 2);
+  left: calc((100cqw - var(--pf-bw)) / 2);
+  width: var(--pf-bw);
+  height: var(--pf-bh);
+}
+
+/* Görselin katmanı: efektler buna uygulanır */
+.pf-img-media {
+  position: relative;
+}
+
+.pf-img-fill {
+  position: absolute;
+  inset: 0;
+}
+
+/*
+ * Kırpma: kırpılan parça kutuyu kaplar, ortası kutunun ortasındadır (parçanın oranı kutununkine eşitse tam oturur).
+ * Görselin tamamı parçanın kesirleriyle büyütülüp kaydırılır.
+ */
+.pf-img-crop {
+  --pf-rw: max(100cqw, 100cqh * var(--pf-ca));
+  --pf-rh: max(100cqh, 100cqw / var(--pf-ca));
+  position: absolute;
+  top: calc((100cqh - var(--pf-rh)) / 2 - var(--pf-rh) * var(--pf-cy) / var(--pf-ch));
+  left: calc((100cqw - var(--pf-rw)) / 2 - var(--pf-rw) * var(--pf-cx) / var(--pf-cw));
+  width: calc(var(--pf-rw) / var(--pf-cw));
+  height: calc(var(--pf-rh) / var(--pf-ch));
+}
+
+/* Şekil: maske kutuya gerilir (kutunun oranı şeklin oranıdır; "Uzat" açıkken bloğun kutusudur) */
+.pf-img-shape {
+  -webkit-mask: var(--pf-mask) center / 100% 100% no-repeat;
+  mask: var(--pf-mask) center / 100% 100% no-repeat;
+}
+
+/* Kaplama (renk, opaklık ve karışım satır içinde) ve ışık geçişinin parıltısı */
+.pf-img-tint,
+.pf-img-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pf-img-glint {
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.42) 50%, transparent 70%);
+  translate: -101% 0;
+}
+
+/* ─── Efektler ─── */
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .pf-img-fx .pf-img-media {
+    transition:
+      scale 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+      translate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+      filter 0.7s ease;
+  }
+
+  /* Yakınlaşma */
+  :is(.pf-img-zoom:hover, :focus-visible > .pf-img-zoom) .pf-img-media {
+    scale: 1.08;
+  }
+
+  /* Renklenme: griden renge */
+  .pf-img-color .pf-img-media {
+    filter: grayscale(1);
+  }
+
+  :is(.pf-img-color:hover, :focus-visible > .pf-img-color) .pf-img-media {
+    filter: grayscale(0);
+  }
+
+  /* Netleşme: bulanıktan nete; bulanık kenar kutuda görünmesin diye biraz büyük başlar */
+  .pf-img-focus .pf-img-media {
+    filter: blur(8px);
+    scale: 1.06;
+  }
+
+  :is(.pf-img-focus:hover, :focus-visible > .pf-img-focus) .pf-img-media {
+    filter: blur(0);
+    scale: 1;
+  }
+
+  /* Yavaş kayma: büyür ve yavaşça kayar (büyüme kaymayı kutunun içinde tutar) */
+  :is(.pf-img-pan:hover, :focus-visible > .pf-img-pan) .pf-img-media {
+    scale: 1.14;
+    animation: pf-img-pan 9s ease-in-out infinite alternate;
+  }
+
+  /* Işık geçişi: soldan sağa bir kez */
+  :is(.pf-img-shine:hover, :focus-visible > .pf-img-shine) .pf-img-glint {
+    animation: pf-img-sweep 1.1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+}
+
+@keyframes pf-img-pan {
+  to {
+    translate: -5% -3%;
+  }
+}
+
+@keyframes pf-img-sweep {
+  to {
+    translate: 101% 0;
+  }
+}
+
+/* ─── Büyütme ─── */
+
+.pf-img-open {
+  cursor: zoom-in;
+}
+
+/* Pencere bütün ekranı kaplar; görselin dışı (ve arka örtü) tıklanınca kapanır */
+.pf-img-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: clamp(1rem, 5vw, 4rem);
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  overscroll-behavior: contain;
+}
+
+/* Görselin alanı; boşluğa tıklama pencerenin kendisine düşer */
+.pf-img-dialog-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  pointer-events: none;
+}
+
+.pf-img-dialog-stage .pf-img-frame {
+  pointer-events: auto;
+}
+
+/* Arka örtü sitenin en koyu rengidir (yoksa ona yakın bir siyah) */
+.pf-img-dialog::backdrop {
+  background-color: color-mix(in oklab, var(--color-ink-950, #06070a) 90%, transparent);
+}
+
+.pf-img-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: #fff;
+  background-color: color-mix(in oklab, #fff 10%, transparent);
+  cursor: pointer;
+  transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.pf-img-close:hover {
+  background-color: color-mix(in oklab, #fff 20%, transparent);
+}
+
+.pf-img-close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.pf-img-close svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pf-img-dialog[open] .pf-img-frame {
+    animation: pf-img-pop 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .pf-img-dialog[open]::backdrop {
+    animation: pf-img-fade 0.28s ease;
+  }
+}
+
+@keyframes pf-img-pop {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes pf-img-fade {
+  from {
+    opacity: 0;
+  }
+}

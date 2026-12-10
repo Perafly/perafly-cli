@@ -1,0 +1,168 @@
+/*
+ * Yerinde yazmanın görünümü (./TextEdit.tsx). Yalnız tuvalde yüklenir. `pfw-` önekli sınıflar ve `data-pfw-*`
+ * işaretleri bu parçanındır; araç çubuğu düzenleyicinin takımıyla (../shell/ui.tsx) kurulur, burada yalnız şeridin
+ * kendi yerleşimi vardır. Ölçüler piksel: site teması kök yazı boyunu değiştirebilir.
+ *
+ * Tuval yazı seçimini ve metin imlecini kapatır (./canvas.css: `body { user-select: none }`,
+ * `[data-slot="root:main"] * { cursor: default !important }`). Yazılan ögenin içinde ikisi de açılır: kurallar bir
+ * yuvanın içindeki yazılan ögeyi seçer (`[data-slot] [data-pfb-editing]`), tuvalinkilerden daha özgüldür. Yazılan
+ * öge kendi çerçevesini çizmez: bloğun çerçevesi tuvalindir.
+ */
+
+[data-pfb-editing],
+[data-slot] [data-pfb-editing] {
+  -webkit-user-select: text;
+  user-select: text;
+  /* Yazılan boşluklar görünür kalır; tarayıcı da boşluğu `&nbsp;` yerine düz boşluk olarak yazar */
+  white-space: pre-wrap;
+  cursor: text !important;
+  outline: none !important;
+}
+
+[data-pfb-editing] *,
+[data-slot] [data-pfb-editing] * {
+  -webkit-user-select: text;
+  user-select: text;
+  cursor: text !important;
+}
+
+/* Boş satır içi öge (düğmenin metni) yazılırken de imlecin duracağı bir yer kaplar */
+[data-pfb-editing]:empty {
+  display: inline-block;
+  min-width: 2px;
+}
+
+/* Vurgunun yazısı saydamdır (renk geçişi yazının içinden görünür): imleç sitenin turuncusuyla çizilir */
+[data-pfb-editing] .text-gradient-brand {
+  caret-color: var(--color-brand-400);
+}
+
+/* ─── Değişken çipi: bölünmez, sitedeki değerini gösterir ─── */
+
+[data-pfb-editing] [data-pfw-var],
+[data-slot] [data-pfb-editing] [data-pfw-var] {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: rgb(2 122 255 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(2 122 255 / 0.55);
+  white-space: nowrap;
+  -webkit-user-select: all;
+  user-select: all;
+  cursor: default !important;
+}
+
+/* Vurgulu metnin içindeki çipin yazısı saydam kalmasın */
+[data-pfb-editing] .text-gradient-brand [data-pfw-var] {
+  color: var(--color-brand-400);
+}
+
+/* ─── Araç çubuğu ─── */
+
+/* Tuvalin arayüz katmanının (çerçeveler, bölüm düğmeleri) üstünde, açılır kutuların ve ipuçlarının altında (canvas.css) */
+.pfs.pfw-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483200;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  border-radius: var(--pfs-r-field);
+  background: var(--pfs-white);
+  box-shadow: var(--pfs-shadow-pop);
+  white-space: nowrap;
+}
+
+.pfs .pfw-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--pfs-line);
+}
+
+.pfs .pfw-hint {
+  padding: 0 8px;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs .pfw-limit {
+  color: var(--pfs-red);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.pfs .pfw-limit:not(:empty) {
+  padding: 0 6px;
+}
+
+/* Şeritte renk yalnız kutusuyla durur; adı düğmenin erişilebilir adındadır */
+.pfs .pfw-color .pfs-color-text {
+  display: none;
+}
+
+/* Paragraf biçimi düğmesi: biçimin adı değişince şerit kaymasın diye sabit genişlik, ad sola, ok sağa */
+.pfs .pfw-format {
+  width: 132px;
+  justify-content: space-between;
+}
+
+/* ─── Vurgu kalemi seçimi: her kalem küçük bir örnek ve adıyla ─── */
+
+.pfs .pfw-hl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 196px;
+}
+
+.pfs .pfw-hl-option {
+  justify-content: flex-start;
+  height: 32px;
+}
+
+.pfs .pfw-hl-option .pfs-btn-text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pfs .pfw-hl-option.is-active {
+  background: var(--pfs-press);
+}
+
+.pfs .pfw-hl-sample {
+  flex: none;
+  width: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  text-align: center;
+}
+
+/* ─── Bağlantı kutusu ─── */
+
+.pfs .pfw-link {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pfs .pfw-error {
+  color: var(--pfs-red);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs .pfw-link-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

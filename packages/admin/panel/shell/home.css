@@ -1,0 +1,340 @@
+/*
+ * Panelin ana sayfası (../../next/panel/home.tsx). Ölçüler başvuru panelin 1512 piksellik penceredeki ölçüleridir
+ * (../../docs/reference.md §3): "Başlarken" başlığı y=121; sol sütun x 289–969, sağdaki site kartı x 1003–1478. 1200 px
+ * altında sütunlar alt alta geçer, site kartı üstte. Düğmeler takımındandır; burada yerleşim var.
+ */
+
+.pfa-home-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 475px;
+  align-items: start;
+  gap: 34px;
+  margin-top: 52px;
+}
+
+.pfa-home-h2 {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+/* ─── Başlarken ─── */
+
+.pfa-check {
+  margin-top: 22px;
+  padding: 0 22px;
+  border-radius: 6px;
+  background: var(--pfs-fill-2);
+}
+
+.pfa-check-group + .pfa-check-group {
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfa-check-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  border-radius: 3px;
+  color: var(--pfs-ink);
+  list-style: none;
+  cursor: pointer;
+}
+
+.pfa-check-head::-webkit-details-marker {
+  display: none;
+}
+
+.pfa-check-head > .pfe-ico {
+  transition: transform var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfa-check-group:not([open]) > .pfa-check-head > .pfe-ico {
+  transform: rotate(-90deg);
+}
+
+.pfa-check-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.pfa-check-count {
+  flex: none;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pfa-check-bar {
+  position: relative;
+  flex: none;
+  width: 72px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--pfs-line);
+}
+
+.pfa-check-bar > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 2px;
+  background: var(--pfs-ink);
+}
+
+.pfa-check-card {
+  margin-bottom: 22px;
+  overflow: hidden;
+  border: 1px solid var(--pfs-line);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.pfa-check-card > li + li {
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfa-check-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 67px;
+  padding: 12px 18px;
+  color: var(--pfs-ink);
+  text-decoration: none;
+  transition: background-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfa-check-item:hover {
+  background: var(--pfs-fill-2);
+}
+
+.pfa-check-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.pfa-check-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--pfs-faint);
+  border-radius: 50%;
+  color: #fff;
+}
+
+.pfa-check-item.is-done .pfa-check-mark {
+  border-color: var(--pfs-ink);
+  background: var(--pfs-ink);
+}
+
+.pfa-check-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pfa-check-label {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Tamamlanan madde soluk okunur; üstü çizilmez */
+.pfa-check-item.is-done .pfa-check-label {
+  color: rgb(102 102 102);
+}
+
+.pfa-check-hint {
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfa-check-item > .pfe-ico {
+  color: var(--pfs-faint);
+}
+
+/* ─── Site kartı ─── */
+
+.pfa-site {
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--pfs-fill-2);
+}
+
+/* Canlı küçük resim (./SiteThumb.tsx): 1440 px'lik sayfa kartın genişliğine küçültülür */
+.pfa-thumb {
+  --pfa-thumb-scale: 0.3299;
+  position: relative;
+  aspect-ratio: 475 / 267;
+  overflow: hidden;
+  background: #fff;
+}
+
+.pfa-thumb-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1440px;
+  height: 810px;
+  border: 0;
+  transform: scale(var(--pfa-thumb-scale));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.pfa-site-body {
+  padding: 22px;
+}
+
+.pfa-site-name {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+.pfa-site-url {
+  display: inline-block;
+  margin-top: 4px;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.pfa-site-url:hover {
+  color: var(--pfs-ink);
+}
+
+.pfa-site-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.pfa-site-refresh {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfa-site-refresh-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.pfa-site-refresh-text {
+  flex: 1 1 220px;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ─── Bekleyenler ve kısa yollar ─── */
+
+.pfa-home-block {
+  margin-top: 56px;
+}
+
+.pfa-home-block > .pfa-home-h2 {
+  margin-bottom: 22px;
+}
+
+.pfa-waiting {
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfa-waiting > li {
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+.pfa-waiting-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 8px;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: none;
+  transition: background-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfa-waiting-row:hover {
+  background: var(--pfs-fill-2);
+}
+
+.pfa-waiting-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.pfa-waiting-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.pfa-waiting-text {
+  color: rgb(102 102 102);
+  white-space: nowrap;
+}
+
+.pfa-waiting-row > .pfe-ico {
+  color: var(--pfs-faint);
+}
+
+/* ─── Dar pencere ─── */
+
+@media (max-width: 1199px) {
+  .pfa-home-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  /* Site kartı üstte; enine yer varsa küçük resim solda, bilgiler sağda */
+  .pfa-site {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    order: -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .pfa-home-cols {
+    margin-top: 32px;
+  }
+
+  .pfa-site {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pfa-site-body {
+    padding: 18px;
+  }
+
+  .pfa-home-block {
+    margin-top: 40px;
+  }
+}

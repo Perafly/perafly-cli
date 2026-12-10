@@ -1,0 +1,342 @@
+/*
+ * Kayıt listesinin yerleşimi (../../next/panel/collection.tsx, ../content/ListView.tsx). Ölçüler başvuru panelin liste
+ * sayfasıdır (../../docs/reference.md §6, 1512 piksellik pencere): sekmeler 14 px, 500, aralarında 16 px, etkin olanın
+ * altında 2 px çizgi; arama, filtre ve sıralama 44 px'lik bir çubukta, üstünde ve altında 1 px çizgi; satırlar ≈ 56 px,
+ * sütun başlıkları 12 px büyük harf gri; boş durum ortalanmış. Düğmeler ve açılır kutu arayüz takımındandır; takımın bir
+ * parçasına ya da bir bağlantıya dokunan kurallar `.pfs` atasıyla yazılır (panelin eski stilleri öge ağırlığı taşır).
+ */
+
+/* ─── Sekmeler ───
+ * Başlığın alt satırından 44 px aşağıda: sekmenin yazısı 1512 pikselde y≈136'dadır. */
+
+.pfc-tabs {
+  margin-top: 44px;
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+/* Dar pencerede sekmeler yana kayar; odak halkası kesilmesin diye kaydırma alanı halka kadar taşar */
+.pfc-tabs-list {
+  display: flex;
+  gap: 16px;
+  margin: -3px -3px 0;
+  padding: 3px 3px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pfc-tabs-list::-webkit-scrollbar {
+  display: none;
+}
+
+.pfs .pfc-tab {
+  position: relative;
+  display: block;
+  padding-bottom: 12px;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfc-tab:hover {
+  color: var(--pfs-ink-2);
+}
+
+.pfs .pfc-tab[aria-current="page"] {
+  color: var(--pfs-ink);
+}
+
+.pfc-tab[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--pfs-ink);
+}
+
+/* ─── Araç çubuğu ─── */
+
+/* Konumlu: içindeki gizli metinler (`pfs-vh`, mutlak konumlu) çerçevenin kayan alanının dışına taşmaz */
+.pfc-view {
+  position: relative;
+  margin-top: 44px;
+}
+
+.pfc-tabs + .pfc-view {
+  margin-top: 18px;
+}
+
+.pfc-toolbar {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  border-top: 1px solid var(--pfs-line);
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+.pfc-search {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 100%;
+  padding-left: 2px;
+  color: var(--pfs-ink-2);
+}
+
+.pfs .pfc-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--pfs-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  appearance: none;
+}
+
+.pfs .pfc-search-input::placeholder {
+  color: var(--pfs-muted);
+  opacity: 1;
+}
+
+.pfs .pfc-search-input:focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 0;
+}
+
+.pfs .pfc-search-input::-webkit-search-decoration,
+.pfs .pfc-search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.pfc-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+/* "Filtre" ve "Sırala": takımın 14 px'lik yazı düğmesi, çubuğun çizgileri arasına sığar */
+.pfs .pfc-tools .pfs-btn-lg {
+  height: 42px;
+  padding: 0 12px;
+}
+
+.pfc-tools-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 2px;
+  background: var(--pfs-line);
+}
+
+.pfc-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--pfs-ink);
+  color: var(--pfs-white);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Açılır kutunun içi: süzgeç grupları ve sıralama seçenekleri, takımın menü satırları biçiminde bağlantılar */
+.pfc-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: -10px;
+}
+
+.pfs .pfc-pop-title {
+  margin: 0 0 4px;
+  padding: 0 10px;
+  color: var(--pfs-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+.pfs .pfc-pop .pfs-menu-item {
+  text-decoration: none;
+}
+
+.pfs .pfc-pop .pfs-menu-item[aria-current] {
+  font-weight: 500;
+}
+
+.pfc-pop-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+}
+
+/* ─── Satırlar ─── */
+
+.pfc-table-wrap {
+  min-width: 0;
+}
+
+.pfc-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfc-table th {
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--pfs-line);
+  color: rgb(102 102 102);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pfc-table td {
+  height: 56px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--pfs-line);
+  vertical-align: middle;
+}
+
+/* Satırın tamamı tıklanır: ilk hücredeki bağlantı satırın üstüne gerilir */
+.pfc-table tbody tr {
+  position: relative;
+  transition: background-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfc-table tbody tr:hover {
+  background: var(--pfs-fill-2);
+}
+
+.pfc-cell-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pfs .pfc-row-link {
+  color: var(--pfs-ink);
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.pfc-row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.pfs .pfc-row-link:focus-visible {
+  outline: none;
+}
+
+.pfc-row-link:focus-visible::after {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: -2px;
+}
+
+.pfc-cell-date {
+  color: rgb(102 102 102);
+  white-space: nowrap;
+}
+
+.pfc-no-match {
+  padding: 40px 16px;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+}
+
+/* ─── Boş liste ─── */
+
+.pfc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 96px 16px;
+  text-align: center;
+}
+
+.pfc-empty-title {
+  color: var(--pfs-ink-2);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.pfc-empty-text {
+  max-width: 420px;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.pfc-empty-action {
+  margin-top: 16px;
+}
+
+/* ─── Sonraki sayfa ─── */
+
+.pfc-more {
+  display: flex;
+  justify-content: center;
+  padding: 22px 0 33px;
+}
+
+/* ─── Dar pencere: yalnız ilk sütun, durum ve tarih kalır ─── */
+
+@media (max-width: 720px) {
+  .pfc-col-extra {
+    display: none;
+  }
+
+  .pfs .pfc-tools .pfs-btn-lg {
+    padding: 0 8px;
+  }
+
+  .pfc-empty {
+    padding: 56px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .pfc-col-date {
+    display: none;
+  }
+
+  .pfc-table th,
+  .pfc-table td {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+}

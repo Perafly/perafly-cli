@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "routes": [
+    {
+      "file": "admin/(auth)/forgot-password/page.tsx",
+      "from": "next/auth/forgot-password",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(auth)/layout.tsx",
+      "from": "next/auth/layout",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(auth)/login/page.tsx",
+      "from": "next/auth/login",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(auth)/set-password/page.tsx",
+      "from": "next/auth/set-password",
+      "exports": [
+        "default",
+        "generateMetadata"
+      ]
+    },
+    {
+      "file": "admin/(builder)/layout.tsx",
+      "from": "next/builder/layout",
+      "exports": [
+        "default",
+        "metadata"
+      ],
+      "feature": "builder"
+    },
+    {
+      "file": "admin/(builder)/pages/edit/page.tsx",
+      "from": "next/builder/edit",
+      "exports": [
+        "default",
+        "generateMetadata"
+      ],
+      "feature": "builder"
+    },
+    {
+      "file": "admin/(builder)/pages/page.tsx",
+      "from": "next/builder/pages",
+      "exports": [
+        "default",
+        "metadata"
+      ],
+      "feature": "builder"
+    },
+    {
+      "file": "admin/(canvas)/canvas/page.tsx",
+      "from": "next/canvas",
+      "exports": [
+        "default",
+        "metadata"
+      ],
+      "feature": "builder"
+    },
+    {
+      "file": "admin/(panel)/[...rest]/page.tsx",
+      "from": "next/panel/rest",
+      "exports": [
+        "default"
+      ]
+    },
+    {
+      "file": "admin/(panel)/content/[collection]/page.tsx",
+      "from": "next/panel/collection",
+      "exports": [
+        "default",
+        "generateMetadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/content/page.tsx",
+      "from": "next/panel/content",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/error.tsx",
+      "from": "next/panel/error",
+      "exports": [
+        "default"
+      ],
+      "client": true
+    },
+    {
+      "file": "admin/(panel)/files/page.tsx",
+      "from": "next/panel/files",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/layout.tsx",
+      "from": "next/panel/layout",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/not-found.tsx",
+      "from": "next/panel/not-found",
+      "exports": [
+        "default"
+      ]
+    },
+    {
+      "file": "admin/(panel)/page.tsx",
+      "from": "next/panel/home",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/sections/[section]/page.tsx",
+      "from": "next/panel/section",
+      "exports": [
+        "default",
+        "generateMetadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/seo/page.tsx",
+      "from": "next/panel/seo",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/website/page.tsx",
+      "from": "next/panel/website",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/content/[collection]/[record]/page.tsx",
+      "from": "next/panel/record",
+      "exports": [
+        "default",
+        "generateMetadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/error.tsx",
+      "from": "next/sheet/error",
+      "exports": [
+        "default"
+      ],
+      "client": true
+    },
+    {
+      "file": "admin/(sheet)/layout.tsx",
+      "from": "next/sheet/layout",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/not-found.tsx",
+      "from": "next/sheet/not-found",
+      "exports": [
+        "default"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/account/page.tsx",
+      "from": "next/settings/account",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/layout.tsx",
+      "from": "next/settings/layout",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/page.tsx",
+      "from": "next/settings/index",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/roles/[role]/page.tsx",
+      "from": "next/settings/role",
+      "exports": [
+        "default",
+        "generateMetadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/roles/page.tsx",
+      "from": "next/settings/roles",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/site/page.tsx",
+      "from": "next/settings/site",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/users/page.tsx",
+      "from": "next/settings/users",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/error.tsx",
+      "from": "next/error",
+      "exports": [
+        "default"
+      ],
+      "client": true
+    },
+    {
+      "file": "admin/not-found.tsx",
+      "from": "next/not-found",
+      "exports": [
+        "default"
+      ]
+    },
+    {
+      "file": "admin/preview/route.ts",
+      "from": "next/preview",
+      "exports": [
+        "GET"
+      ]
+    }
+  ]
+}

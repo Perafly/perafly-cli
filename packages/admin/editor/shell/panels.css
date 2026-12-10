@@ -1,0 +1,398 @@
+/*
+ * Blok ve bölüm panellerinin kendi yerleşimi (./BlockPanel.tsx, ./SectionPanel.tsx ve yardımcıları). Düğme, sekme,
+ * satır, grup, kaydırıcı ve anahtar arayüz takımınındır (./ui.css); burada yalnız bu panellere özgü parçalar durur:
+ * tetikleyici satırı, tür ve hazır ayar karoları, renk teması çubukları, arka plan kartı.
+ *
+ * Her kural `.pfs .pfn-…` ile başlar; renkler takımın değişkenlerindendir (--pfs-*). Tema çubukları renklerini
+ * çubuğun kendi değişkenlerinden alır (--pfn-bg, --pfn-fg, --pfn-ac: sitenin canlı paleti).
+ */
+
+.pfs .pfn-body {
+  min-width: 0;
+}
+
+.pfs .pfn-note-top {
+  padding-top: 20px;
+}
+
+.pfs .pfn-empty {
+  padding-top: 8px;
+}
+
+/* ─── Animasyon: tetikleyici satırları ─── */
+
+.pfs .pfn-triggers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfs .pfn-trigger {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+/* Satırın çizgisi satırındır: içindeki alt görünüm satırı ve önizleme düğmesi tek satır gibi okunur */
+.pfs .pfn-trigger > .pfs-drill {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-bottom: 0;
+}
+
+.pfs .pfn-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Animasyon: tetikleyici türü ve hazır ayar karoları ─── */
+
+.pfs .pfn-kinds,
+.pfs .pfn-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.pfs .pfn-kind,
+.pfs .pfn-preset {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 4px 8px;
+  border: 0;
+  border-radius: var(--pfs-r-field);
+  background: var(--pfs-fill-2);
+  box-shadow: inset 0 0 0 1px transparent;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--pfs-fast) var(--pfs-ease),
+    box-shadow var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfn-kind {
+  min-height: 68px;
+}
+
+.pfs .pfn-kind > span,
+.pfs .pfn-preset-label {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pfs .pfn-kind:hover,
+.pfs .pfn-preset:hover {
+  background: var(--pfs-fill);
+}
+
+/* Seçili tür ve uygulanmış hazır ayar: koyu çerçeve */
+.pfs .pfn-kind[aria-pressed="true"],
+.pfs .pfn-preset[aria-pressed="true"] {
+  background: var(--pfs-white);
+  box-shadow: inset 0 0 0 1.5px var(--pfs-ink);
+}
+
+.pfs .pfn-kind:disabled {
+  background: var(--pfs-fill-2);
+  color: var(--pfs-faint);
+  cursor: default;
+}
+
+.pfs :is(.pfn-kind, .pfn-preset, .pfn-theme, .pfn-bg-add, .pfn-bg-frame):focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 2px;
+}
+
+/* Hazır ayarın küçük önizlemesi: üzerine gelince kare hazır ayarın hâline gider (hedef) ya da oradan gelir (başlangıç) */
+.pfs .pfn-preset-stage {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 32px;
+}
+
+.pfs .pfn-preset-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--pfs-ink);
+}
+
+.pfs .pfn-preset.is-target:is(:hover, :focus-visible) .pfn-preset-dot {
+  animation: pfn-to var(--pfn-d, 0.8s) var(--pfn-ease, ease-out) infinite alternate;
+}
+
+.pfs .pfn-preset.is-start:is(:hover, :focus-visible) .pfn-preset-dot {
+  animation: pfn-from calc(var(--pfn-d, 0.8s) * 1.6) var(--pfn-ease, ease-out) infinite;
+}
+
+@keyframes pfn-to {
+  to {
+    opacity: var(--pfn-o, 1);
+    transform: var(--pfn-t, none);
+  }
+}
+
+@keyframes pfn-from {
+  0% {
+    opacity: var(--pfn-o, 1);
+    transform: var(--pfn-t, none);
+  }
+
+  65%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pfs .pfn-blank {
+  padding-top: 8px;
+}
+
+/* ─── Animasyon: ayarlar ─── */
+
+.pfs .pfn-part {
+  padding: 22px 0 4px;
+}
+
+/* Kaydırıcı satırları (dönüşümler, animasyonun hâli ve zamanlaması): etiketler aynı genişlikte, kaydırıcılar alt alta hizalı */
+.pfs .pfn-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pfs .pfn-rows .pfs-row-head {
+  flex: 0 0 64px;
+}
+
+.pfs .pfn-note {
+  margin: 0;
+  padding-top: 10px;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs .pfn-actions {
+  padding: 16px 0 4px;
+}
+
+/* ─── Renkler ─── */
+
+.pfs .pfn-lead {
+  margin: 0;
+  padding: 16px 0;
+  color: var(--pfs-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs .pfn-themes {
+  display: grid;
+  gap: 8px;
+}
+
+.pfs .pfn-theme {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  justify-items: center;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pfs-r-btn);
+  background: var(--pfn-bg);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
+  color: var(--pfn-fg);
+  font-family: inherit;
+  cursor: pointer;
+  transition: box-shadow var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfn-theme:hover {
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.28);
+}
+
+.pfs .pfn-theme.is-on {
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.1),
+    0 0 0 2px var(--pfs-white),
+    0 0 0 4px var(--pfs-blue);
+}
+
+.pfs .pfn-theme-aa {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+/* "-2" temaları başlığı vurgu rengiyle yazar */
+.pfs .pfn-theme-aa.is-accent {
+  color: var(--pfn-ac);
+}
+
+.pfs .pfn-theme-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pfs .pfn-theme-mark {
+  display: grid;
+  place-items: center;
+}
+
+.pfs .pfn-colors > .pfs-action {
+  margin-top: 12px;
+}
+
+/* ─── Arka plan ─── */
+
+.pfs .pfn-bg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-top: 16px;
+}
+
+/* Görsel yokken: kesik çizgili ekleme kutusu */
+.pfs .pfn-bg-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 120px;
+  margin: 0;
+  padding: 0;
+  border: 1px dashed var(--pfs-line-strong);
+  border-radius: var(--pfs-r-field);
+  background: transparent;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color var(--pfs-fast) var(--pfs-ease),
+    border-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfn-bg-add:hover {
+  border-color: var(--pfs-muted);
+  background: var(--pfs-fill-2);
+}
+
+.pfs .pfn-bg-add:disabled {
+  cursor: progress;
+}
+
+/* Görsel varken: önizleme, adı, işlemler */
+.pfs .pfn-bg-card {
+  overflow: hidden;
+  border-radius: var(--pfs-r-field);
+  background: var(--pfs-fill);
+}
+
+.pfs .pfn-bg-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 140px;
+  overflow: hidden;
+  background: var(--pfs-checker);
+}
+
+/* Görselin kendi kutusu: odak işareti görselin yüzdesiyle konur */
+.pfs .pfn-bg-frame {
+  position: relative;
+  max-width: 100%;
+  line-height: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.pfs .pfn-bg-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: 140px;
+  user-select: none;
+  pointer-events: none;
+}
+
+.pfs .pfn-bg-focal {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--pfs-white);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.35),
+    0 1px 4px rgb(0 0 0 / 0.35);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.pfs .pfn-bg-broken {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs .pfn-bg-meta {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px 0;
+}
+
+.pfs .pfn-bg-name {
+  overflow: hidden;
+  color: var(--pfs-ink);
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfn-bg-hint {
+  color: var(--pfs-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.pfs .pfn-bg-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 6px 2px;
+}

@@ -1,0 +1,98 @@
+/*
+ * Panel sayfalarının başı (./PageHeader.tsx). Renkler başvuru panelinin renkleridir: yazı rgb(14,14,14), ikincil yazı
+ * rgb(102,102,102). Düğmeler arayüz takımındandır (../../editor/shell/ui.css); burada yalnız yerleşim vardır.
+ */
+
+.pfa-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 0;
+}
+
+.pfa-page-titles {
+  min-width: 0;
+}
+
+.pfa-page-title {
+  margin: 0;
+  color: rgb(14 14 14);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 32px;
+  letter-spacing: -0.56px;
+  overflow-wrap: anywhere;
+}
+
+.pfa-page-sub {
+  margin: 11px 0 0;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfa-page-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Sayfa başındaki yazılı düğme (liste sayfasının "ekle"si, bölümün "Oluştur"u) başvuru panelde 14 px'tir; büyük harfli
+   küçük işlem düğmeleri (ana sayfa) takımın 12 px'inde kalır */
+.pfs .pfa-page-actions .pfs-btn:not(.pfs-btn-upper) {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfa-crumbs {
+  margin-bottom: 10px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfa-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfa-crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(102 102 102);
+}
+
+.pfa-crumbs li + li::before {
+  content: "/";
+  color: rgb(182 182 182);
+}
+
+.pfa-crumbs a {
+  color: rgb(14 14 14);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.pfa-crumbs [aria-current="page"] {
+  color: rgb(102 102 102);
+}
+
+@media (max-width: 720px) {
+  .pfa-page-head {
+    flex-direction: column;
+  }
+
+  .pfa-page-actions {
+    justify-content: flex-start;
+  }
+}

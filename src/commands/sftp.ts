@@ -49,9 +49,15 @@ export const ls = async (ctx: Context) => {
     const { ref, client } = await teamProject(ctx, WHAT);
     const res = (await client.get<any>(base(ref), { operationId: "listSftpAccounts" })).data;
     const rows: any[] = res.data ?? [];
+    // `connection: null`: bu Perafly SFTP sunmuyor (docs/API.md §20.7); plan uyarısı ve hesap açma ipucu anlamsız
+    const offered = res.connection !== null;
     ctx.output.success(rows, () => {
         const lines: string[] = [];
-        if (res.available === false) lines.push("SFTP is not included in your plan. A team admin can change the plan in Perafly.", "");
+        if (!offered) {
+            lines.push("SFTP is not offered on this Perafly. Move files with perafly storage put or perafly storage sync.");
+            if (!rows.length) return lines.join("\n");
+            lines.push("");
+        } else if (res.available === false) lines.push("SFTP is not included in your plan. A team admin can change the plan in Perafly.", "");
         if (res.connection?.host) lines.push(`Server: ${res.connection.host}, port ${res.connection.port ?? 22}`, "");
         lines.push(rows.length
             ? table(rows.map((a) => [safeText(a.label, 32), a.id, a.username, a.auth === "publicKey" ? `key ${safeText(a.fingerprint ?? "", 24)}`.trim() : "password", scopeText(a.scope), STATUS[a.status] ?? a.status, a.expiresAt ? when(a.expiresAt) : "never", when(a.lastLoginAt)]), ["LABEL", "ID", "USERNAME", "AUTH", "ACCESS", "STATUS", "EXPIRES", "LAST LOGIN"])

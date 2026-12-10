@@ -1,0 +1,91 @@
+/*
+ * Sitenin önizleme kartı (./SitePreview.tsx): üstte 56 piksellik çubuk, altında sayfanın çerçevesi. Sayfalar ekranında ve
+ * panelin "Web sitesi" sayfasında aynıdır. Kartın çevresindeki boşluğu onu yerleştiren verir.
+ */
+
+.pfs .pfp-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--pfs-white);
+  box-shadow: var(--pfs-shadow);
+}
+
+.pfs .pfp-bar {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 14px 0 9px;
+}
+
+.pfs .pfp-bar-start {
+  display: flex;
+  align-items: center;
+}
+
+.pfs .pfp-title {
+  min-width: 0;
+  max-width: 420px;
+  text-align: center;
+}
+
+.pfs .pfp-title-name {
+  overflow: hidden;
+  color: var(--pfs-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfp-title-status {
+  color: var(--pfs-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.pfs .pfp-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+
+.pfs .pfp-view {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 0;
+}
+
+.pfs .pfp-frame {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Telefon: ortada 428 piksellik sütun, yumuşak gölgeyle */
+.pfs .pfp-view.is-mobile .pfp-frame {
+  flex: none;
+  width: 428px;
+  max-width: 100%;
+  box-shadow: rgba(0, 0, 0, 0.1) 0 0 16px;
+}
+
+/* Dar pencere: çubuğun ortası kalan yere sığar (uzun ad üç noktayla kesilir), araçlar kendi genişliğinde durur */
+@media (max-width: 640px) {
+  .pfs .pfp-bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}

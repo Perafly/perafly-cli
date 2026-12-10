@@ -1,0 +1,269 @@
+/*
+ * Kayıt düzenleyicisinin yerleşimi (../../next/panel/record.tsx): tam ekran sayfanın (../shell/Sheet.tsx) baş satırı,
+ * soldaki çapa listesi ve ortadaki kartlar. Ölçüler başvuru panelin 1512 piksellik penceresidir
+ * (../../docs/reference.md §8): baş satırı 78 px, kapat bağlantısı x=33; başlık 13/16 px, 600, altında 3 px aralıkla
+ * durum 12/16 px gri; sağda 36 × 36 simge düğmeleri ve 33 px içeride kaydet düğmeleri. Çapalar x=33, ilki y=126,
+ * 33 px aralık, 16 px; kartlar 1 px çerçeve, köşe 6 px, iç boşluk 16/22 px, aralarında 45 px, başlık 20/27 px, 500.
+ * Sayfanın kendisi ve orta sütunun eni Sheet'tendir; düğmeler arayüz takımındandır.
+ */
+
+/* ─── Baş satırı ───
+ * Üç sütun: kapat · başlık · düğmeler. Yan sütunlar eşit paylaşır, başlık pencerenin ortasında durur; düğmeler
+ * sığmazsa başlık kısalır (üç nokta). */
+
+.pfc-head {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  grid-template-areas: "close titles actions";
+  align-items: center;
+  gap: 16px;
+  min-height: 78px;
+  padding: 0 33px;
+}
+
+.pfs .pfc-head-close {
+  grid-area: close;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  border-radius: 2px;
+  color: var(--pfs-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pfs .pfc-head-close:hover {
+  color: var(--pfs-ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Başlık bloğu (35 px) ortadan 1 px yukarıda: başvuruda başlık y=43, durum y=62 */
+.pfc-head-titles {
+  grid-area: titles;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  margin-top: -1px;
+  text-align: center;
+}
+
+.pfs .pfc-head-title {
+  overflow: hidden;
+  color: var(--pfs-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfc-head-state {
+  overflow: hidden;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfc-head-actions {
+  grid-area: actions;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pfc-head-submit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 11px;
+}
+
+.pfc-head-submit:first-child {
+  margin-left: 0;
+}
+
+/* Enter tuşunun bastığı gizli "kaydet" düğmesi: formun ilk gönder düğmesi odur (record.tsx) */
+.pfc-default {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
+/* ─── Çapa listesi ─── */
+
+.pfc-anchors {
+  padding: 26px 16px 33px 33px;
+}
+
+.pfc-anchors ol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.pfs .pfc-anchor {
+  display: block;
+  border-radius: 2px;
+  color: rgb(102 102 102);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfc-anchor:hover {
+  color: var(--pfs-ink-2);
+}
+
+.pfs .pfc-anchor[aria-current] {
+  color: var(--pfs-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* ─── Kartlar ─── */
+
+.pfc-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 45px;
+}
+
+/*
+ * Konumlu: içindeki gizli metinler (`pfs-vh`, mutlak konumlu) kayan alanın içinde kalır. Kalmasalardı panelin kökünü
+ * kaydırılabilir yaparlar, bir çapaya gitmek bütün sayfayı yukarı iterdi.
+ */
+.pfc-form {
+  position: relative;
+  padding: 10px 0 120px;
+}
+
+.pfc-card {
+  padding: 16px 22px 22px;
+  border: 1px solid var(--pfs-line);
+  border-radius: 6px;
+  scroll-margin-top: 10px;
+}
+
+.pfs .pfc-card-title {
+  margin: 0 0 16px;
+  color: var(--pfs-ink);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 27px;
+}
+
+.pfc-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Kısa yollar: çerçeveli düğmeler yan yana */
+.pfc-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Kayıt kartı: tarihler, yayından kaldırma ve silme */
+.pfc-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 22px;
+}
+
+.pfc-meta dt {
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfc-meta dd {
+  margin: 2px 0 0;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.pfc-zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 22px;
+  padding-top: 22px;
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfc-zone-text {
+  flex: 1 1 280px;
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.pfc-zone-title {
+  color: var(--pfs-ink);
+  font-weight: 500;
+}
+
+/* ─── Dar pencere ─── */
+
+@media (max-width: 720px) {
+  /* Baş satırı iki sıra: kapat ve başlık, altında düğmeler */
+  .pfc-head {
+    grid-template-columns: 1fr minmax(0, auto) 1fr;
+    grid-template-areas:
+      "close titles ."
+      "actions actions actions";
+    row-gap: 12px;
+    min-height: 0;
+    padding: 14px 16px 12px;
+  }
+
+  .pfc-head-actions {
+    justify-self: stretch;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 8px;
+  }
+
+  /* Kartlar kenardan kenara: orta sütunun 24 px'lik kenar boşluğu kadar taşar */
+  .pfc-card {
+    margin: 0 -24px;
+    padding: 16px;
+    border-right: 0;
+    border-left: 0;
+    border-radius: 0;
+  }
+
+  .pfc-cards {
+    gap: 24px;
+  }
+
+  .pfc-form {
+    padding-top: 0;
+  }
+}

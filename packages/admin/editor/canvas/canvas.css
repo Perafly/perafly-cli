@@ -1,0 +1,496 @@
+/*
+ * Tuvalin kendi görünümü. Yalnız düzenleyicinin çerçevesinde açılan belgede yüklenir (./Canvas.tsx); yayındaki
+ * sayfaya hiçbir kuralı ulaşmaz. Sitenin stillerine dokunmaz: `pfb-` önekli sınıflar ve `data-pfb-*` işaretleri
+ * düzenleyicinindir.
+ *
+ * İki tür kural var. Sayfanın içinde duranlar (boş yuva, çizilemeyen blok, boş metin, taşınan blok) sitenin
+ * bölümlerinin üstündedir: altları koyu da açık da olabilir, yazıları kendi zeminleri olan küçük kutularda durur.
+ * Sayfanın üstündeki arayüz (`.pfb-layer`, ./Interaction.tsx) düzenleyicinin açık temasındadır ve arayüz takımıyla
+ * kurulur (../shell/ui.css); burada yalnız yerleşimi var.
+ *
+ * Ölçüler pikseldir: Site Stilleri kök yazı boyunu değiştirebilir, düzenleyicinin arayüzü değişmez.
+ */
+
+/* ─── Belge ─── */
+
+/* Kaydırma anında olur: "bloğa git" ve sürüklerken kenarda kayma sitenin yumuşak kaydırmasına takılmaz */
+html {
+  scroll-behavior: auto !important;
+}
+
+/* Tuvalde yazı seçilmez: her tıklama bir bloğu seçer */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Sayfada bağlantı ve düğme imleci çıkmaz. Düzenleyicinin arayüzü ve yerinde yazılan metin kendi imlecini taşır */
+[data-slot="root:main"],
+[data-slot="root:main"] :not([data-pfb-ui], [data-pfb-ui] *, [data-pfb-editing], [data-pfb-editing] *) {
+  cursor: default !important;
+}
+
+/* Sürüklerken her yerde aynı imleç: kavrayan el ya da tutamacın yönü (./Interaction.tsx `--pfb-cursor` verir) */
+html[data-pfb-drag],
+html[data-pfb-drag] * {
+  cursor: var(--pfb-cursor, grabbing) !important;
+}
+
+/*
+ * Sitenin sonsuz dönen CSS animasyonları (kayan şerit, kaydırma işareti) tuvalde durur: blok seçilirken kıpırdamaz.
+ * Bölümün sanat arka planı (../../react/backdrop.css) içeriğin arkasındadır, seçimi etkilemez: hızıyla birlikte
+ * tuvalde de görünsün diye oynar.
+ */
+[data-slot="root:main"] *:not(.pfx-art, .pfx-art *),
+[data-slot="root:main"] *:not(.pfx-art, .pfx-art *)::before,
+[data-slot="root:main"] *:not(.pfx-art, .pfx-art *)::after {
+  animation-play-state: paused !important;
+}
+
+/* ─── Sayfanın içinde: boş yuva, çizilemeyen blok ─── */
+
+/*
+ * Boş yuvanın "buraya bırakın" kutusu (../../react/Empty.tsx; serbest ızgarada bütün ızgarayı kaplar) ve çizilemeyen
+ * ya da gösterecek içeriği olmayan blok. Kutunun kendisi saydam ve kesik çizgilidir; ad mavi bir çipte, açıklama koyu
+ * bir kutucukta durur: altındaki bölüm açık da koyu da olsa okunur.
+ */
+.pfb-hint,
+.pfb-empty {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 96px;
+  padding: 16px;
+  border: 1px dashed rgb(2 122 255 / 0.6);
+  border-radius: 6px;
+  background: rgb(2 122 255 / 0.06);
+  font: 500 12px/16px var(--pfs-font, "Inter"), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: none;
+  /* Izgara ya da yatay dizide tek başına bütün satırı kaplar */
+  grid-column: 1 / -1;
+  flex: 1 1 100%;
+}
+
+.pfb-hint-label,
+.pfb-hint-text,
+.pfb-empty strong,
+.pfb-empty span {
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 3px;
+  text-wrap: balance;
+}
+
+.pfb-hint-label {
+  background: #027aff;
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+.pfb-hint-text,
+.pfb-empty span {
+  background: rgb(14 14 14 / 0.72);
+  color: #fff;
+}
+
+.pfb-empty {
+  border-color: rgb(118 118 118 / 0.6);
+  background: rgb(118 118 118 / 0.07);
+}
+
+.pfb-empty strong {
+  background: rgb(62 62 62);
+  color: #fff;
+  font-weight: 500;
+}
+
+/* Kendi görünümü olmayan blok (boşluk): düzenlerken yeri belli olsun */
+[data-pfb-outline] {
+  outline: 1px dashed rgb(148 163 184 / 0.55);
+  outline-offset: -1px;
+  background-image: repeating-linear-gradient(135deg, rgb(148 163 184 / 0.09) 0 8px, transparent 8px 16px);
+}
+
+/*
+ * Boş yazılabilir metin. Bloğun asıl metni (`data-f-main`: başlık, metin, düğme yazısı, liste ögeleri) yine de bir yer
+ * kaplar ve çift tıklanabileceğini söyler; yazılırken not kalkar. Öteki boş metinler (görselin altyazısı) hiç çizilmez
+ */
+[data-f]:empty:not([data-f-main]):not([data-pfb-editing]) {
+  display: none !important;
+}
+
+[data-f][data-f-main]:empty:not([data-pfb-editing]) {
+  min-width: 2ch;
+  min-height: 1em;
+}
+
+[data-f][data-f-main]:empty:not([data-pfb-editing])::before {
+  content: "Yazmak için çift tıklayın";
+  opacity: 0.45;
+}
+
+/* Taşınan blok yerinde soluk durur: nereden alındığı görülür */
+[data-pfb-dragging] {
+  opacity: 0.35;
+}
+
+/* Boş sayfa: ortada ilk bölümü ekleten kart */
+.pfb-blank {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - 160px);
+  padding: 40px 16px;
+}
+
+.pfb-blank-card {
+  width: 360px;
+  max-width: 100%;
+  border-radius: var(--pfs-r-field);
+  background: var(--pfs-white);
+  box-shadow: var(--pfs-shadow);
+}
+
+/* ─── Sayfanın üstünde: arayüz katmanı ─── */
+
+/* Görünüm alanını kaplar ama tıklamayı geçirir; yalnız düğmeler (`pfb-live`) tıklanır. Sitenin sabit üst bilgisinin de üstünde */
+.pfb-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pfb-layer .pfb-live {
+  pointer-events: auto;
+}
+
+/* Sürüklerken hiçbir düğme imleci tutmaz: bırakma yeri altındaki sayfadan bulunur */
+.pfb-layer.is-dragging .pfb-live {
+  pointer-events: none;
+}
+
+/*
+ * Arayüz takımının katmanları belgenin gövdesine taşınır: tuvalde arayüz katmanının da üstünde dururlar. Sıra, alttan
+ * üste: arayüz katmanı (çerçeveler, düğmeler), metin araç çubuğu (text.css), açılır kutu ve menü, ipucu.
+ */
+body > .pfs-layer .pfs-dim,
+body > .pfs-layer .pfs-pop {
+  z-index: 2147483400;
+}
+
+body > .pfs-layer .pfs-tip {
+  z-index: 2147483600;
+}
+
+/* Çerçeveler kutunun içine çizilir: boydan boya bölümde kenarlar görünüm alanının dışında kalmaz */
+.pfb-section,
+.pfb-outline {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.pfb-section {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: -2px;
+}
+
+.pfb-outline {
+  outline: 1px solid var(--pfs-blue);
+  outline-offset: -1px;
+}
+
+/* Üzerine gelinen bloğun adı: çerçevenin sol üst köşesinde */
+.pfb-tag {
+  position: absolute;
+  display: flex;
+  line-height: 0;
+}
+
+/* "Bölüm ekle": bölümün üst ve alt kenarının ortasında */
+.pfb-pill {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+/* Sol üst: katmanlar ve "Blok ekle" */
+.pfb-tools {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+}
+
+/* Sağ üst: bölümün işlem kartı (yüksekliği ./SectionChrome.tsx `CARD` ile hesaplanır) */
+.pfb-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 184px;
+  padding: 6px;
+  border-radius: var(--pfs-r-panel);
+  background: var(--pfs-white);
+  box-shadow: var(--pfs-shadow);
+}
+
+.pfs .pfb-card .pfs-btn {
+  justify-content: flex-start;
+}
+
+/* Kartın her satırı örnekteki gibi ince çerçeveli bir kutu: "Kaldır" da, simge satırının düğmeleri de */
+.pfs .pfb-card .pfs-btn-danger {
+  border-color: var(--pfs-line-strong);
+}
+
+.pfb-card-icons {
+  display: flex;
+  gap: 4px;
+}
+
+.pfs .pfb-card-icons .pfs-ibtn {
+  flex: 1;
+  border: 1px solid var(--pfs-line-strong);
+}
+
+/* Serbest bölümün satır tutamacı: ızgaranın sağ alt köşesinde, alt kenarın üstünde ortalı */
+.pfb-rows {
+  position: absolute;
+  translate: -100% -50%;
+}
+
+.pfs .pfb-rows .pfs-btn {
+  cursor: ns-resize;
+}
+
+/* Boyutlandırma tutamaçları: 8 piksellik beyaz kare, çevresinde daha geniş bir tutma alanı */
+.pfb-handle {
+  position: absolute;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
+  border: 1px solid var(--pfs-blue);
+  background: var(--pfs-white);
+  touch-action: none;
+}
+
+.pfb-handle::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+
+.pfb-handle:is([data-h="n"], [data-h="s"]) {
+  cursor: ns-resize;
+}
+
+.pfb-handle:is([data-h="e"], [data-h="w"]) {
+  cursor: ew-resize;
+}
+
+.pfb-handle:is([data-h="nw"], [data-h="se"]) {
+  cursor: nwse-resize;
+}
+
+.pfb-handle:is([data-h="ne"], [data-h="sw"]) {
+  cursor: nesw-resize;
+}
+
+/* Seçili bloğun araç çubuğu (ölçüleri ./BlockChrome.tsx `BAR` ile hesaplanır) */
+.pfb-bar {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--pfs-white);
+  box-shadow: var(--pfs-shadow);
+  white-space: nowrap;
+}
+
+.pfb-bar-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--pfs-line);
+}
+
+/* Sitenin üst ve alt bilgisinin örtüsü */
+.pfb-site {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: rgb(14 14 14 / 0.45);
+}
+
+/* ─── Sürükleme ─── */
+
+/* Izgara: sütun şeritleri ve satır çizgileri */
+.pfb-grid {
+  position: absolute;
+}
+
+.pfb-grid-col {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgb(2 122 255 / 0.08);
+}
+
+.pfb-grid-row {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px dashed rgb(2 122 255 / 0.4);
+}
+
+.pfb-drop {
+  --pfb-dot: radial-gradient(circle closest-side, #fff 0 42%, var(--pfs-blue) 50% 90%, transparent 100%);
+
+  position: absolute;
+  box-sizing: border-box;
+}
+
+/*
+ * İki blok arası: yatay (alt alta dizilen bloklar) ya da dikey (yan yana dizilenler) çizgi. Çevresinde ince beyaz bir
+ * hat ve iki ucunda birer halka: koyu ve açık bölümde, görselin üstünde de seçilir
+ */
+.pfb-drop.is-row::before,
+.pfb-drop.is-column::before {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  background: var(--pfs-blue);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.85),
+    0 0 12px rgb(2 122 255 / 0.6);
+}
+
+.pfb-drop.is-row::before {
+  inset: -1.5px 0 auto 0;
+  height: 3px;
+}
+
+.pfb-drop.is-column::before {
+  inset: 0 auto 0 -1.5px;
+  width: 3px;
+}
+
+.pfb-drop.is-row::after,
+.pfb-drop.is-column::after {
+  content: "";
+  position: absolute;
+}
+
+.pfb-drop.is-row::after {
+  top: -5px;
+  right: -5px;
+  left: -5px;
+  height: 10px;
+  background:
+    var(--pfb-dot) left center / 10px 100% no-repeat,
+    var(--pfb-dot) right center / 10px 100% no-repeat;
+}
+
+.pfb-drop.is-column::after {
+  top: -5px;
+  bottom: -5px;
+  left: -5px;
+  width: 10px;
+  background:
+    var(--pfb-dot) center top / 100% 10px no-repeat,
+    var(--pfb-dot) center bottom / 100% 10px no-repeat;
+}
+
+/* Boş yuva: yuvanın kendisi */
+.pfb-drop.is-box {
+  border: 2px solid var(--pfs-blue);
+  border-radius: 6px;
+  background: rgb(2 122 255 / 0.12);
+}
+
+/* Izgarada bloğun konacağı hücreler */
+.pfb-drop.is-cell {
+  border: 1px solid var(--pfs-blue);
+  border-radius: 3px;
+  background: rgb(2 122 255 / 0.2);
+}
+
+/* "Yeni bölüm içinde": bırakma yerinin ortasında, çizginin üstünde */
+.pfb-drop-note {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  translate: -50% -50%;
+  padding: 0 8px;
+  border-radius: 3px;
+  background: var(--pfs-blue);
+  color: var(--pfs-white);
+  font-size: 9.75px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Tuvalde taşınan bloğun adı imleci izler (yeri ./Interaction.tsx'ten gelir) */
+.pfb-chip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: -9999px -9999px;
+  transform: translate(14px, 16px);
+}
+
+/* ─── Düzenleyicinin dışında açılırsa ─── */
+
+.pfb-alone {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 2147483000;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #0b1220;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+  color: #e2e8f0;
+  font: 500 14px/1.5 var(--font-sans, system-ui, sans-serif);
+  text-align: center;
+  /* Köprü sayfa açılırken bulunur; not o sürede görünmesin diye gecikmeyle belirir */
+  opacity: 0;
+  animation: pfb-alone 0.2s 1.5s forwards;
+}
+
+@keyframes pfb-alone {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Hareketi azalt: not süzülmeden, gecikmenin sonunda bir anda belirir */
+@media (prefers-reduced-motion: reduce) {
+  .pfb-alone {
+    animation-duration: 0.01s;
+  }
+}
+
+/* Alt bilgi düzenlenirken sayfa soluk durur (Canvas.tsx) */
+.pfb-dim {
+  opacity: 0.4;
+  filter: saturate(0.6);
+  transition: opacity 0.2s ease;
+}

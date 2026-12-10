@@ -1,0 +1,493 @@
+/*
+ * Görsel bloğunun tasarım paneli (./ImageDesign.tsx), alt görünümleri (./ImageViews.tsx) ve kırpma penceresi
+ * (./ImageCrop.tsx). Düğme, satır, grup, sekme ve pencere arayüz takımınındır (./ui.css); burada yalnız bu panele
+ * özgü parçalar durur: görselin kartı, köşe kutuları, efekt ve şekil karoları, kırpma alanı.
+ *
+ * Her kural `.pfs .pfn-img…` ile başlar; renkler takımın değişkenlerindendir (--pfs-*).
+ */
+
+/* Alt görünüm (efekt, şekil) açıkken blok panelinin öteki grupları gizlenir: panel yalnız alt görünümü gösterir */
+.pfs .pfn-body:has(> .pfn-img-sub) > :not(.pfn-img-sub) {
+  display: none;
+}
+
+.pfs .pfn-img {
+  min-width: 0;
+}
+
+/* ─── Görselin kartı ─── */
+
+.pfs .pfn-img-card {
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: var(--pfs-r-field);
+  background: var(--pfs-fill);
+}
+
+.pfs .pfn-img-thumb {
+  display: grid;
+  place-items: center;
+  height: 132px;
+  overflow: hidden;
+  background: var(--pfs-checker);
+}
+
+/* Görselin kendi kutusu: kırpmanın örtüsü görselin yüzdesiyle konur */
+.pfs .pfn-img-thumb-frame {
+  position: relative;
+  max-width: 100%;
+  line-height: 0;
+}
+
+.pfs .pfn-img-thumb-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: 132px;
+  user-select: none;
+}
+
+.pfs .pfn-img-none {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 0 16px;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.pfs .pfn-img-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 12px;
+}
+
+.pfs .pfn-img-name {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--pfs-ink);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs .pfn-img-file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfn-img-tag {
+  flex: none;
+  padding: 0 6px;
+  border-radius: var(--pfs-r-btn);
+  background: var(--pfs-blue-tint);
+  color: var(--pfs-blue-2);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+/* Kırpılan parçanın dışını karartan örtü (kartta ve pencerede) */
+.pfs .pfn-img-shade {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pfs .pfn-img-hole {
+  position: absolute;
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.55);
+}
+
+/* ─── Ana görünüm ─── */
+
+.pfs .pfn-img-fits {
+  padding: 12px 0 8px;
+}
+
+.pfs .pfn-img-drill-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pfs .pfn-img-drill-value .pfn-img-glyph {
+  fill: var(--pfs-ink-2);
+}
+
+/* Dört köşe ayrı ayrı: ekrandaki yerleriyle iki sıra */
+.pfs .pfn-img-radii {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+  padding: 10px 0 12px;
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+.pfs .pfn-img-radius {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pfs .pfn-img-radius-label {
+  color: var(--pfs-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.pfs .pfn-img-radius .pfs-num-field {
+  width: 100%;
+}
+
+/* ─── Alt görünümler ─── */
+
+.pfs .pfn-img-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  margin: 14px 0 0 -8px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: var(--pfs-r-btn);
+  background: transparent;
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfn-img-back:hover {
+  background: var(--pfs-fill);
+}
+
+.pfs .pfn-img-lead {
+  margin: 0;
+  padding: 8px 0 4px;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs :is(.pfn-img-back, .pfn-img-tile, .pfn-img-shape, .pfn-img-crop-rect):focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 2px;
+}
+
+/* Efekt karoları: "Yok" yazılı, ötekiler görselin kendisi */
+.pfs .pfn-img-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.pfs .pfn-img-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--pfs-r-field);
+  background: linear-gradient(135deg, rgb(190 198 210), rgb(120 132 150));
+  color: var(--pfs-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.pfs .pfn-img-tile.is-none {
+  background: var(--pfs-fill-2);
+  box-shadow: inset 0 0 0 1px var(--pfs-line);
+}
+
+.pfs .pfn-img-tile.is-none:hover {
+  background: var(--pfs-fill);
+}
+
+/* Seçili efekt: görselin üstünde koyu çerçeve */
+.pfs .pfn-img-tile[aria-pressed="true"]::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 2px var(--pfs-ink),
+    inset 0 0 0 4px var(--pfs-white);
+  content: "";
+  pointer-events: none;
+}
+
+.pfs .pfn-img-tile-media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.pfs .pfn-img-tile-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+/* Efektin dinlenme hâli (hareketsiz): gri, bulanık */
+.pfs .pfn-img-tile.is-color img {
+  filter: grayscale(1);
+}
+
+.pfs .pfn-img-tile.is-focus img {
+  filter: blur(3px);
+  scale: 1.08;
+}
+
+.pfs .pfn-img-tile-glint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%);
+  translate: -101% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pfs .pfn-img-tile img {
+    transition:
+      scale 0.6s var(--pfs-ease),
+      filter 0.5s ease;
+  }
+
+  .pfs .pfn-img-tile.is-zoom:is(:hover, :focus-visible) img {
+    scale: 1.14;
+  }
+
+  .pfs .pfn-img-tile.is-color:is(:hover, :focus-visible) img {
+    filter: grayscale(0);
+  }
+
+  .pfs .pfn-img-tile.is-focus:is(:hover, :focus-visible) img {
+    filter: blur(0);
+    scale: 1;
+  }
+
+  .pfs .pfn-img-tile.is-pan:is(:hover, :focus-visible) img {
+    scale: 1.22;
+    animation: pfn-img-pan 2.4s ease-in-out infinite alternate;
+  }
+
+  .pfs .pfn-img-tile.is-shine:is(:hover, :focus-visible) .pfn-img-tile-glint {
+    animation: pfn-img-sweep 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+}
+
+@keyframes pfn-img-pan {
+  to {
+    translate: -8% -5%;
+  }
+}
+
+@keyframes pfn-img-sweep {
+  to {
+    translate: 101% 0;
+  }
+}
+
+/* Şekil karoları */
+.pfs .pfn-img-ratios {
+  padding-top: 8px;
+}
+
+.pfs .pfn-img-shapes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 12px 0 8px;
+}
+
+.pfs .pfn-img-shape {
+  display: grid;
+  place-items: center;
+  height: 60px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pfs-r-field);
+  background: var(--pfs-fill-2);
+  box-shadow: inset 0 0 0 1px transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--pfs-fast) var(--pfs-ease),
+    box-shadow var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfn-img-shape:hover {
+  background: var(--pfs-fill);
+}
+
+.pfs .pfn-img-shape[aria-pressed="true"] {
+  background: var(--pfs-white);
+  box-shadow: inset 0 0 0 1.5px var(--pfs-ink);
+}
+
+.pfs .pfn-img-glyph {
+  display: block;
+  flex: none;
+  fill: var(--pfs-ink-2);
+}
+
+/* ─── Kırpma penceresi ─── */
+
+.pfs .pfn-img-crop-side {
+  display: grid;
+  gap: 4px;
+}
+
+.pfs .pfn-img-crop-side .pfs-group:first-child {
+  padding-top: 0;
+}
+
+.pfs .pfn-img-crop-aspects,
+.pfs .pfn-img-crop-zoom {
+  padding-top: 8px;
+}
+
+.pfs .pfn-img-crop-note {
+  margin: 0;
+  padding-top: 18px;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs .pfn-img-crop-reset {
+  padding-top: 14px;
+}
+
+/* Görselin alanı: görsel bu alana sığar (kap birimleri) */
+.pfs .pfn-img-crop-stage {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 280px;
+  container-type: size;
+}
+
+.pfs .pfn-img-crop-broken {
+  margin: 0;
+  color: var(--pfs-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfs .pfn-img-crop-frame {
+  position: relative;
+  line-height: 0;
+  touch-action: none;
+}
+
+.pfs .pfn-img-crop-frame img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100cqw;
+  max-height: 100cqh;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Kırpma alanı: beyaz çizgi, üçte bir çizgileri; sürüklenir */
+.pfs .pfn-img-crop-rect {
+  position: absolute;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)) 33.333% 0 / 1px 100% no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)) 66.667% 0 / 1px 100% no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)) 0 33.333% / 100% 1px no-repeat,
+    linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)) 0 66.667% / 100% 1px no-repeat;
+  box-shadow: inset 0 0 0 1.5px var(--pfs-white);
+  cursor: move;
+  touch-action: none;
+}
+
+.pfs .pfn-img-crop-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 2px;
+  background: var(--pfs-white);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+  touch-action: none;
+}
+
+.pfs .pfn-img-crop-handle.is-nw {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+
+.pfs .pfn-img-crop-handle.is-ne {
+  top: 0;
+  left: 100%;
+  cursor: nesw-resize;
+}
+
+.pfs .pfn-img-crop-handle.is-sw {
+  top: 100%;
+  left: 0;
+  cursor: nesw-resize;
+}
+
+.pfs .pfn-img-crop-handle.is-se {
+  top: 100%;
+  left: 100%;
+  cursor: nwse-resize;
+}
+
+/* Kenarlar (yalnız serbest oranda): ince çubuklar */
+.pfs .pfn-img-crop-handle:is(.is-n, .is-s) {
+  width: 24px;
+  height: 8px;
+  margin: -4px 0 0 -12px;
+  left: 50%;
+  cursor: ns-resize;
+}
+
+.pfs .pfn-img-crop-handle.is-n {
+  top: 0;
+}
+
+.pfs .pfn-img-crop-handle.is-s {
+  top: 100%;
+}
+
+.pfs .pfn-img-crop-handle:is(.is-e, .is-w) {
+  width: 8px;
+  height: 24px;
+  margin: -12px 0 0 -4px;
+  top: 50%;
+  cursor: ew-resize;
+}
+
+.pfs .pfn-img-crop-handle.is-e {
+  left: 100%;
+}
+
+.pfs .pfn-img-crop-handle.is-w {
+  left: 0;
+}

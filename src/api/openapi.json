@@ -8639,7 +8639,7 @@
       ],
       "get": {
         "operationId": "listSftpAccounts",
-        "summary": "SFTP accounts, the host and port to connect to, and whether the plan includes SFTP",
+        "summary": "SFTP accounts, the host and port to connect to, and whether SFTP is available. connection is null when this Perafly does not offer SFTP",
         "responses": {
           "200": {
             "description": "OK",
@@ -8655,7 +8655,10 @@
                       }
                     },
                     "connection": {
-                      "type": "object",
+                      "type": [
+                        "object",
+                        "null"
+                      ],
                       "properties": {
                         "host": {
                           "type": "string"
@@ -8666,7 +8669,8 @@
                       }
                     },
                     "available": {
-                      "type": "boolean"
+                      "type": "boolean",
+                      "description": "SFTP is offered and the plan includes it"
                     }
                   }
                 }
@@ -8707,7 +8711,7 @@
       },
       "post": {
         "operationId": "createSftpAccount",
-        "summary": "Open an SFTP account with an SSH public key or a generated password (returned once). Paid plans; needs keys.manage and a person's key",
+        "summary": "Open an SFTP account with an SSH public key or a generated password (returned once). Paid plans; needs keys.manage and a person's key. 503 sftp_not_configured when this Perafly does not offer SFTP",
         "requestBody": {
           "required": true,
           "content": {
@@ -8827,6 +8831,16 @@
             }
           },
           "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Problem",
             "content": {
               "application/problem+json": {

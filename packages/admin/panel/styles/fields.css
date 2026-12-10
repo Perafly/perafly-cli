@@ -1,0 +1,492 @@
+/*
+ * Panelin form parçalarının yerleşimi (../components/*): alan etiketi, yardım ve hata satırı, görsel, liste ve zengin
+ * metin düzenleyicileri, durum çipi, formun üstündeki ileti ve "erişim yok" ya da hata sayfasının ortalanmış iletisi.
+ * Girdilerin, seçim kutularının ve düğmelerin görünüşü arayüz takımındandır (../../editor/shell/ui.css): burada yalnız
+ * onların çevresi vardır. Ölçüler başvuru panelin kayıt düzenleyicisindeki alanlardır (../../docs/reference.md §8):
+ * etiket 12/16 px, 500, siyah; girdi gri dolgulu, çerçevesiz, 36 px; yardım 12 px gri.
+ *
+ * Takımın sıfırlamaları ağırlıksızdır; panelin eski stilleri (`.admin a`, `.admin h2`) ise öge ağırlığı taşır. Bağlantı,
+ * başlık ve takımın bir parçasına dokunan kurallar bu yüzden `.pfs` atasıyla yazılır.
+ */
+
+/* ─── Alan ─── */
+
+.pfc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pfc-label {
+  color: var(--pfs-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+.pfc-req {
+  color: rgb(102 102 102);
+  font-weight: 400;
+}
+
+.pfc-help {
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfc-error {
+  color: var(--pfs-red);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+/* Takımın seçim kutusunda geçersiz durum yoktur; metin kutusununkiyle aynı ince kırmızı çizgi */
+.pfs .pfc-field .pfs-select[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1px var(--pfs-red);
+}
+
+/* Panelin düzenlemediği alan: ne tuttuğu ve Stüdyo bağlantısı */
+.pfc-studio {
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+/* Onay kutusu ve yanındaki etiket: kutu gerçek bir onay kutusudur, formla gönderilir */
+.pfc-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+
+.pfc-check input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--pfs-ink);
+  cursor: pointer;
+}
+
+.pfc-check input[type="checkbox"]:disabled {
+  cursor: default;
+}
+
+.pfc-check-label {
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+/* Bağlantı alanı: adres ve bağlantı metni yan yana, altında "yeni sekmede" kutusu */
+.pfc-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px;
+}
+
+.pfc-parts > .pfc-check {
+  grid-column: 1 / -1;
+  min-height: 28px;
+}
+
+/* Bir parçanın küçük etiketi (görselin adresi, liste ögesinin alt alanı) */
+.pfc-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pfc-sublabel {
+  color: var(--pfs-ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+/* ─── Formun üstündeki ileti ─── */
+
+.pfc-form-msg {
+  margin-bottom: 22px;
+}
+
+/* ─── Görsel ─── */
+
+.pfc-image {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.pfc-image-preview {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--pfs-fill);
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.pfc-image-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pfc-image-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pfc-image-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.pfc-image-upload .pfc-help {
+  flex: 1 1 200px;
+}
+
+.pfc-image-notice {
+  color: var(--pfs-green-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+/* Liste satırının küçük görseli; görseli olmayan kayıtta boş kutu */
+.pfc-thumb {
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  background: var(--pfs-fill);
+  object-fit: cover;
+}
+
+@media (max-width: 560px) {
+  .pfc-image {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pfc-image-preview {
+    max-width: 240px;
+  }
+
+  .pfc-parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ─── Liste düzenleyicisi ─── */
+
+.pfc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pfc-list-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pfc-list-item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+
+/* Alt alanlı öge (soru ve cevap) kendi çerçevesinde durur */
+.pfc-list-item[data-kind="object"] {
+  padding: 12px 10px 12px 12px;
+  border: 1px solid var(--pfs-line);
+  border-radius: 6px;
+}
+
+.pfc-list-item[data-kind="object"][data-invalid] {
+  border-color: var(--pfs-red);
+}
+
+.pfc-list-num {
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 36px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pfc-list-item[data-kind="object"] .pfc-list-num {
+  line-height: 16px;
+}
+
+.pfc-list-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Alt alanlar eni yazılacak metnin uzunluğuyla paylaşır (ListEditor.tsx `--chars`) */
+.pfc-list-field {
+  flex: var(--chars, 20) 1 calc(var(--chars, 20) * 8px);
+  min-width: 96px;
+}
+
+.pfc-list-field-wide {
+  flex-basis: 100%;
+}
+
+.pfc-list-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+}
+
+.pfc-list-item[data-kind="object"] .pfc-list-tools {
+  min-height: 0;
+  margin: -4px 0;
+}
+
+.pfc-list-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pfc-list-count,
+.pfc-list-empty {
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfc-list-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Zengin metin ─── */
+
+.pfc-rich {
+  overflow: hidden;
+  border: 1px solid var(--pfs-line);
+  border-radius: 6px;
+  background: var(--pfs-white);
+}
+
+.pfc-rich:has(.pfc-rich-body:focus-visible) {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 0;
+}
+
+.pfc-rich[data-invalid] {
+  border-color: var(--pfs-red);
+}
+
+.pfc-rich-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+.pfc-rich-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--pfs-line);
+}
+
+.pfc-rich-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+.pfc-rich-link .pfs-field {
+  flex: 1 1 220px;
+  width: auto;
+}
+
+.pfc-rich-link .pfc-error {
+  flex-basis: 100%;
+}
+
+.pfs .pfc-rich-body {
+  min-height: 168px;
+  max-height: 560px;
+  overflow-y: auto;
+  padding: 11px;
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.pfs .pfc-rich-body:focus,
+.pfs .pfc-rich-body:focus-visible {
+  outline: none;
+}
+
+.pfc-rich[data-disabled] .pfc-rich-body {
+  color: var(--pfs-muted);
+}
+
+.pfc-rich-body:empty::before {
+  content: attr(data-placeholder);
+  color: var(--pfs-muted);
+  pointer-events: none;
+}
+
+/* Metnin kendisi: takımın sıfırladığı başlık, paragraf ve liste biçimleri burada geri gelir */
+.pfs .pfc-rich-body :is(p, ul, ol, blockquote, pre, h2, h3, h4) {
+  margin: 0 0 10px;
+}
+
+.pfs .pfc-rich-body > :last-child {
+  margin-bottom: 0;
+}
+
+.pfs .pfc-rich-body h2 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.pfs .pfc-rich-body :is(h3, h4) {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.pfs .pfc-rich-body ul {
+  padding-left: 22px;
+  list-style: disc;
+}
+
+.pfs .pfc-rich-body ol {
+  padding-left: 22px;
+  list-style: decimal;
+}
+
+.pfs .pfc-rich-body li + li {
+  margin-top: 2px;
+}
+
+.pfs .pfc-rich-body blockquote {
+  padding-left: 12px;
+  border-left: 2px solid var(--pfs-line-strong);
+  color: var(--pfs-ink-2);
+}
+
+.pfs .pfc-rich-body a {
+  color: var(--pfs-blue-2);
+}
+
+.pfc-rich-count {
+  padding: 6px 11px;
+  border-top: 1px solid var(--pfs-line);
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: right;
+}
+
+.pfc-rich-count-over {
+  color: var(--pfs-red);
+  font-weight: 500;
+}
+
+/* ─── Durum çipi ─── */
+
+.pfc-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px 0 8px;
+  border-radius: 11px;
+  background: var(--pfs-fill);
+  color: var(--pfs-ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.pfc-status::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pfc-status-published {
+  background: var(--pfs-green-tint);
+  color: var(--pfs-green-ink);
+}
+
+.pfc-status-changed {
+  background: var(--pfs-blue-tint);
+  color: var(--pfs-blue-2);
+}
+
+/* ─── Ortalanmış ileti: erişim yok, bulunamadı, yüklenemedi ─── */
+
+.pfc-state {
+  display: flex;
+  justify-content: center;
+  padding: 96px 0 33px;
+}
+
+.pfc-state > .pfs-empty {
+  width: 100%;
+  max-width: 440px;
+}
+
+.pfs .pfc-state .pfs-empty-title {
+  margin-top: 0;
+}
+
+.pfc-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .pfc-state {
+    padding-top: 48px;
+  }
+}

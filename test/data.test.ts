@@ -497,6 +497,21 @@ describe("sftp", () => {
         expect([calls.at(-1)!.method, calls.at(-1)!.path]).toEqual(["DELETE", `/v1/projects/acme/sftp/${ACCOUNT.id}`]);
         expect((await cli(["sftp", "rm", "nobody", "--project", "acme", "--yes"], () => ({ status: 200, json: { data: [ACCOUNT] } }))).code).toBe(20);
     });
+
+    test("bu Perafly SFTP sunmuyorsa (connection: null) ls bunu söyler, plan uyarısı ve ipucu yok; add 503 iletisini gösterir", async () => {
+        const off = await cli(["sftp", "ls", "--project", "acme"], () => ({ status: 200, json: { data: [], connection: null, available: false } }));
+        expect(off.code).toBe(0);
+        expect(off.stdout).toContain("SFTP is not offered on this Perafly");
+        expect(off.stdout).not.toContain("not included in your plan");
+        expect(off.stdout).not.toContain("perafly sftp add");
+        const json = await cli(["sftp", "ls", "--project", "acme", "--json"], () => ({ status: 200, json: { data: [], connection: null, available: false } }));
+        expect(JSON.parse(json.stdout)).toMatchObject({ connection: null, available: false });
+        calls = [];
+        const denied = await cli(["sftp", "add", "x", "--password", "--project", "acme"], () => ({ status: 503, json: { title: "SFTP is not offered on this Perafly", status: 503, code: "sftp_not_configured" } }));
+        expect(denied.code).not.toBe(0);
+        expect(denied.stderr).toContain("SFTP is not offered on this Perafly");
+        expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
+    });
 });
 
 describe("sır argümanda verilmez", () => {

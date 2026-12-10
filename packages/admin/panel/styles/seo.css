@@ -1,0 +1,238 @@
+/*
+ * SEO ekranının yerleşimi (../../next/panel/seo.tsx). Ölçüler başvuru panelinin 1512 piksellik penceresindendir: yan
+ * yana iki puan kartı (≈ 579 × 152, açık gri zemin, köşe 6, iç boşluk 22; 1100 pikselin altında alt alta), altında
+ * liste görünümündeki sayfa tablosu (satırlar ≈ 56 piksel, sütun başlıkları 12 piksel büyük harf gri). Düğmeler ve
+ * çipler arayüz takımındandır (../../editor/shell/ui.css); burada yalnız yerleşim ve yazı vardır.
+ */
+
+.pfq-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 33px;
+}
+
+/*
+ * Kartlar ve tablonun kaydırma kabı konumludur: ekran okuyucu metni (`pfs-vh`, mutlak konumlu) kapsayıcısını burada
+ * bulur; yoksa çerçevenin köküne bağlanır, ana alanın kaydırması onu kırpmaz ve kök kayar hâle gelir.
+ */
+.pfq-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  min-height: 152px;
+  padding: 22px;
+  border-radius: 6px;
+  background: var(--pfs-fill-2);
+}
+
+.pfq-card-body {
+  min-width: 0;
+}
+
+.pfq-label {
+  margin: 0;
+  color: rgb(102 102 102);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.pfq-figure {
+  margin: 4px 0 0;
+  color: var(--pfs-ink);
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 44px;
+  letter-spacing: -0.8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pfq-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfq-line {
+  margin: 2px 0 0;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Durum noktası: gri (yansız), yeşil (tamam), kırmızı (eksik) */
+.pfq-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(182 182 182);
+}
+
+.pfq-dot.is-ok {
+  background: var(--pfs-green);
+}
+
+.pfq-dot.is-bad {
+  background: var(--pfs-red);
+}
+
+/* ─── Sayfa tablosu ─── */
+
+.pfq-section {
+  margin-top: 55px;
+  scroll-margin-top: 33px;
+}
+
+.pfq-title {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.pfq-scroll {
+  position: relative;
+  margin-top: 16px;
+  overflow-x: auto;
+}
+
+.pfq-scroll:focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 2px;
+}
+
+.pfq-table {
+  width: 100%;
+  min-width: 880px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfq-table th {
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--pfs-line);
+  color: rgb(102 102 102);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pfq-table td {
+  height: 56px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--pfs-line);
+  color: var(--pfs-ink-2);
+  vertical-align: middle;
+}
+
+.pfq-table :is(th, td):first-child {
+  padding-left: 0;
+}
+
+.pfq-table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.pfq-th {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pfq-page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.pfq-name {
+  color: var(--pfs-ink);
+  font-weight: 500;
+}
+
+.pfq-path {
+  display: block;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+.pfq-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(102 102 102);
+}
+
+.pfq-mark.is-ok {
+  color: var(--pfs-green-ink);
+}
+
+.pfq-mark.is-missing {
+  color: var(--pfs-red);
+}
+
+.pfq-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.pfq-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pfq-actions > * + * {
+  margin-left: 4px;
+}
+
+.pfq-none {
+  color: rgb(102 102 102);
+}
+
+.pfq-foot {
+  max-width: 760px;
+  margin: 16px 0 0;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+@media (max-width: 1099px) {
+  .pfq-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (max-width: 720px) {
+  .pfq-cards {
+    margin-top: 24px;
+  }
+
+  .pfq-card {
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .pfq-section {
+    margin-top: 40px;
+  }
+}

@@ -1,0 +1,523 @@
+/*
+ * Dosyalar ekranının yerleşimi (../../next/panel/files.tsx, ../files/*). Ölçüler başvuru panelinin 1512 piksellik
+ * penceresindendir: solda 255 piksellik klasör sütunu (satırlar 36 piksel, seçili olan gri dolgulu, altında depolama
+ * göstergesi), sağda konum satırı ve ızgara. Düğmeler, pencereler ve iletiler arayüz takımındandır
+ * (../../editor/shell/ui.css); burada yalnız yerleşim ve yazı vardır. Dar ekranda klasörler ızgaranın üstünde yatay
+ * kayan bir satır olur. Geçiş ve canlandırmaları azaltılmış hareket tercihinde takımın kuralı durdurur.
+ */
+
+.pff-layout {
+  display: grid;
+  grid-template-columns: 255px minmax(0, 1fr);
+  gap: 33px;
+  margin-top: 40px;
+}
+
+/* Sol sütun pencereyle birlikte kaymaz; gösterge sütunun dibindedir */
+.pff-side {
+  position: sticky;
+  top: 33px;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 24px;
+  min-width: 0;
+  min-height: calc(100dvh - 142px);
+}
+
+.pff-tree ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pff-tree-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px 0 calc(12px + var(--pff-depth, 0) * 16px);
+  border-radius: 6px;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.pff-tree-item:hover {
+  background: var(--pfs-fill-2);
+  color: var(--pfs-ink);
+}
+
+.pff-tree-item.is-current {
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+}
+
+.pff-tree-item:focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: -2px;
+}
+
+.pff-tree-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pff-meter {
+  margin-top: auto;
+  padding: 0 12px;
+}
+
+.pff-meter-label {
+  margin: 0;
+  color: rgb(102 102 102);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+.pff-meter-value {
+  margin: 4px 0 0;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pff-meter-bar {
+  height: 4px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--pfs-fill);
+}
+
+.pff-meter-bar > span {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  background: var(--pfs-ink);
+}
+
+/* ─── İçerik ─── */
+
+.pff-main {
+  position: relative;
+  min-width: 0;
+}
+
+.pff-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 36px;
+}
+
+.pff-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+  list-style: none;
+}
+
+.pff-crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pff-crumbs li + li::before {
+  content: "/";
+  color: rgb(182 182 182);
+}
+
+.pff-crumbs a {
+  color: var(--pfs-ink);
+}
+
+.pff-count {
+  flex: none;
+  margin: 0;
+  color: rgb(102 102 102);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pff-status {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pff-failures {
+  margin: 4px 0 0;
+  padding: 0 0 0 18px;
+  list-style: disc;
+}
+
+.pff-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  gap: 24px 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pff-card {
+  position: relative;
+  min-width: 0;
+}
+
+.pff-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  border-radius: 6px;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+button.pff-card-main {
+  cursor: zoom-in;
+}
+
+.pff-card-main:focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 2px;
+}
+
+.pff-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: 1px solid var(--pfs-line);
+  border-radius: 6px;
+  background: var(--pfs-fill-2);
+}
+
+/* Görsel kutuyu doldurur, oranını korur: dikey görsel kutuyu uzatmaz */
+.pff-thumb img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pff-thumb-icon {
+  align-content: center;
+  gap: 6px;
+  color: rgb(102 102 102);
+}
+
+.pff-ext {
+  color: var(--pfs-ink-2);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+.pff-card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pff-card-name {
+  overflow: hidden;
+  color: var(--pfs-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pff-card-meta {
+  overflow: hidden;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* İşlemler küçük resmin sağ üst köşesinde beyaz bir şeritte; üzerine gelince ve odakta görünür */
+.pff-card-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: var(--pfs-shadow);
+  opacity: 0;
+  transition: opacity var(--pfs-fast) var(--pfs-ease);
+}
+
+.pff-card:hover .pff-card-actions,
+.pff-card:focus-within .pff-card-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .pff-card-actions {
+    opacity: 1;
+  }
+}
+
+.pff-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.pff-empty-title {
+  margin: 0;
+  color: rgb(102 102 102);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.pff-empty-text {
+  max-width: 420px;
+  margin: 6px 0 0;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.pff-empty-hint {
+  margin: 4px 0 0;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pff-empty-action {
+  margin-top: 16px;
+}
+
+.pff-pages {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 33px;
+}
+
+/* Sürüklerken içerik alanının çevresi */
+.pff-drop {
+  position: absolute;
+  inset: -12px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2px dashed var(--pfs-blue);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.88);
+  text-align: center;
+  pointer-events: none;
+}
+
+.pff-drop-title {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.pff-drop-text {
+  margin: 0;
+  color: rgb(102 102 102);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ─── Önizleme ve onay ─── */
+
+.pff-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 24px;
+}
+
+.pff-preview-image {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: 440px;
+  padding: 16px;
+  border-radius: 6px;
+  background: var(--pfs-fill-2);
+}
+
+.pff-preview-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.pff-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+}
+
+.pff-facts dt {
+  color: var(--pfs-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.pff-facts dd {
+  margin: 4px 0 0;
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.pff-copied {
+  min-height: 16px;
+  margin: 6px 0 0;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Pencerenin alt satırında "Sil" solda, öteki işlemler sağda */
+.pff-foot-start {
+  margin-right: auto;
+}
+
+.pff-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pff-confirm p {
+  margin: 0;
+}
+
+.pff-confirm-name {
+  color: var(--pfs-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Altta ortalanmış bildirim çubuğu */
+.pff-toast-wrap {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 40;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+}
+
+.pff-toast {
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 6px;
+  background: var(--pfs-ink);
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+  box-shadow: var(--pfs-shadow-pop);
+  animation: pfs-fade var(--pfs-slow) var(--pfs-ease);
+}
+
+/* ─── Dar ekran ─── */
+
+@media (max-width: 860px) {
+  .pff-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin-top: 24px;
+  }
+
+  .pff-side {
+    position: static;
+    gap: 14px;
+    min-height: 0;
+  }
+
+  .pff-tree ul {
+    flex-direction: row;
+    gap: 4px;
+    margin: 0 -4px;
+    padding: 4px;
+    overflow-x: auto;
+  }
+
+  .pff-tree li {
+    flex: none;
+  }
+
+  .pff-tree-item {
+    padding: 0 12px;
+  }
+
+  .pff-meter {
+    margin-top: 0;
+    padding: 0;
+  }
+
+  .pff-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 20px 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  .pff-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pff-preview-image {
+    height: 240px;
+  }
+}

@@ -1,0 +1,556 @@
+/*
+ * Ayarlar: tam ekran sayfanın içindeki yerleşim (../../next/settings/*). Ölçüler başvuru panelin 1512 piksellik
+ * penceredeki ölçüleridir (../../docs/reference.md §12): baş 65 px ve içinde 16 px kalın "Ayarlar"; sol kategori listesi
+ * x=33, ilki y≈121, satır aralığı 28 px; orta sütun 560 px; kartlar 66 px boyunda, aralarında 13 px. Sayfanın çerçevesi
+ * ../shell/sheet.css'ten, düğmeler, seçim kutuları ve iletiler arayüz takımından gelir (../../editor/shell/ui.css):
+ * burada yalnız yerleşim ve yazı vardır.
+ */
+
+/* ─── Baş: solda "Ayarlar", sağda kapat ─── */
+
+.pft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  /* sheet.css başın altına 1 px çizgi çeker: baş toplam 65 px */
+  height: 64px;
+  padding: 0 33px;
+}
+
+.pft-head-title {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+/* ─── Sol sütun: kategoriler ─── */
+
+.pft-cats {
+  padding: 34px 24px 34px 33px;
+}
+
+.pft-cats ul {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pft-cats a {
+  display: block;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
+}
+
+.pft-cats a:hover {
+  color: var(--pfs-ink);
+}
+
+.pft-cats a[aria-current] {
+  color: var(--pfs-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* ─── Orta sütun ve sayfa başı ─── */
+
+.pft-col {
+  padding: 40px 0 64px;
+}
+
+.pft-crumbs {
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pft-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pft-crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: rgb(102 102 102);
+  overflow-wrap: anywhere;
+}
+
+.pft-crumbs li + li::before {
+  content: "/";
+  color: var(--pfs-faint);
+}
+
+.pft-crumbs a {
+  color: var(--pfs-ink);
+}
+
+.pft-title {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 36px;
+  overflow-wrap: anywhere;
+}
+
+.pft-desc {
+  margin: 6px 0 0;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.pft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* Sayfanın bölümleri: küçük büyük harfli etiketle başlar */
+.pft-section {
+  margin-top: 36px;
+}
+
+.pft-section > .pfs-notice {
+  margin-bottom: 16px;
+}
+
+.pft-label {
+  margin: 0 0 12px;
+  color: rgb(102 102 102);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+.pft-col > .pfs-notice {
+  margin-top: 24px;
+}
+
+/*
+ * Bilgi notu bu sayfalarda mavi çerçevelidir (başvuru panelin izinler sayfasındaki gibi). Kural yalnız ayarlar sütununda
+ * geçerlidir: düzenleyicinin dar panellerindeki notlar takımın düz gri görünüşünde kalır.
+ */
+.pfs .pft-col .pfs-notice-info {
+  background: rgb(2 122 255 / 0.06);
+  box-shadow: inset 0 0 0 1px var(--pfs-blue);
+}
+
+.pfs .pft-col .pfs-notice-info > .pfe-ico {
+  color: var(--pfs-blue);
+}
+
+/* ─── Kartlar: Ayarlar'ın ana sayfası ve site durumu ─── */
+
+.pft-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pft-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 66px;
+  padding: 11px 16px;
+  border: 1px solid var(--pfs-line);
+  border-radius: 6px;
+  background: var(--pfs-white);
+  color: var(--pfs-ink);
+  text-decoration: none;
+  transition:
+    border-color var(--pfs-fast) var(--pfs-ease),
+    background-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pft-card:hover {
+  border-color: var(--pfs-line-strong);
+  background: var(--pfs-fill-2);
+}
+
+.pft-card-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--pfs-ink);
+}
+
+.pft-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pft-card-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.pft-card-desc {
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ─── Satırlar: solda ad ve açıklama, sağda değer ya da işlem ─── */
+
+.pft-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pft-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+.pft-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.pft-row-title {
+  display: block;
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.pft-row-text {
+  display: block;
+  margin: 2px 0 0;
+  color: rgb(102 102 102);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.pft-row-side {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 60%;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Bütün satır bir form olduğunda (Siteyi tazele): formun cevabı satırın altında, boydan boya */
+.pft-row-form {
+  flex-wrap: wrap;
+}
+
+.pft-row-form > :is(.pfc-form-msg, [role="alert"], [role="status"]) {
+  flex-basis: 100%;
+  order: 1;
+  margin: 0;
+}
+
+/* Bir rolün izin satırları ("Tüm içerikler: oku, düzenle") */
+.pft-grant-lines {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: rgb(102 102 102);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ─── Kişiler: daire, ad ve e-posta, sağda rol; altında satırın işlemleri ─── */
+
+.pft-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pft-people > li {
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+.pft-person {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 14px 0;
+}
+
+.pft-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.pft-person-main {
+  min-width: 0;
+}
+
+.pft-person-side {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pft-person-tools {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Satırın formunun cevabı: işlemlerin altında */
+.pft-person > :is(.pfc-form-msg, [role="alert"], [role="status"]) {
+  grid-column: 2 / -1;
+  order: 1;
+  margin: 0;
+}
+
+.pft-muted {
+  color: rgb(102 102 102);
+}
+
+/* ─── Geri alınamayan işlem: önce açılır, açıklamasını okutur, sonra asıl düğmeyi gösterir ─── */
+
+.pft-danger > summary {
+  list-style: none;
+}
+
+.pft-danger > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pft-danger[open] {
+  flex-basis: 100%;
+}
+
+.pft-danger-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--pfs-red-tint);
+  color: var(--pfs-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pft-danger-body .pfs-btn {
+  max-width: 100%;
+}
+
+/* ─── Formlar ─── */
+
+.pft-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pft-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+}
+
+.pft-form-grid > :is(.pfc-form-msg, [role="alert"], [role="status"], .pft-form-foot) {
+  grid-column: 1 / -1;
+}
+
+.pft-form-grid > .pfc-form-msg,
+.pft-form > .pfc-form-msg {
+  margin: 0;
+}
+
+.pft-form-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ─── Bir rolün izinleri (../components/GrantsEditor.tsx) ─── */
+
+.pft-perms {
+  display: flex;
+  flex-direction: column;
+}
+
+.pft-perms .pft-label {
+  margin-top: 18px;
+}
+
+.pft-perms-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.pft-perms-table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pft-perms-table th,
+.pft-perms-table td {
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--pfs-line);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.pft-perms-table thead th {
+  padding-top: 0;
+  color: rgb(102 102 102);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pft-perms-table tbody th {
+  font-weight: 500;
+  overflow-wrap: break-word;
+}
+
+.pft-perms-table .pft-perms-act {
+  width: 52px;
+  text-align: center;
+}
+
+.pft-perms-table .pft-perms-mode {
+  width: 180px;
+}
+
+/* "Tüm içeriklerle aynı" kesilmeden sığsın: sıkışık tabloda seçim kutusunun yazısı bir boy küçük */
+.pfs .pft-perms-table .pfs-select {
+  font-size: 13px;
+}
+
+.pft-perms-note {
+  color: rgb(102 102 102);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Gerçek onay kutusu; tıklama alanı hücre kadar */
+.pft-check {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+}
+
+.pft-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--pfs-ink);
+  cursor: pointer;
+}
+
+.pft-check input:disabled {
+  cursor: default;
+}
+
+/* ─── Dar pencere ─── */
+
+@media (max-width: 600px) {
+  .pft-head {
+    padding: 0 16px;
+  }
+
+  .pft-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pft-person {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+
+  .pft-person-side {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+
+  /* Sığmayan denetim metnin altına iner; metin harf harf bölünecek kadar daralmaz */
+  .pft-row {
+    flex-wrap: wrap;
+  }
+
+  .pft-row-main {
+    flex: 1 1 200px;
+  }
+
+  .pft-row-side {
+    justify-content: flex-start;
+    max-width: 100%;
+    text-align: left;
+  }
+}

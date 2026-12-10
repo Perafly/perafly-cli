@@ -1,0 +1,431 @@
+/*
+ * Site Stilleri sütununun yerleşimi (./SiteStyles.tsx). Düğme, sekme, satır, kaydırıcı ve renk seçici arayüz
+ * takımındandır (./ui.css); burada yalnız bu ekrana özgü olanlar var: başlık şeridi, ana görünümün kartları, seçilebilir
+ * küçük kartlar, canlı örnekler ve bölüm temalarının şeritleri. Ölçüler örnek düzenleyicinin 320 piksellik sütunudur
+ * (içerik 276 piksel). Piksel birimi: sitenin teması kök yazı boyutunu değiştirebilir.
+ *
+ * Örneklerin renkleri temanın paletinden değişkenlerle gelir (`--pfy-p1`, `--pfy-p3`, `--pfy-p5`); ara tonlar sitenin
+ * kendi karışımlarına (../../core/theme.ts mürekkep skalası) yakındır.
+ */
+
+.pfs.pfy {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--pfs-white);
+  color: var(--pfs-ink);
+}
+
+/* ─── Başlık şeridi: geri ve kapat; başlığın kendisi gövdeyle kayar ─── */
+
+.pfs .pfy-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 10px 12px 0 22px;
+}
+
+.pfs .pfy-back {
+  margin-left: -13px;
+}
+
+.pfs .pfy-close {
+  margin-left: auto;
+  color: var(--pfs-muted);
+}
+
+.pfs .pfy-close:hover {
+  color: var(--pfs-ink);
+}
+
+.pfs .pfy-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 22px 32px;
+}
+
+.pfs .pfy-title {
+  margin: 6px 0 20px;
+  color: var(--pfs-ink);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+/* Programla odaklanır (görünüm değişince): halka çizilmez */
+.pfs .pfy-title:focus {
+  outline: none;
+}
+
+.pfs .pfy-lead,
+.pfs .pfy-note {
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs .pfy-lead {
+  margin: -12px 0 20px;
+}
+
+.pfs .pfy-note {
+  margin: 4px 0 4px;
+}
+
+.pfs .pfy-notice {
+  margin: -6px 0 20px;
+}
+
+/* ─── Ana görünümün kartları ─── */
+
+.pfs .pfy-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.pfs .pfy-box {
+  padding: 12px 12px 14px;
+  border-radius: 4px;
+  background: var(--pfs-fill);
+}
+
+.pfs .pfy-label {
+  display: block;
+  color: var(--pfs-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfs .pfy-box > .pfy-label {
+  margin-bottom: 10px;
+}
+
+/* Kartın tamamı bir düğmedir: solda başlık ve örnek, sağda ok şeridi */
+.pfs .pfy-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--pfs-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pfs .pfy-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 104px;
+  padding: 12px;
+  border-radius: 4px;
+  background: var(--pfs-fill);
+  transition: background-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfy-card-chev {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: var(--pfs-fill);
+  color: var(--pfs-ink-2);
+  transition:
+    background-color var(--pfs-fast) var(--pfs-ease),
+    color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfy-card:hover :is(.pfy-card-main, .pfy-card-chev) {
+  background: var(--pfs-fill-hover);
+}
+
+.pfs .pfy-card:hover .pfy-card-chev {
+  color: var(--pfs-ink);
+}
+
+.pfs :is(.pfy-card, .pfy-pick):focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 2px;
+}
+
+/* ─── Seçilebilir küçük kartlar: hazır görünüm, yazı tipi paketi, palet ─── */
+
+.pfs .pfy-picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pfs .pfy-group-picks {
+  margin-top: 8px;
+}
+
+.pfs .pfy-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--pfs-white);
+  box-shadow: inset 0 0 0 1px var(--pfs-line);
+  color: var(--pfs-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs .pfy-pick:hover {
+  box-shadow: inset 0 0 0 1px var(--pfs-line-strong);
+}
+
+.pfs .pfy-pick[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--pfs-blue);
+}
+
+.pfs .pfy-pick-check {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--pfs-blue);
+  color: var(--pfs-white);
+}
+
+.pfs .pfy-pick-name {
+  overflow: hidden;
+  color: var(--pfs-ink);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfy-look {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pfs .pfy-look-aa {
+  flex: none;
+  color: var(--pfs-ink);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.pfs .pfy-look .pfy-swatches {
+  flex: 1 1 auto;
+}
+
+.pfs .pfy-pack-name {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* İki yazı tipinin adı uzun olabilir ("Playfair Display ve Lora"): kesilmez, ikinci satıra iner */
+.pfs .pfy-pack-line {
+  color: var(--pfs-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ─── Renk şeridi ─── */
+
+.pfs .pfy-swatches {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  /* Beyaza yakın renk beyaz kartta kaybolmasın: çizgi renklerin üstünde durur */
+  outline: 1px solid rgb(0 0 0 / 0.08);
+  outline-offset: -1px;
+}
+
+.pfs .pfy-swatches > span {
+  flex: 1 1 0;
+}
+
+/* ─── Görünümlerin başındaki önizleme ─── */
+
+.pfs .pfy-preview {
+  margin-bottom: 4px;
+  padding: 16px;
+  border-radius: 4px;
+  background: var(--pfs-fill);
+}
+
+/* ─── Yazı örneği ─── */
+
+.pfs .pfy-type {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--pfs-ink);
+}
+
+.pfs .pfy-type-heading,
+.pfs .pfy-type-body {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfs .pfy-caption {
+  margin-top: 8px;
+  color: var(--pfs-muted);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 14px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+/* ─── Düğme ve form örneği: sitenin öntanımlı (en koyu) zemininde ─── */
+
+.pfs .pfy-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  padding: 12px;
+  border-radius: 4px;
+  background: var(--pfy-p5);
+  color: var(--pfy-p1);
+}
+
+.pfs .pfy-stage.is-large {
+  min-height: 132px;
+  margin-bottom: 8px;
+  padding: 20px;
+}
+
+.pfs .pfy-sbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  height: 40px;
+  overflow: hidden;
+  background: var(--pfy-p3);
+  color: var(--pfy-p5);
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.pfs .pfy-sform {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.pfs .pfy-sform-label {
+  color: color-mix(in oklab, var(--pfy-p5) 15%, var(--pfy-p1));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.pfs .pfy-sfield {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--pfy-p5) 82%, var(--pfy-p1));
+  background: color-mix(in oklab, var(--pfy-p5) 95%, var(--pfy-p1));
+  color: color-mix(in oklab, var(--pfy-p5) 50%, var(--pfy-p1));
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* ─── Bölüm renk temaları ─── */
+
+.pfs .pfy-bars-group {
+  margin-top: 14px;
+}
+
+.pfs .pfy-sub {
+  margin: 0 0 8px;
+  color: var(--pfs-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+.pfs .pfy-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pfs .pfy-bar {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 64px;
+  align-items: center;
+  height: 44px;
+  border-radius: 3px;
+  background: var(--pfy-bg);
+  color: var(--pfy-fg);
+  outline: 1px solid rgb(0 0 0 / 0.08);
+  outline-offset: -1px;
+}
+
+.pfs .pfy-bar-aa {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.pfs .pfy-bar-name {
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0.75px;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfs :is(.pfy-card-main, .pfy-card-chev, .pfy-pick) {
+    transition: none;
+  }
+}

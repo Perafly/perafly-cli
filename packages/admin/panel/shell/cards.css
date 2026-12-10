@@ -1,0 +1,99 @@
+/*
+ * Seçenek kartları: bölüm açılış sayfasındaki "Neyi yönetmek istersiniz?" kartları (../../next/panel/section.tsx) ve ana
+ * sayfanın kısa yolları (../../next/panel/home.tsx). Başvuru panelin kalıbı (../../docs/reference.md §5): üç sütun,
+ * ≈ 374 px, aralık ≈ 33 px, 1 px çerçeve, köşe 6 px; ad 16/22 px, açıklama 14 px gri; bölüm kartında altta gri bir
+ * bilgi şeridi. Kartın tamamı bağlantıdır.
+ */
+
+.pfa-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 33px;
+}
+
+.pfa-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--pfs-line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--pfs-ink);
+  text-decoration: none;
+  transition: border-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfa-card:hover {
+  border-color: rgb(176 176 176);
+}
+
+.pfa-card-body {
+  flex: 1 1 auto;
+  padding: 22px;
+}
+
+.pfa-card-title {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.pfa-card-text {
+  margin-top: 6px;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfa-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 22px;
+  background: var(--pfs-fill-2);
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Bölüm açılış sayfasının sorusu */
+.pfa-section-q {
+  margin: 44px 0 22px;
+  color: var(--pfs-ink);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+/* Gösterilecek bir şey olmadığında başlığın altındaki açıklama */
+.pfa-none {
+  max-width: 560px;
+  margin-top: 22px;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+@media (max-width: 1199px) {
+  .pfa-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+}
+
+@media (max-width: 640px) {
+  .pfa-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .pfa-section-q {
+    margin-top: 32px;
+  }
+}
