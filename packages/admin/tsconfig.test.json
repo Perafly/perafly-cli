@@ -14,5 +14,5 @@
     "rootDir": ".",
     "outDir": ".test-build"
   },
-  "include": ["core/**/*.ts", "editor/canvas/textValue.ts", "editor/canvas/textValue.test.ts", "editor/pages/navEdit.ts", "editor/pages/navEdit.test.ts", "panel/shell/model.ts", "panel/shell/model.test.ts"]
+  "include": ["core/**/*.ts", "editor/canvas/textValue.ts", "editor/canvas/textValue.test.ts", "editor/pages/navEdit.ts", "editor/pages/navEdit.test.ts", "panel/shell/model.ts", "panel/shell/model.test.ts", "panel/lib/structured.ts", "panel/lib/structured.test.ts"]
 }

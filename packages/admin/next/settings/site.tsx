@@ -1,20 +1,18 @@
 import type { Metadata } from "next";
 import { refreshSite } from "../../actions/actions";
-import { LinkButton } from "../../editor/shell/ui";
 import { builderEnabled } from "../../pages/enabled";
 import { ActionForm, SubmitButton } from "../../panel/components/ActionForm";
 import { requireSession } from "../../panel/lib/session";
 import { adminNav } from "../../panel/lib/site";
-import { studioUrl } from "../../panel/lib/studio";
 import { SETTINGS_HOME, SettingsCards, SettingsColumn, SettingsHead, SettingsSection, singleCards } from "../../panel/settings/parts";
 
 export const metadata: Metadata = { title: "Site durumu" };
 
 /*
- * Sitenin kendisi: adı ve adresi, sayfa düzenleyicisinin açık olup olmadığı, önbelleği tazeleme ve Stüdyo. Altında
+ * Sitenin kendisi: adı ve adresi, sayfa düzenleyicisinin açık olup olmadığı ve önbelleği tazeleme. Altında
  * Ayarlar'da duran tekil koleksiyonların kartları (Ayarlar'ın ana sayfasındakilerin aynısı).
  *
- * Bunların hiçbiri rol istemez: tazeleme yalnız oturum ister (`refreshSite`), Stüdyo kendi oturumunu açar.
+ * Bunların hiçbiri rol istemez: tazeleme yalnız oturum ister (`refreshSite`).
  */
 export default async function SiteStatusPage() {
     const { session } = await requireSession();
@@ -64,17 +62,6 @@ export default async function SiteStatusPage() {
                                 <SubmitButton className="pfs-btn pfs-btn-outline pfs-btn-upper">Siteyi tazele</SubmitButton>
                             </div>
                         </ActionForm>
-                    </li>
-                    <li className="pft-row">
-                        <div className="pft-row-main">
-                            <p className="pft-row-title">Perafly Stüdyo</p>
-                            <p className="pft-row-text">Sitenin içeriği ve kullanıcıları Stüdyo&apos;da da yönetilir. Aynı e-posta ve parolayla girersiniz.</p>
-                        </div>
-                        <div className="pft-row-side">
-                            <LinkButton href={studioUrl(session.project.id)} target="_blank" variant="outline" upper trailing="external">
-                                Stüdyo&apos;da aç<span className="pfa-sr"> (yeni sekmede açılır)</span>
-                            </LinkButton>
-                        </div>
                     </li>
                 </ul>
             </SettingsSection>

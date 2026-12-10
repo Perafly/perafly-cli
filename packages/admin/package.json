@@ -1,6 +1,6 @@
 {
   "name": "@perafly/admin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The admin panel and page editor for Next.js sites published with Perafly: one fixed /admin for every site.",
   "license": "UNLICENSED",
   "repository": {

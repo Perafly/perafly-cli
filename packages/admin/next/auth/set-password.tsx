@@ -9,7 +9,7 @@ import { ActionForm, Input, SubmitButton } from "../../panel/components/ActionFo
  *   perafly studio --set-password-path /admin/set-password
  *
  * Bağlantı `https://<site>/admin/set-password?token=pfi_…` biçimindedir. Belirteç tek kullanımlık bir kimlik
- * bilgisidir: yalnız formla sunucuya geri gider, başka hiçbir yere (panel `Referrer-Policy: no-referrer` gönderir,
+ * bilgisidir: yalnız formla sunucuya geri gider, başka hiçbir yere (panel başvuran olarak yalnız sitenin kökünü gönderir: `Referrer-Policy: strict-origin`,
  * bkz. next.config.ts).
  */
 const TOKEN = /^pfi_[0-9A-Za-z]{16,128}$/;

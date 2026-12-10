@@ -19,8 +19,10 @@ import "../styles/fields.css";
 
 interface Props {
     id: string;
-    /** Gizli girdinin adı (`f.<alan>`) */
-    name: string;
+    /** Gizli girdinin adı (`f.<alan>`). Verilmezse gizli girdi yoktur: değer `onChange` ile bildirilir (iç içe alanlar) */
+    name?: string;
+    /** Metin her değiştiğinde temizlenmiş HTML (yapılı alanların düzenleyicisi: ./StructuredEditor.tsx) */
+    onChange?: (html: string) => void;
     /** Kayıttaki (ya da son gönderilen) HTML */
     value: string;
     disabled: boolean;
@@ -259,7 +261,7 @@ function BlockTool({ label, pressed, onRun }: { label: string; pressed: boolean;
     );
 }
 
-export function RichTextEditor({ id, name, value, disabled, invalid, labelledBy, describedBy, maxLength }: Props) {
+export function RichTextEditor({ id, name, onChange, value, disabled, invalid, labelledBy, describedBy, maxLength }: Props) {
     const editor = useRef<HTMLDivElement>(null);
     const linkInput = useRef<HTMLInputElement>(null);
     /** Bağlantı kutusu açılırken metindeki seçim ve imlecin içinde durduğu bağlantı */
@@ -303,8 +305,18 @@ export function RichTextEditor({ id, name, value, disabled, invalid, labelledBy,
         setActive({ block, link, bold: state("bold"), italic: state("italic"), bullets: state("insertUnorderedList"), numbers: state("insertOrderedList") });
     }, [inside]);
 
+    // Bildirim işlevi bir başvuruda durur: üst bileşen her çizimde yeni bir işlev verse de olay dinleyicileri yeniden kurulmaz
+    const changed = useRef(onChange);
+    useEffect(() => {
+        changed.current = onChange;
+    }, [onChange]);
+
     const sync = useCallback(() => {
-        if (editor.current) setHtml(toHtml(editor.current));
+        if (editor.current) {
+            const next = toHtml(editor.current);
+            setHtml(next);
+            changed.current?.(next);
+        }
         inspect();
     }, [inspect]);
 
@@ -402,7 +414,7 @@ export function RichTextEditor({ id, name, value, disabled, invalid, labelledBy,
 
     return (
         <div className="pfc-rich" data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
-            <input type="hidden" name={name} value={html} disabled={disabled} />
+            {name ? <input type="hidden" name={name} value={html} disabled={disabled} /> : null}
             {disabled ? null : (
                 <div className="pfc-rich-tools" role="toolbar" aria-label="Biçim">
                     <BlockTool label="Paragraf" pressed={active.block === "p"} onRun={() => setBlock("p")} />

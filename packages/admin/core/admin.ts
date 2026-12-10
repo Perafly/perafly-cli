@@ -60,6 +60,8 @@ export interface CollectionView {
    * gruplanır (`formGroups`). Burada adı geçmeyen alan sondaki "Diğer" bölümüne düşer: hiçbir alan kaybolmaz.
    */
   groups?: readonly { label: string; fields: readonly string[] }[];
+  /** Kayıt düzenleyicisinde gösterilmeyen alanlar: başka bir yerde yazılanlar. Gönderilmedikleri için kayıt onlara dokunmaz */
+  hidden?: readonly string[];
 }
 
 /* ─── Kenar çubuğunun çözülmüş hâli ─── */

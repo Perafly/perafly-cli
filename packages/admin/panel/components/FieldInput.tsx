@@ -16,7 +16,8 @@ import { useFormAnswer } from "./ActionForm";
 import { ImageInput } from "./ImageInput";
 import { ListEditor } from "./ListEditor";
 import { RichTextEditor } from "./RichTextEditor";
-import { fieldLabel, inputName, isDay, listPosition, listShape, type FormValues } from "../lib/fields";
+import { StructuredEditor } from "./StructuredEditor";
+import { fieldLabel, inputName, isDay, isStructured, listPosition, listShape, type FormValues } from "../lib/fields";
 import "../styles/fields.css";
 
 export interface RelationOption {
@@ -30,6 +31,8 @@ interface Props {
     initial: FormValues;
     /** İlişkili koleksiyonun kayıtları; bu oturum onu okuyabiliyorsa */
     relation?: RelationOption[];
+    /** Yapılı alanların içindeki ilişkiler için: koleksiyon adı → kayıtlar */
+    relations?: Readonly<Record<string, readonly RelationOption[]>>;
     /** Taslaksız koleksiyon `required`'ı her kayıtta denetler; taslaklıda yalnız yayınlarken denetlenir */
     enforceRequired: boolean;
     disabled: boolean;
@@ -42,7 +45,7 @@ interface Props {
 /** Bu uzunluğa kadar metin tek satırlık girdi alır; daha uzunu çok satırlı */
 const ONE_LINE = 200;
 
-export function FieldInput({ field, initial, relation, enforceRequired, disabled, mayUpload, labelHidden }: Props) {
+export function FieldInput({ field, initial, relation, relations = {}, enforceRequired, disabled, mayUpload, labelHidden }: Props) {
     const answer = useFormAnswer();
     const value = (part?: string): string => {
         const name = inputName(field.name, part);
@@ -72,7 +75,24 @@ export function FieldInput({ field, initial, relation, enforceRequired, disabled
     );
 
     let control;
-    if (listShape(field)) {
+    if (isStructured(field)) {
+        labelFor = undefined;
+        // Anahtar: gösterilecek değer değişince (kayıt, hatadan sonra) düzenleyici yeni değerle baştan kurulur
+        control = (
+            <StructuredEditor
+                key={value()}
+                id={id}
+                field={field}
+                name={inputName(field.name)}
+                value={value()}
+                disabled={disabled}
+                invalidPath={invalid ? answer.path : undefined}
+                describedBy={describedBy}
+                relations={relations}
+                mayUpload={mayUpload}
+            />
+        );
+    } else if (listShape(field)) {
         labelFor = undefined;
         // Anahtar: gösterilecek değer değişince (kayıt, yenileme) düzenleyici yeni değerle baştan kurulur
         control = <ListEditor key={value()} id={id} field={field} name={inputName(field.name)} value={value()} disabled={disabled} invalid={invalid ? (listPosition(answer.path) ?? { index: -1 }) : undefined} describedBy={describedBy} />;
@@ -168,6 +188,21 @@ export function FieldInput({ field, initial, relation, enforceRequired, disabled
                         describedBy={describedBy}
                         mayUpload={mayUpload}
                     />
+                );
+                break;
+            case "file":
+                // Depolamadaki yol: Dosyalar ekranında dosyanın yolu kopyalanır
+                control = (
+                    <div className={box()}>
+                        <input {...shared} type="text" defaultValue={value()} placeholder="public/belgeler/katalog.pdf" spellCheck={false} />
+                    </div>
+                );
+                break;
+            case "json":
+                control = (
+                    <div className={box(true)}>
+                        <textarea {...shared} className="pfs-input pfc-json" rows={6} defaultValue={value()} spellCheck={false} />
+                    </div>
                 );
                 break;
             case "link":

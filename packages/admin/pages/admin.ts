@@ -31,6 +31,13 @@ export const PAGES = "pages";
 /** Site stillerinin durduğu koleksiyon: tema onun `theme` alanındadır */
 export const SETTINGS = "settings";
 
+/**
+ * `settings` kaydında sayfa düzenleyicisinin sakladığı alanlar: site stilleri, menü, üst ve alt bilgi, kaydedilen
+ * bölümler. Düzenleyici onları kendi ekranlarında yazar; panelin kayıt formu göstermez (ham veridir, elle düzenlenince
+ * düzenleyici onu okuyamayabilir).
+ */
+export const SETTINGS_BUILDER_FIELDS: readonly string[] = ["theme", "nav", "header", "footer", "sections"];
+
 export const pageRights = (grants: Grants | null | undefined): PageRights => ({
   create: can(grants, PAGES, "create"),
   update: can(grants, PAGES, "update"),

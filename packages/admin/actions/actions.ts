@@ -132,7 +132,7 @@ export async function submitRecord(_: FormState, form: FormData): Promise<FormSt
     const list = `${ADMIN}/content/${encodeURIComponent(name)}`;
     const records = perafly.collection<Fields>(name);
     let values: FormValues | undefined;
-    // Form uzun olabilir: hata hangi alanla (listede hangi ögeyle) ilgili olduğunu söyler; Stüdyo'da düzenlenen alanlar için de
+    // Form uzun olabilir: hata hangi alanla (iç içe değerde hangi ögeyle, hangi alt alanla) ilgili olduğunu söyler
     let fields: Field[] = [];
     const named = (answer: FormState): FormState => {
         const label = pathLabel(fields, answer.path ?? answer.field);
@@ -252,7 +252,7 @@ export async function deleteFile(path: string): Promise<FileAnswer> {
 
 /**
  * Sitenin önbelleğe aldığı bütün içeriği düşürür. Panelden yapılan kayıt bunu kendisi yapar; bu düğme içeriğin başka
- * bir yerden (Stüdyo, `perafly data`) değiştiği durum içindir: site aksi hâlde en geç bir saat sonra güncellenir.
+ * bir yerden (`perafly data`, açık API) değiştiği durum içindir: site aksi hâlde en geç bir saat sonra güncellenir.
  */
 export async function refreshSite(): Promise<FormState> {
     await requireSession();

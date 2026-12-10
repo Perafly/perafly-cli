@@ -49,7 +49,7 @@
   box-shadow: inset 0 0 0 1px var(--pfs-red);
 }
 
-/* Panelin düzenlemediği alan: ne tuttuğu ve Stüdyo bağlantısı */
+/* Panelin tanımadığı türde alan: ne tuttuğu */
 .pfc-studio {
   color: var(--pfs-ink-2);
   font-size: 14px;
@@ -489,4 +489,108 @@
   .pfc-state {
     padding-top: 48px;
   }
+}
+
+/* ─── Yapılı alanlar (../components/StructuredEditor.tsx) ─── */
+
+.pfc-struct {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Nesnenin alt alanları: alt alta, solda ince bir çizgiyle iç içe olduğu görünür */
+.pfc-object {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pfc-struct-list .pfc-object,
+.pfc-object .pfc-object {
+  padding-left: 12px;
+  border-left: 1px solid var(--pfs-line);
+}
+
+.pfc-struct-list .pfc-list-item > .pfc-struct-item .pfc-object {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.pfc-struct-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pfc-struct-field.is-inline {
+  flex-direction: row;
+  align-items: center;
+}
+
+.pfc-struct-item {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Blok listesinde ögenin türü */
+.pfc-struct-kind {
+  margin: 0;
+  color: rgb(102 102 102);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+.pfc-struct-image {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.pfc-struct-image .pfc-parts {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pfc-struct-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--pfs-fill);
+  color: rgb(102 102 102);
+  font-size: 11px;
+  text-align: center;
+}
+
+.pfc-struct-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pfc-struct-upload {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* JSON metni: eş aralıklı yazı */
+.pfs .pfc-json {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 18px;
 }

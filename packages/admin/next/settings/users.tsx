@@ -25,7 +25,7 @@ const initials = (user: SiteUser): string => {
 const CRUMBS = [SETTINGS_HOME, { label: "Kullanıcılar" }];
 
 /*
- * Bu panele (ve Stüdyo'ya) girebilen kişiler. Projenin site kullanıcılarıdır: yalnız bu projede vardırlar ve
+ * Bu panele girebilen kişiler. Projenin site kullanıcılarıdır: yalnız bu projede vardırlar ve
  * yalnız rollerinin izin verdiğini yapabilirler.
  *
  * Kimse sahip olduğundan fazlasını veremez. `covers(mine, role.grants)` API'nin uyguladığı kuraldır; sayfa da yalnız
@@ -54,7 +54,7 @@ export default async function UsersPage() {
             <SettingsHead
                 crumbs={CRUMBS}
                 title="Kullanıcılar"
-                description="Bu panele ve Stüdyo'ya girebilen kişiler. Her kişi yalnız rolünün izin verdiğini yapabilir."
+                description="Bu panele girebilen kişiler. Her kişi yalnız rolünün izin verdiğini yapabilir."
                 actions={
                     <>
                         {/* Aynı sayfadaki davet formuna gider: düz bağlantı, tarayıcı odağın başlangıcını da oraya taşır */}

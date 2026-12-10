@@ -4,7 +4,7 @@
  * Panelin kenar çubuğunun içi (yerleşimi ve dar ekrandaki çekmece ./Frame.tsx'tedir).
  *
  * Yukarıdan aşağı: sitenin kare işareti, arama ve bildirimler; iki grup gezinme (üstte Ana sayfa, Web sitesi ve sitenin
- * bölümleri; 22 px boşluktan sonra gelen kutuları); altta hesap, yardım, Stüdyo ve Ayarlar. Etkin satır koyu ve altı
+ * bölümleri; 22 px boşluktan sonra gelen kutuları); altta hesap, yardım ve Ayarlar. Etkin satır koyu ve altı
  * çizilidir; etkin bölüm açılır ve ögelerini gösterir, etkin öge altı çizili olur, bölümün adı koyu kalır. Hangi satırın
  * etkin olduğu adresten çıkar (./model.ts `currentOf`). Bekleyen kayıtlar satırın yanında küçük bir sayıdır; açılmış
  * bölümde sayılar ögelerin yanındadır.
@@ -24,8 +24,6 @@ export interface SidebarProps {
     current: Current;
     waiting: readonly Waiting[];
     user: AccountUser;
-    /** Stüdyo'nun bu projedeki adresi */
-    studio: string;
     onSearch: () => void;
     /** Bir bağlantıya tıklandı: dar ekranda çekmece kapanır */
     onNavigate: () => void;
@@ -80,7 +78,7 @@ function Row({ row, current, onNavigate }: { row: NavRow; current: Current; onNa
     );
 }
 
-export function Sidebar({ site, rows, current, waiting, user, studio, onSearch, onNavigate, onClose }: SidebarProps) {
+export function Sidebar({ site, rows, current, waiting, user, onSearch, onNavigate, onClose }: SidebarProps) {
     const groups = [rows.filter((row) => row.group === "site"), rows.filter((row) => row.group === "audience")].filter((group) => group.length > 0);
     return (
         <>
@@ -107,7 +105,6 @@ export function Sidebar({ site, rows, current, waiting, user, studio, onSearch, 
                 <Account user={user} onNavigate={onNavigate} />
                 <div className="pfa-foot-tools">
                     <Help />
-                    <IconLink href={studio} target="_blank" icon="external" label="Stüdyo'yu aç (yeni sekmede açılır)" tip="top" />
                     <IconLink href="/admin/settings" icon="gear" label="Ayarlar" tip="top" onClick={onNavigate} />
                 </div>
             </div>

@@ -5,7 +5,6 @@ import { loadPages } from "../../pages/admin";
 import { loadPending } from "../../panel/lib/home";
 import { requireSession } from "../../panel/lib/session";
 import { adminNav } from "../../panel/lib/site";
-import { studioUrl } from "../../panel/lib/studio";
 import { accessOf, tolerate } from "../../panel/shell/data";
 import { Frame } from "../../panel/shell/Frame";
 import { initialsOf } from "../../panel/shell/model";
@@ -50,7 +49,6 @@ export default async function PanelLayout({ children }: { children: ReactNode })
                 access={access}
                 pages={(pages?.pages ?? []).map((page) => ({ name: page.name, path: page.path, builtin: page.builtin, recordId: page.recordId }))}
                 user={{ name: name || email, initials: initialsOf(name, email), role: session.role?.label ?? "" }}
-                studio={studioUrl(session.project.id)}
             >
                 {children}
             </Frame>

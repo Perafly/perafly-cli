@@ -9,11 +9,15 @@
  * components/admin/FieldInput.tsx'tedir.
  */
 import type { Collection, Field, FieldItem, Fields } from "@perafly/site";
+import { pathLabel as structuredPathLabel, prune, readStructured, structuredText } from "./structured";
 
 /* ─── Panelin düzenlediği alanlar ─── */
 
-/** Tek girdiyle (ya da bir görselin, bir bağlantının parçalarıyla) düzenlenen türler */
-const SIMPLE = ["text", "richtext", "number", "boolean", "date", "select", "relation", "image", "link"] as const;
+/**
+ * Tek girdiyle (ya da bir görselin, bir bağlantının parçalarıyla) düzenlenen türler. Dosya alanı depolamadaki yolu
+ * (`public/…`) metin olarak tutar; JSON alanı değerini biçimlenmiş JSON metni olarak.
+ */
+const SIMPLE = ["text", "richtext", "number", "boolean", "date", "select", "relation", "image", "link", "file", "json"] as const;
 
 /** Bir listenin ögesi ya da öge nesnesinin alt alanı olabilen türler: hepsi tek girdidir */
 const LIST_SCALARS = ["text", "number", "boolean", "date", "select"] as const;
@@ -25,7 +29,7 @@ export type ListShape = { kind: "scalar"; item: FieldItem } | { kind: "object"; 
 
 /**
  * Panelin düzenleyebildiği liste: ögeleri tek değer olan (metin, sayı, tarih, seçim) ya da alt alanlarının hepsi
- * tek değer olan nesneler. İçinde görsel, bağlantı, zengin metin ya da başka liste olanlar Stüdyo'da düzenlenir.
+ * tek değer olan nesneler. İçinde görsel, bağlantı, zengin metin ya da başka liste olanlar yapılı alandır (`isStructured`).
  */
 export const listShape = (field: Field): ListShape | null => {
     if (field.type !== "list" || !field.item) return null;
@@ -38,10 +42,13 @@ export const listShape = (field: Field): ListShape | null => {
 };
 
 /**
- * Panel bu alanı düzenler mi? Düzenlemedikleri (`object`, `blocks`, `json`, `file`, karmaşık listeler) Stüdyo'da
- * düzenlenir; panel onları gösterir ve oldukları gibi bırakır.
+ * Yapılı alan: nesne, blok listesi ve öğeleri tek değer olmayan liste (görselli kartlar, iç içe listeler). Değeri forma
+ * tek bir gizli girdiyle JSON olarak gider; düzenleyicisi ../components/StructuredEditor.tsx, kuralları ./structured.ts.
  */
-export const isEditable = (field: Field): boolean => (SIMPLE as readonly string[]).includes(field.type) || listShape(field) !== null;
+export const isStructured = (field: Field): boolean => field.type === "object" || field.type === "blocks" || (field.type === "list" && listShape(field) === null && Boolean(field.item));
+
+/** Panel bu alanı düzenler mi: şemanın bütün türleri düzenlenir; yalnız tanımadığı bir tür olduğu gibi bırakılır */
+export const isEditable = (field: Field): boolean => (SIMPLE as readonly string[]).includes(field.type) || listShape(field) !== null || isStructured(field);
 
 /** Bir alanın girdisinin, ya da görselin ve bağlantının bir parçasının adı: `f.title`, `f.cover.src` */
 export const inputName = (field: string, part?: string): string => (part ? `f.${field}.${part}` : `f.${field}`);
@@ -135,6 +142,10 @@ export const formValues = (fields: readonly Field[], record: Fields | null | und
         const shape = listShape(field);
         if (shape) {
             out[inputName(field.name)] = listText(shape, value);
+        } else if (isStructured(field)) {
+            out[inputName(field.name)] = structuredText(field, value);
+        } else if (field.type === "json") {
+            out[inputName(field.name)] = value === undefined || value === null ? "" : JSON.stringify(value, null, 2);
         } else if (field.type === "image") {
             const image = isObject(value) ? value : {};
             out[inputName(field.name, "src")] = asText(image.src);
@@ -193,6 +204,14 @@ const scalarValue = (type: string, raw: string, field: string): unknown | FieldE
         case "text":
         case "richtext":
             return raw.trim() === "" ? undefined : raw;
+        case "json": {
+            if (raw.trim() === "") return undefined;
+            try {
+                return JSON.parse(raw);
+            } catch {
+                return fieldError(field, "Geçerli bir JSON yazın.");
+            }
+        }
         default:
             return raw.trim() === "" ? undefined : raw.trim();
     }
@@ -235,6 +254,10 @@ const fieldValue = (field: Field, values: FormValues, current: unknown): unknown
     const raw = values[inputName(field.name)] ?? "";
     const shape = listShape(field);
     if (shape) return listValue(field, shape, raw);
+    if (isStructured(field)) {
+        const read = readStructured(field, raw);
+        return "error" in read ? fieldError(field.name, "Alanın değeri okunamadı. Sayfayı yenileyip yeniden deneyin.") : read.value;
+    }
     switch (field.type) {
         case "image": {
             const src = (values[inputName(field.name, "src")] ?? "").trim();
@@ -272,6 +295,11 @@ export const recordBody = (fields: readonly Field[], values: FormValues, current
         const names = inputNames(field);
         if (names.some((name) => values[name] === undefined)) continue;
         if (current && names.every((name) => values[name] === before[name])) continue;
+        // Yapılı alanın JSON'u düzenleyicinin ara hâllerini de taşıyabilir: değişip değişmediği sadeleştirilmiş değerlerle anlaşılır
+        if (current && isStructured(field)) {
+            const read = readStructured(field, values[inputName(field.name)] ?? "");
+            if (!("error" in read) && JSON.stringify(read.value ?? null) === JSON.stringify(prune(field, current[field.name]) ?? null)) continue;
+        }
         const value = fieldValue(field, values, current?.[field.name]);
         if (isFieldError(value)) return { error: value };
         if (value !== undefined) {
@@ -292,16 +320,8 @@ export const listPosition = (path: string | undefined): { index: number; sub?: s
     return match ? { index: Number(match[1]), ...(match[2] ? { sub: match[2] } : {}) } : undefined;
 };
 
-/** `faq[2].answer` → "Sık sorulan sorular, 3. öge, Cevap": hatanın yeri, insanlar için */
-export const pathLabel = (fields: readonly Field[], path: string | undefined): string | undefined => {
-    const name = topLevelField(path);
-    const field = fields.find((entry) => entry.name === name);
-    if (!field) return undefined;
-    const position = listPosition(path);
-    if (!position) return fieldLabel(field);
-    const sub = position.sub ? field.item?.fields?.find((entry) => entry.name === position.sub) : undefined;
-    return [fieldLabel(field), `${position.index + 1}. öge`, ...(sub ? [fieldLabel(sub)] : [])].join(", ");
-};
+/** `faq[2].answer` → "Sık sorulan sorular, 3. öge, Cevap": hatanın yeri, insanlar için (iç içe yollar da: ./structured.ts) */
+export const pathLabel = (fields: readonly Field[], path: string | undefined): string | undefined => structuredPathLabel(fields, path);
 
 /**
  * Tarih alanı bir gün (`2026-03-04`) ya da bir an (`2026-03-04T10:30:00Z`) tutar. Gün tarayıcının tarih seçicisiyle,

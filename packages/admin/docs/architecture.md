@@ -20,6 +20,7 @@ kurulduğunu, kurumsal site ile mağazanın aynı paneli nasıl kullandığını
 | K9 | Sayfa düzenleyicisi isteğe bağlıdır; panel onsuz da çalışır. Kapatan iki şey: ortamdaki `SITE_BUILDER=off` ve sitenin `@site/config`'teki `BUILDER = false` bayrağı (rotaları hiç kurulmamış site) | Düzenleyiciyi istemeyen site yalnız içerik panelini kullanır; boş bir siteye kurulum blok kataloğu yazmayı beklemez |
 | K10 | Paketin bağlantıları ön yükleme yapmaz (`editor/shell/Link.tsx`; `next/link` doğrudan kullanılmaz, test denetler) | Panelin sayfaları oturuma bağlıdır ve istek anında çizilir. Next.js üretimde görünen her bağlantıyı önceden yükler: ölçümde tek sayfa görüntülemesi 12–25 istek doğurdu, her biri sunucuda oturumu ve çerçevenin verisini yeniden okuttu (projenin aylık istek hakkı ve hız sınırı) |
 | K11 | `/admin` başvuran olarak yalnız sitenin kökünü gönderir (`Referrer-Policy: strict-origin`), `no-referrer` değil | `no-referrer` ile tarayıcı JavaScript'siz gönderilen formda `Origin: null` yollar ve Next.js Server Action'ı reddeder: sayfa yüklenmesini bitirmeden gönderilen giriş formu 500 verirdi. `strict-origin` adresin yolunu ve sorgusunu (parola belirleme belirteci) hiçbir isteğe koymaz |
+| K12 | Panel içeriğin tek arayüzüdür; Perafly Stüdyo'ya bağlantı yoktur. Kayıt düzenleyicisi şemanın bütün alan türlerini düzenler: nesne, blok listesi ve iç içe listeler bir yapılı düzenleyiciyle (`panel/components/StructuredEditor.tsx`), dosya yolu ve JSON birer girdiyle | Stüdyo'ya bağlı site yoktu (10 Aralık 2026, ürün sahibi); iki arayüzü birlikte geliştirmek iki kat iş ve zamanla ayrışma demekti. Paneli kuramayan siteler (Next.js olmayan) gerçek bir ihtiyaç doğarsa aynı panelin barındırılan hâliyle karşılanır |
 
 ## 2. Katmanlar
 
@@ -55,7 +56,7 @@ Kenar çubuğu, yukarıdan aşağı:
 | İçerik | tarifte geçmeyen liste koleksiyonları | şema | varsa |
 | — 22 px boşluk — | | | |
 | Sitenin `audience` grubundaki bölümleri (gelen kutuları) | koleksiyonları, bekleyen sayısıyla | `NAV`, `pending` | rol okuyabiliyor |
-| Altta: hesap, yardım, Stüdyo, ayarlar | | paket | her zaman |
+| Altta: hesap, yardım, ayarlar | | paket | her zaman |
 
 Tek ögeli bölüm alt öge açmaz: doğrudan listesine gider. Ayarlar: **Web sitesi** (hiçbir bölüme konmamış tekil
 koleksiyonlar: "Site ayarları"; site durumu), **Kullanıcılar ve izinler**, **Hesabım**.
@@ -106,6 +107,7 @@ export const VIEWS: Readonly<Record<string, CollectionView>> = {
 | `inbox` | Gelen kutusu: kayıtları site oluşturur, panelde "yeni kayıt" yoktur |
 | `createLabel`, `empty` | Düğmenin ve boş listenin metinleri |
 | `groups` | Kayıt düzenleyicisinin kartları |
+| `hidden` | Kayıt düzenleyicisinde gösterilmeyen alanlar (başka bir yerde yazılanlar). `settings` kaydında sayfa düzenleyicisinin alanları (`theme`, `nav`, `header`, `footer`, `sections`) zaten gizlidir |
 
 Tarif yalnız görünümü belirler. Hiçbir şey tarif edilmezse panel şemadan çizer: listeler "İçerik"te, tekiller
 Ayarlar'da, kayıt düzenleyicisinin kartları alan türlerine göre. `perafly data apply` ile eklenen koleksiyon kod

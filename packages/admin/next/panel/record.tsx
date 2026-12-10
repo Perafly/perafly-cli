@@ -7,7 +7,7 @@ import { submitRecord } from "../../actions/actions";
 import { formGroups } from "../../core/admin";
 import { Icon } from "../../editor/icons";
 import { Notice, Tooltip } from "../../editor/shell/ui";
-import { PAGES } from "../../pages/admin";
+import { PAGES, SETTINGS, SETTINGS_BUILDER_FIELDS } from "../../pages/admin";
 import { builderEnabled } from "../../pages/enabled";
 import { ActionForm, SubmitButton } from "../../panel/components/ActionForm";
 import { ConfirmIconSubmit, ConfirmSubmit } from "../../panel/components/ConfirmSubmit";
@@ -18,7 +18,6 @@ import { dateLabel, fieldLabel, formValues, isEditable, recordTitle } from "../.
 import { found, readableCollection, readableCollections } from "../../panel/lib/load";
 import { requireSession } from "../../panel/lib/session";
 import { adminNav, viewOf } from "../../panel/lib/site";
-import { studioUrl } from "../../panel/lib/studio";
 import { Sheet } from "../../panel/shell/Sheet";
 import { publicPath, quickLinks } from "@site/config";
 import "../../panel/styles/record.css";
@@ -33,12 +32,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: collection.label || collection.name };
 }
 
-/** Panelin düzenlemediği bir alanın ne tuttuğu, birkaç sözcükle */
-const summary = (field: Field, value: unknown): string => {
+/** Panelin tanımadığı türde bir alanın ne tuttuğu, birkaç sözcükle */
+const summary = (value: unknown): string => {
     if (value === undefined || value === null) return "Boş";
-    if (Array.isArray(value)) return `${value.length} ${field.type === "blocks" ? "bölüm" : "öge"}`;
-    if (field.type === "file" && typeof value === "string") return value;
+    if (Array.isArray(value)) return `${value.length} öge`;
     return "Dolu";
+};
+
+/** Alanın ve iç içe alanlarının gösterdiği koleksiyonlar (ilişki alanlarının seçenekleri bunlardan yüklenir) */
+const relationTargets = (fields: readonly Field[]): string[] => {
+    const out = new Set<string>();
+    const walk = (def: { type: string; collection?: string; fields?: readonly Field[]; item?: { type: string; collection?: string; fields?: Field[] }; blocks?: readonly { fields: readonly Field[] }[] }) => {
+        if (def.type === "relation" && def.collection) out.add(def.collection);
+        def.fields?.forEach(walk);
+        if (def.item) walk(def.item);
+        def.blocks?.forEach((block) => block.fields.forEach(walk));
+    };
+    fields.forEach(walk);
+    return [...out];
 };
 
 /** Baş satırındaki simge bağlantısı (yeni sekmede açılır). Düz `<a>`: hedefleri ayrı bir belgedir, önceden yüklenmez */
@@ -107,15 +118,14 @@ export default async function RecordPage({ params }: Props) {
     // API tekil koleksiyonun tek kaydını da silebilir (bir sonraki kayıt onu yeniden oluşturur). Panel bunu sunmaz:
     // boşalmış bir ayarlar kaydı, "sil" diyen birinin istediği şey nadiren olur
     const mayDelete = Boolean(record) && !single && can(grants, collection.name, "delete");
-    const target = { collection: collection.name, record: record?.id ?? (single ? SINGLE : "new") };
     const initial = formValues(collection.fields, record);
 
     // İlişki alanlarının gösterebileceği kayıtlar; bu kullanıcının okuyabildiği koleksiyonlar için
     const relations = new Map<string, RelationOption[]>();
     await Promise.all(
-        collection.fields.flatMap((field) => {
-            const related: Collection | undefined = field.type === "relation" ? collections.find((entry) => entry.name === field.collection) : undefined;
-            if (!related || relations.has(related.name)) return [];
+        relationTargets(collection.fields).flatMap((target) => {
+            const related: Collection | undefined = collections.find((entry) => entry.name === target);
+            if (!related) return [];
             relations.set(related.name, []);
             return [
                 perafly.collection<Fields>(related.name).list({ limit: 100 }, { draft: related.drafts }).then((page) => {
@@ -124,6 +134,7 @@ export default async function RecordPage({ params }: Props) {
             ];
         })
     );
+    const relationOptions = Object.fromEntries(relations);
 
     // Kapat: liste koleksiyonunda listesi; tekilde Ayarlar'da duruyorsa Ayarlar, bir bölümdeyse ana sayfa
     const close = single ? ((await adminNav()).settings.some((item) => item.collection === collection.name) ? "/admin/settings" : "/admin") : base;
@@ -139,8 +150,12 @@ export default async function RecordPage({ params }: Props) {
     const deleteText = `Kayıt kalıcı olarak silinir${status && status !== "draft" ? " ve siteden kalkar" : ""}. Bu işlem geri alınamaz.`;
     const deleteQuestion = `"${title}" silinsin mi? ${deleteText}`;
 
-    const byName = new Map(collection.fields.map((field) => [field.name, field]));
-    const groups = formGroups(collection.fields, view).map((group, index) => ({
+    // Sayfa düzenleyicisinin sakladığı alanlar (menü, üst ve alt bilgi, tema) ve sitenin gizlediği alanlar formda yoktur:
+    // gönderilmedikleri için kayıt onlara dokunmaz
+    const hidden = new Set([...(collection.name === SETTINGS ? SETTINGS_BUILDER_FIELDS : []), ...(view.hidden ?? [])]);
+    const shown = collection.fields.filter((field) => !hidden.has(field.name));
+    const byName = new Map(shown.map((field) => [field.name, field]));
+    const groups = formGroups(shown, view).map((group, index) => ({
         id: `g-${index}`,
         label: group.label,
         fields: group.fields.flatMap((field) => byName.get(field) ?? [])
@@ -228,6 +243,7 @@ export default async function RecordPage({ params }: Props) {
                                             field={field}
                                             initial={initial}
                                             relation={field.collection ? relations.get(field.collection) : undefined}
+                                            relations={relationOptions}
                                             enforceRequired={!collection.drafts}
                                             disabled={!mayWrite}
                                             mayUpload={canMedia(grants, true)}
@@ -236,12 +252,7 @@ export default async function RecordPage({ params }: Props) {
                                     ) : (
                                         <div className="pfc-field" key={field.name}>
                                             {named ? null : <span className="pfc-label">{fieldLabel(field)}</span>}
-                                            <p className="pfc-studio">
-                                                {summary(field, record?.[field.name])}.{" "}
-                                                <a href={studioUrl(session.project.id, target)} target="_blank" rel="noopener noreferrer">
-                                                    Stüdyo&apos;da düzenle
-                                                </a>
-                                            </p>
+                                            <p className="pfc-studio">{summary(record?.[field.name])}. Bu türdeki alan panelde düzenlenemez; kayıt onu olduğu gibi bırakır.</p>
                                             {field.help ? <p className="pfc-help">{field.help}</p> : null}
                                         </div>
                                     );

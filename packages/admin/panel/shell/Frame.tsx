@@ -33,7 +33,6 @@ export interface FrameProps {
     access: Access;
     pages: PageRef[];
     user: AccountUser;
-    studio: string;
     children: ReactNode;
 }
 
@@ -61,7 +60,7 @@ const typing = (target: EventTarget | null): boolean => {
     return target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
 };
 
-export function Frame({ site, sections, settings, waiting, access, pages, user, studio, children }: FrameProps) {
+export function Frame({ site, sections, settings, waiting, access, pages, user, children }: FrameProps) {
     const path = usePathname();
     const sideId = useId();
     const side = useRef<HTMLElement>(null);
@@ -131,7 +130,7 @@ export function Frame({ site, sections, settings, waiting, access, pages, user, 
                     }
                 }}
             >
-                <Sidebar site={site} rows={rows} current={current} waiting={waiting} user={user} studio={studio} onSearch={() => setSearching(true)} onNavigate={close} onClose={close} />
+                <Sidebar site={site} rows={rows} current={current} waiting={waiting} user={user} onSearch={() => setSearching(true)} onNavigate={close} onClose={close} />
             </aside>
             <main id="admin-main" tabIndex={-1} className="pfa-main" inert={drawer}>
                 {children}
