@@ -10,8 +10,8 @@ edit the page visually.
 - **Three entry points.** `@perafly/site` (client, helpers), `@perafly/site/next` (Next.js App Router),
   `@perafly/site/react` (the Studio bridge loader).
 
-> Status: `0.1.0` on npm (`npm install @perafly/site`); `0.2.0` ready, not published (store, cart, traffic summary). The
-> example site in this repository (`examples/content-site`) installs it from npm, together with `@perafly/admin`.
+> Status: `0.2.0` on npm (`npm install @perafly/site`; store, cart, traffic summary). The example site in this
+> repository (`examples/content-site`) installs it from npm, together with `@perafly/admin`.
 
 ## Contents
 

@@ -2,7 +2,7 @@
 
 **`perafly` komutu (kısa adı `pf`): bir klasörü canlı adrese çevirir, ajanları Perafly'a bağlar.**
 
-> **Durum (10 Aralık 2026): Faz 3–12 komutları çalışıyor. npm'de `perafly@0.10.1`; `0.10.2` hazır, yayımlanmadı.** Faz 3: `login`
+> **Durum (12 Aralık 2026): Faz 3–12 komutları ve mağaza (`perafly store`) çalışıyor. npm'de `perafly@0.10.2`.** Faz 3: `login`
 > (cihaz akışı, `--token-stdin`), `logout`, `whoami`, `teams ls`, `profiles`, `switch`, `init`, `link`, `unlink`,
 > `status`, `open`, `publish` (hesapsız yayın dahil), `versions`, `promote`, `rollback`, `operations get|wait`,
 > `projects ls|get|create|update|rm|claim`, `logs build`. Faz 4: onay bekleme (`publish`, `promote`, `rollback`;
