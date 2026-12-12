@@ -304,7 +304,7 @@ export const localOrigin = (value: string | true): string => {
 
 const settingsText = (s: any) => table([
     ["Draft preview", s.previewPath ? safeText(s.previewPath, 120) : "Not set. The site's preview route: perafly studio --preview-path /api/perafly/preview"],
-    ["Set-password page", s.setPasswordPath ? safeText(s.setPasswordPath, 120) : "Studio (default). The site's own page: perafly studio --set-password-path /admin/set-password"]
+    ["Set-password page", s.setPasswordPath ? safeText(s.setPasswordPath, 120) : "/admin/set-password (default: the site's admin panel). Another page: perafly studio --set-password-path <path>"]
 ]);
 
 export const studio = async (ctx: Context, opts: { previewPath?: string; setPasswordPath?: string; local?: string | true }) => {

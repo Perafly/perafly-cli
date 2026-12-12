@@ -1,7 +1,7 @@
 /**
  * Sır karartma (README §9 "Çıktı"): anahtarlar (`pfa_`, `pfc_`, `pfh_`, `pfs_`, gizli veri anahtarı `pfk_`, kanca sırrı
  * `pfw_`), paylaşım bağlantısı (`pfl_`), site oturumu (`pfu_`), site kullanıcısının parola belirleme belirteci (`pfi_`)
- * ve bağlantısı (`setPasswordUrl`), imzalı yükleme ve indirme adresleri (yayın ve depolama) ve sahiplenme
+ * ve bağlantısı (`setPasswordUrl`), mağaza siparişinin görüntüleme belirteci (`pfv_`), imzalı yükleme ve indirme adresleri (yayın ve depolama) ve sahiplenme
  * bağlantısının parçası `--json` çıktısına, hata nesnesine ve `PERAFLY_DEBUG` loglarına yazılmadan önce buradan geçer.
  * İnsan çıktısında sahiplenme bağlantısı bilerek gösterilir (kullanıcının tarayıcıda açacağı tek yol); o yol bu
  * fonksiyonu atlar ve yalnız `publish` sonucunda kullanılır. Yayınlanabilir veri anahtarı (`pfp_`) sır değildir (tarayıcıda
@@ -9,7 +9,7 @@
  */
 export const REDACTED = "[redacted]";
 
-const TOKEN_RE = /\bpf[acshlkwui]_[0-9A-Za-z]{16,}\b/g;
+const TOKEN_RE = /\bpf[acshlkwuiv]_[0-9A-Za-z]{16,}\b/g;
 const UPLOAD_RE = /(\/v1\/(?:uploads|storage-uploads|storage-files)\/)[^\s"'<>?#]+/g;
 const CLAIM_RE = /(\/claim#)[^\s"'<>]+/g;
 const DEVICE_CODE_RE = /("deviceCode"\s*:\s*")[^"]+/g;

@@ -17,9 +17,39 @@ import type { PageStatus, PageSummary } from "../../pages/types";
 import { Icon } from "../icons";
 import { Chip, IconButton, cx } from "../shell/ui";
 import type { DragView, RowHandlers } from "./useNavDrag";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    draft: "Taslak",
+    changed: "Değişiklik var",
+    settings: "Sayfa ayarları",
+    deletePage: "Sayfayı sil",
+    removeHint: ": menüden kaldır",
+    missing: "Sitede yok",
+    removeFromMenu: "Menüden kaldır",
+    editHint: ": düzenle",
+    editLink: "Bağlantıyı düzenle",
+    renameFolder: "Açılır menüyü yeniden adlandır",
+    removeFolder: "Açılır menüyü kaldır",
+  },
+  en: {
+    draft: "Draft",
+    changed: "Has changes",
+    settings: "Page settings",
+    deletePage: "Delete page",
+    removeHint: ": remove from menu",
+    missing: "Not on site",
+    removeFromMenu: "Remove from menu",
+    editHint: ": edit",
+    editLink: "Edit link",
+    renameFolder: "Rename dropdown",
+    removeFolder: "Remove dropdown",
+  },
+});
 
 /** Satırın sağındaki küçük işaret: yalnız ziyaretçinin gördüğünden farklı olan sayfada */
-const STATUS_MARK: Partial<Record<PageStatus, string>> = { draft: "Taslak", changed: "Değişiklik var" };
+const STATUS_MARK: Partial<Record<PageStatus, string>> = { draft: T.draft, changed: T.changed };
 
 /** Ölçüm işaretleri: `data-pfp-row` ve konumu ya da `data-pfp-out` */
 export type RowMarks = Partial<Record<`data-${string}`, string>>;
@@ -85,8 +115,8 @@ export function PageRow({ page, label, href, selected, onSettings, onDelete, ...
         </span>
         {mark ? <Chip tone="light">{mark}</Chip> : null}
       </Main>
-      <IconButton icon="gear" label="Sayfa ayarları" size="sm" className="pfp-row-tool pfp-row-end" aria-describedby={labelId} onClick={onSettings} />
-      {onDelete ? <IconButton icon="trash" label="Sayfayı sil" size="sm" className="pfp-row-tool pfp-row-start" aria-describedby={labelId} onClick={onDelete} /> : null}
+      <IconButton icon="gear" label={T.settings} size="sm" className="pfp-row-tool pfp-row-end" aria-describedby={labelId} onClick={onSettings} />
+      {onDelete ? <IconButton icon="trash" label={T.deletePage} size="sm" className="pfp-row-tool pfp-row-start" aria-describedby={labelId} onClick={onDelete} /> : null}
     </div>
   );
 }
@@ -101,10 +131,10 @@ export function MissingRow({ label, onRemove, ...base }: RowBase & { label: stri
         <span id={labelId} className="pfp-row-label">
           {label}
         </span>
-        {onRemove ? <span className="pfs-vh">: menüden kaldır</span> : null}
-        <Chip tone="light">Sitede yok</Chip>
+        {onRemove ? <span className="pfs-vh">{T.removeHint}</span> : null}
+        <Chip tone="light">{T.missing}</Chip>
       </Main>
-      {onRemove ? <IconButton icon="trash" label="Menüden kaldır" size="sm" className="pfp-row-tool pfp-row-start" aria-describedby={labelId} onClick={onRemove} /> : null}
+      {onRemove ? <IconButton icon="trash" label={T.removeFromMenu} size="sm" className="pfp-row-tool pfp-row-start" aria-describedby={labelId} onClick={onRemove} /> : null}
     </div>
   );
 }
@@ -120,11 +150,11 @@ export function LinkRow({ link, onEdit, onRemove, ...base }: RowBase & { link: N
           {link.label}
         </span>
         <span className="pfp-row-sub">{link.href}</span>
-        {onEdit ? <span className="pfs-vh">: düzenle</span> : null}
+        {onEdit ? <span className="pfs-vh">{T.editHint}</span> : null}
         {link.blank ? <Icon name="external" size={14} /> : null}
       </Main>
-      {onEdit ? <IconButton icon="gear" label="Bağlantıyı düzenle" size="sm" className="pfp-row-tool pfp-row-end" aria-describedby={labelId} onClick={onEdit} /> : null}
-      {onRemove ? <IconButton icon="trash" label="Menüden kaldır" size="sm" className="pfp-row-tool pfp-row-start" aria-describedby={labelId} onClick={onRemove} /> : null}
+      {onEdit ? <IconButton icon="gear" label={T.editLink} size="sm" className="pfp-row-tool pfp-row-end" aria-describedby={labelId} onClick={onEdit} /> : null}
+      {onRemove ? <IconButton icon="trash" label={T.removeFromMenu} size="sm" className="pfp-row-tool pfp-row-start" aria-describedby={labelId} onClick={onRemove} /> : null}
     </div>
   );
 }
@@ -152,8 +182,8 @@ export function FolderRow({
           <Icon name={open ? "chevronDown" : "chevron"} size={14} />
         </span>
       </Main>
-      {onRename ? <IconButton icon="gear" label="Açılır menüyü yeniden adlandır" size="sm" className="pfp-row-tool pfp-row-end" aria-describedby={labelId} onClick={onRename} /> : null}
-      {onRemove ? <IconButton icon="trash" label="Açılır menüyü kaldır" size="sm" className="pfp-row-tool pfp-row-start" aria-describedby={labelId} onClick={onRemove} /> : null}
+      {onRename ? <IconButton icon="gear" label={T.renameFolder} size="sm" className="pfp-row-tool pfp-row-end" aria-describedby={labelId} onClick={onRename} /> : null}
+      {onRemove ? <IconButton icon="trash" label={T.removeFolder} size="sm" className="pfp-row-tool pfp-row-start" aria-describedby={labelId} onClick={onRemove} /> : null}
     </div>
   );
 }

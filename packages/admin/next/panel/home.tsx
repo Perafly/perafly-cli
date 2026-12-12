@@ -6,18 +6,57 @@ import { Icon } from "../../editor/icons";
 import { LinkButton } from "../../editor/shell/ui";
 import { ActionForm, SubmitButton } from "../../panel/components/ActionForm";
 import { loadChecklist, loadPending, pendingText } from "../../panel/lib/home";
+import { readableCollections } from "../../panel/lib/load";
 import { requireSession } from "../../panel/lib/session";
 import { adminNav } from "../../panel/lib/site";
 import { accessOf, tolerate } from "../../panel/shell/data";
-import { SETTINGS, inSidebarOrder, sectionShortcut, websiteTools, type Destination } from "../../panel/shell/model";
+import { analyticsShortcut, inSidebarOrder, sectionShortcut, settingsShortcut, websiteTools, type Destination } from "../../panel/shell/model";
 import { PageHeader } from "../../panel/shell/PageHeader";
 import { SiteThumb } from "../../panel/shell/SiteThumb";
 import { ADMIN } from "@site/config";
+import { UI_LANG, texts } from "../../i18n";
 import "../../panel/shell/cards.css";
 import "../../panel/shell/home.css";
 
+const T = texts({
+    tr: {
+        title: "Ana sayfa · Yönetim paneli",
+        progress: (total: number, done: number) => `, ${total} maddeden ${done} tanesi tamam`,
+        done: " (tamamlandı)",
+        viewSite: "Siteyi görüntüle",
+        newTab: " (yeni sekmede açılır)",
+        welcome: "Hoş geldiniz",
+        welcomeName: (name: string) => `Hoş geldiniz, ${name}`,
+        editSite: "Siteyi düzenle",
+        start: "Başlarken",
+        thumb: "Sitenin ana sayfasının küçük resmi",
+        editPages: "Sayfaları düzenle",
+        refreshText: "Kaydedilen değişiklikler siteye birkaç saniyede yansır; yansımadıysa siteyi tazeleyin.",
+        refresh: "Siteyi tazele",
+        waiting: "Bekleyenler",
+        shortcuts: "Kısa yollar",
+    },
+    en: {
+        title: "Home · Admin panel",
+        progress: (total: number, done: number) => `, ${done} of ${total} done`,
+        done: " (done)",
+        viewSite: "View site",
+        newTab: " (opens in a new tab)",
+        welcome: "Welcome",
+        welcomeName: (name: string) => `Welcome, ${name}`,
+        editSite: "Edit site",
+        start: "Get started",
+        thumb: "Thumbnail of the site's home page",
+        editPages: "Edit pages",
+        refreshText: "Saved changes reach the site within a few seconds; if they don't, refresh the site.",
+        refresh: "Refresh site",
+        waiting: "Pending",
+        shortcuts: "Shortcuts",
+    },
+});
+
 /* Düzenin başlık kalıbı yalnız alt bölümlere uygulanır; bu sayfa düzenle aynı bölümde, kalıbı kendisi yazar */
-export const metadata: Metadata = { title: { absolute: "Ana sayfa · Yönetim paneli" } };
+export const metadata: Metadata = { title: { absolute: T.title } };
 
 /** "Başlarken" grubu: hepsi tamamsa kapalı başlar. Satırın tamamı işin yapıldığı ekrana gider */
 function Checklist({ group }: { group: ChecklistGroup }) {
@@ -33,9 +72,7 @@ function Checklist({ group }: { group: ChecklistGroup }) {
                 <span className="pfa-check-bar" aria-hidden="true">
                     <span style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
                 </span>
-                <span className="pfa-sr">
-                    , {total} maddeden {done} tanesi tamam
-                </span>
+                <span className="pfa-sr">{T.progress(total, done)}</span>
             </summary>
             <ul className="pfa-check-card">
                 {group.items.map((item) => (
@@ -47,7 +84,7 @@ function Checklist({ group }: { group: ChecklistGroup }) {
                             <span className="pfa-check-text">
                                 <span className="pfa-check-label">
                                     {item.label}
-                                    {item.done ? <span className="pfa-sr"> (tamamlandı)</span> : null}
+                                    {item.done ? <span className="pfa-sr">{T.done}</span> : null}
                                 </span>
                                 {item.hint ? <span className="pfa-check-hint">{item.hint}</span> : null}
                             </span>
@@ -80,20 +117,32 @@ function Shortcut({ entry }: { entry: Destination }) {
  */
 export default async function AdminHome() {
     const { session } = await requireSession();
-    const access = accessOf(session.grants);
-    const [nav, waiting, groups] = await Promise.all([tolerate(adminNav(), null), tolerate(loadPending(), []), tolerate(loadChecklist(), [])]);
+    const [nav, waiting, groups, collections] = await Promise.all([
+        tolerate(adminNav(), null),
+        tolerate(loadPending(), []),
+        tolerate(loadChecklist(), []),
+        tolerate(readableCollections(), []),
+    ]);
+    const access = accessOf(session.grants, collections);
     const first = session.user?.name.trim().split(/\s+/)[0] ?? "";
     const url = /^https?:\/\//i.test(session.project.url) ? session.project.url : null;
-    const shortcuts = [...websiteTools(access), ...inSidebarOrder(nav?.sections ?? []).map(sectionShortcut), SETTINGS];
+    const analytics = analyticsShortcut(access, UI_LANG);
+    const shortcuts = [
+        ...websiteTools(access, UI_LANG),
+        ...inSidebarOrder(nav?.sections ?? []).map(sectionShortcut),
+        ...(analytics ? [analytics] : []),
+        settingsShortcut(UI_LANG),
+    ];
     const viewSite = (
         <>
-            Siteyi görüntüle<span className="pfa-sr"> (yeni sekmede açılır)</span>
+            {T.viewSite}
+            <span className="pfa-sr">{T.newTab}</span>
         </>
     );
     return (
         <>
             <PageHeader
-                title={first ? `Hoş geldiniz, ${first}` : "Hoş geldiniz"}
+                title={first ? T.welcomeName(first) : T.welcome}
                 actions={
                     <>
                         <LinkButton href="/" target="_blank" variant="outline" upper>
@@ -101,7 +150,7 @@ export default async function AdminHome() {
                         </LinkButton>
                         {access.builder ? (
                             <LinkButton href="/admin/pages" upper>
-                                Siteyi düzenle
+                                {T.editSite}
                             </LinkButton>
                         ) : null}
                     </>
@@ -111,7 +160,7 @@ export default async function AdminHome() {
                 {groups.length ? (
                     <section className="pfa-home-start" aria-labelledby="pfa-start">
                         <h2 id="pfa-start" className="pfa-home-h2">
-                            Başlarken
+                            {T.start}
                         </h2>
                         <div className="pfa-check">
                             {groups.map((group) => (
@@ -121,7 +170,7 @@ export default async function AdminHome() {
                     </section>
                 ) : null}
                 <section className="pfa-site" aria-labelledby="pfa-site-name">
-                    <SiteThumb src="/" title="Sitenin ana sayfasının küçük resmi" />
+                    <SiteThumb src="/" title={T.thumb} />
                     <div className="pfa-site-body">
                         <h2 id="pfa-site-name" className="pfa-site-name">
                             {ADMIN.name}
@@ -129,7 +178,7 @@ export default async function AdminHome() {
                         {url ? (
                             <a className="pfa-site-url" href={url} target="_blank" rel="noopener noreferrer">
                                 {url.replace(/^https?:\/\//i, "").replace(/\/+$/, "")}
-                                <span className="pfa-sr"> (yeni sekmede açılır)</span>
+                                <span className="pfa-sr">{T.newTab}</span>
                             </a>
                         ) : null}
                         <div className="pfa-site-actions">
@@ -138,14 +187,14 @@ export default async function AdminHome() {
                             </LinkButton>
                             {access.builder ? (
                                 <LinkButton href="/admin/pages" variant="outline" size="lg" icon="pencil" block upper>
-                                    Sayfaları düzenle
+                                    {T.editPages}
                                 </LinkButton>
                             ) : null}
                         </div>
                         <ActionForm action={refreshSite} className="pfa-site-refresh">
                             <div className="pfa-site-refresh-row">
-                                <p className="pfa-site-refresh-text">Kaydedilen değişiklikler siteye birkaç saniyede yansır; yansımadıysa siteyi tazeleyin.</p>
-                                <SubmitButton className="pfs-btn pfs-btn-ghost pfs-btn-sm">Siteyi tazele</SubmitButton>
+                                <p className="pfa-site-refresh-text">{T.refreshText}</p>
+                                <SubmitButton className="pfs-btn pfs-btn-ghost pfs-btn-sm">{T.refresh}</SubmitButton>
                             </div>
                         </ActionForm>
                     </div>
@@ -154,7 +203,7 @@ export default async function AdminHome() {
             {waiting.length ? (
                 <section className="pfa-home-block" aria-labelledby="pfa-waiting">
                     <h2 id="pfa-waiting" className="pfa-home-h2">
-                        Bekleyenler
+                        {T.waiting}
                     </h2>
                     <ul className="pfa-waiting">
                         {waiting.map((entry) => (
@@ -171,7 +220,7 @@ export default async function AdminHome() {
             ) : null}
             <section className="pfa-home-block" aria-labelledby="pfa-shortcuts">
                 <h2 id="pfa-shortcuts" className="pfa-home-h2">
-                    Kısa yollar
+                    {T.shortcuts}
                 </h2>
                 <ul className="pfa-cards">
                     {shortcuts.map((entry) => (

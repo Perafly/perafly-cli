@@ -23,6 +23,7 @@
  * Parçaları ögeye çeviren builder/blocks/Rich.tsx'tir. Çıktı hiçbir zaman `dangerouslySetInnerHTML` ile basılmaz:
  * yazılan metin sayfaya kod sokamaz.
  */
+import type { UiLang } from "./lang";
 import { isColor } from "./look";
 import { safeHref } from "./url";
 
@@ -52,18 +53,23 @@ export type Vars = Readonly<Record<string, string>>;
 
 /* ─── Biçim ─── */
 
+const HIGHLIGHT_LIST: readonly { label: Readonly<Record<UiLang, string>> }[] = [
+  { label: { tr: "Fosforlu kalem", en: "Highlighter" } },
+  { label: { tr: "Kalın alt çizgi", en: "Thick underline" } },
+  { label: { tr: "Dalgalı alt çizgi", en: "Wavy underline" } },
+  { label: { tr: "Çerçeve", en: "Box" } },
+  { label: { tr: "Yuvarlak çerçeve", en: "Rounded box" } },
+  { label: { tr: "Üstünü çiz", en: "Cross out" } },
+];
+
+/** Vurgu kalemleri `lang` dilindeki adlarıyla (düzenleyici `highlights(UI_LANG)` kullanır) */
+export const highlights = (lang: UiLang): readonly { label: string }[] => HIGHLIGHT_LIST.map(({ label }) => ({ label: label[lang] }));
+
 /**
  * Vurgu kalemleri: metnin altına ya da arkasına çizilen süs. Sıra kalıcıdır (belgede `h<sıra>` yazılır): yeni kalem
  * sona eklenir, var olanın yeri değişmez.
  */
-export const HIGHLIGHTS: readonly { label: string }[] = [
-  { label: "Fosforlu kalem" },
-  { label: "Kalın alt çizgi" },
-  { label: "Dalgalı alt çizgi" },
-  { label: "Çerçeve" },
-  { label: "Yuvarlak çerçeve" },
-  { label: "Üstünü çiz" },
-];
+export const HIGHLIGHTS: readonly { label: string }[] = highlights("tr");
 
 const isHighlight = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= HIGHLIGHTS.length;
 

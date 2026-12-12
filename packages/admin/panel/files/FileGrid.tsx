@@ -17,8 +17,62 @@ import { useRouter } from "next/navigation";
 import { deleteFile } from "../../actions/actions";
 import { Icon } from "../../editor/icons";
 import { Button, IconButton, IconLink, LinkButton, Modal, Notice, TextBox } from "../../editor/shell/ui";
+import { texts } from "../../i18n";
 import { ACCEPTS } from "./library";
 import { EmptyUploadButton } from "./Upload";
+
+const T = texts({
+    tr: {
+        copied: "Adres kopyalandı.",
+        copyBlocked: "Adres kopyalanamadı: tarayıcı panoya yazmaya izin vermedi.",
+        deleteOffline: "Dosya silinemedi. Bağlantınızı denetleyip yeniden deneyin.",
+        deleted: (name: string) => `${name} silindi.`,
+        deleteFailed: "Dosya silinemedi. Yeniden deneyin.",
+        confirmTitle: "Dosya silinsin mi?",
+        cancel: "Vazgeç",
+        delete: "Sil",
+        permanent: " kalıcı olarak silinir; bu işlem geri alınamaz.",
+        broken: "Bu dosyayı kullanan sayfalar ve kayıtlar onun yerine kırık bir görsel gösterir.",
+        emptyTitle: "Dosya yok",
+        emptyText: "Yüklediğiniz görseller burada durur ve sitede kullanılabilir.",
+        folder: "Klasör",
+        preview: (name: string) => `${name}, önizle`,
+        copy: "Adresi kopyala",
+        open: "Aç",
+        size: "Boyut",
+        type: "Tür",
+        date: "Tarih",
+        address: "Adres",
+        siteAddress: "Sitedeki adresi",
+        copiedShort: "Kopyalandı",
+        copyHere: "Adres kopyalanamadı: kutudaki adresi seçip kopyalayın.",
+    },
+    en: {
+        copied: "URL copied.",
+        copyBlocked: "Couldn't copy the URL: the browser didn't allow access to the clipboard.",
+        deleteOffline: "The file couldn't be deleted. Check your connection and try again.",
+        deleted: (name: string) => `${name} deleted.`,
+        deleteFailed: "The file couldn't be deleted. Try again.",
+        confirmTitle: "Delete this file?",
+        cancel: "Cancel",
+        delete: "Delete",
+        permanent: " will be deleted permanently. This can't be undone.",
+        broken: "Pages and records that use this file will show a broken image instead.",
+        emptyTitle: "No files",
+        emptyText: "Images you upload are kept here and can be used on the site.",
+        folder: "Folder",
+        preview: (name: string) => `${name}, preview`,
+        copy: "Copy URL",
+        open: "Open",
+        size: "Size",
+        type: "Type",
+        date: "Date",
+        address: "URL",
+        siteAddress: "URL on the site",
+        copiedShort: "Copied",
+        copyHere: "Couldn't copy the URL: select it in the box and copy it.",
+    },
+});
 
 export interface FileItem {
     /** Depolama yolu: `public/uploads/2026/a.png` */
@@ -84,7 +138,7 @@ export function FileGrid({ folders, files, write }: { folders: readonly FolderIt
             setCopied({ path: file.path, ok });
             timers.current.copied = window.setTimeout(() => setCopied(null), TOAST_MS);
         } else {
-            notify(ok ? "Adres kopyalandı." : "Adres kopyalanamadı: tarayıcı panoya yazmaya izin vermedi.");
+            notify(ok ? T.copied : T.copyBlocked);
         }
     };
 
@@ -100,15 +154,15 @@ export function FileGrid({ folders, files, write }: { folders: readonly FolderIt
             try {
                 answer = await deleteFile(file.path);
             } catch {
-                answer = { error: "Dosya silinemedi. Bağlantınızı denetleyip yeniden deneyin." };
+                answer = { error: T.deleteOffline };
             }
             if (answer.ok) {
                 setRemoving(null);
                 setPreview(null);
-                notify(`${file.name} silindi.`);
+                notify(T.deleted(file.name));
                 router.refresh();
             } else {
-                setRemoveError(answer.error ?? "Dosya silinemedi. Yeniden deneyin.");
+                setRemoveError(answer.error ?? T.deleteFailed);
             }
         });
     };
@@ -120,25 +174,26 @@ export function FileGrid({ folders, files, write }: { folders: readonly FolderIt
 
     const confirm = removed ? (
         <Modal
-            title="Dosya silinsin mi?"
+            title={T.confirmTitle}
             size="small"
             onClose={() => setRemoving(null)}
             footer={
                 <>
                     <Button variant="outline" onClick={() => setRemoving(null)}>
-                        Vazgeç
+                        {T.cancel}
                     </Button>
                     <Button variant="danger" solid busy={deleting} onClick={() => remove(removed)}>
-                        Sil
+                        {T.delete}
                     </Button>
                 </>
             }
         >
             <div className="pff-confirm">
                 <p>
-                    <strong className="pff-confirm-name">{removed.name}</strong> kalıcı olarak silinir; bu işlem geri alınamaz.
+                    <strong className="pff-confirm-name">{removed.name}</strong>
+                    {T.permanent}
                 </p>
-                <p>Bu dosyayı kullanan sayfalar ve kayıtlar onun yerine kırık bir görsel gösterir.</p>
+                <p>{T.broken}</p>
                 {removeError ? <Notice kind="error">{removeError}</Notice> : null}
             </div>
         </Modal>
@@ -148,8 +203,8 @@ export function FileGrid({ folders, files, write }: { folders: readonly FolderIt
         return (
             <>
                 <div className="pff-empty">
-                    <p className="pff-empty-title">Dosya yok</p>
-                    <p className="pff-empty-text">Yüklediğiniz görseller burada durur ve sitede kullanılabilir.</p>
+                    <p className="pff-empty-title">{T.emptyTitle}</p>
+                    <p className="pff-empty-text">{T.emptyText}</p>
                     {write ? (
                         <>
                             <p className="pff-empty-hint">{ACCEPTS}</p>
@@ -177,7 +232,7 @@ export function FileGrid({ folders, files, write }: { folders: readonly FolderIt
                                 <span className="pff-card-name" title={folder.name}>
                                     {folder.name}
                                 </span>
-                                <span className="pff-card-meta">Klasör</span>
+                                <span className="pff-card-meta">{T.folder}</span>
                             </span>
                         </Link>
                     </li>
@@ -185,7 +240,7 @@ export function FileGrid({ folders, files, write }: { folders: readonly FolderIt
                 {files.map((file) => (
                     <li key={file.path} className="pff-card">
                         {file.image ? (
-                            <button type="button" className="pff-card-main" aria-label={`${file.name}, önizle`} onClick={() => setPreview(file.path)}>
+                            <button type="button" className="pff-card-main" aria-label={T.preview(file.name)} onClick={() => setPreview(file.path)}>
                                 <Thumb file={file} />
                                 <CardText file={file} />
                             </button>
@@ -196,9 +251,9 @@ export function FileGrid({ folders, files, write }: { folders: readonly FolderIt
                             </div>
                         )}
                         <div className="pff-card-actions">
-                            <IconButton icon="copy" label="Adresi kopyala" size="sm" tip="top" onClick={() => void copy(file, false)} />
-                            <IconLink icon="external" label="Aç" size="sm" tip="top" href={file.src} target="_blank" />
-                            {write ? <IconButton icon="trash" label="Sil" size="sm" tip="top" tone="danger" onClick={() => askRemove(file)} /> : null}
+                            <IconButton icon="copy" label={T.copy} size="sm" tip="top" onClick={() => void copy(file, false)} />
+                            <IconLink icon="external" label={T.open} size="sm" tip="top" href={file.src} target="_blank" />
+                            {write ? <IconButton icon="trash" label={T.delete} size="sm" tip="top" tone="danger" onClick={() => askRemove(file)} /> : null}
                         </div>
                     </li>
                 ))}
@@ -214,12 +269,12 @@ export function FileGrid({ folders, files, write }: { folders: readonly FolderIt
                             {write ? (
                                 <span className="pff-foot-start">
                                     <Button variant="danger" icon="trash" onClick={() => askRemove(previewed)}>
-                                        Sil
+                                        {T.delete}
                                     </Button>
                                 </span>
                             ) : null}
                             <LinkButton variant="outline" icon="external" href={previewed.src} target="_blank">
-                                Aç
+                                {T.open}
                             </LinkButton>
                         </>
                     }
@@ -232,37 +287,37 @@ export function FileGrid({ folders, files, write }: { folders: readonly FolderIt
                         </div>
                         <dl className="pff-facts">
                             <div>
-                                <dt>Boyut</dt>
+                                <dt>{T.size}</dt>
                                 <dd>{previewed.size}</dd>
                             </div>
                             <div>
-                                <dt>Tür</dt>
+                                <dt>{T.type}</dt>
                                 <dd>{previewed.contentType}</dd>
                             </div>
                             <div>
-                                <dt>Tarih</dt>
+                                <dt>{T.date}</dt>
                                 <dd>{previewed.date}</dd>
                             </div>
                             <div>
-                                <dt>Adres</dt>
+                                <dt>{T.address}</dt>
                                 <dd>
                                     <TextBox
                                         value={previewed.address}
                                         onChange={() => undefined}
-                                        label="Sitedeki adresi"
+                                        label={T.siteAddress}
                                         size="sm"
                                         readOnly
                                         trailing={
                                             <IconButton
                                                 icon={justCopied ? "check" : "copy"}
-                                                label={justCopied ? "Kopyalandı" : "Adresi kopyala"}
+                                                label={justCopied ? T.copiedShort : T.copy}
                                                 size="sm"
                                                 onClick={() => void copy(previewed, true)}
                                             />
                                         }
                                     />
                                     <p className="pff-copied" role="status">
-                                        {copiedHere ? (copiedHere.ok ? "Adres kopyalandı." : "Adres kopyalanamadı: kutudaki adresi seçip kopyalayın.") : null}
+                                        {copiedHere ? (copiedHere.ok ? T.copied : T.copyHere) : null}
                                     </p>
                                 </dd>
                             </div>

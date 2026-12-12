@@ -15,7 +15,31 @@ import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { queryOf } from "../../editor/pages/SitePreview";
 import { Icon } from "../../editor/icons";
 import { Kbd, Modal } from "../../editor/shell/ui";
+import { texts } from "../../i18n";
 import { matchTargets, type PageRef, type Target } from "./model";
+
+const T = texts({
+    tr: {
+        page: (path: string) => `Sayfa · ${path}`,
+        title: "Ara",
+        input: "Panelde ara",
+        placeholder: "Ekran, bölüm, ayar ya da sayfa arayın",
+        results: "Sonuçlar",
+        none: "Bu aramayla eşleşen bir şey yok.",
+        hint: "tuşu aramayı her yerden açar (bir alana yazarken değil).",
+        count: (count: number) => `${count} sonuç`,
+    },
+    en: {
+        page: (path: string) => `Page · ${path}`,
+        title: "Search",
+        input: "Search the panel",
+        placeholder: "Search screens, sections, settings or pages",
+        results: "Results",
+        none: "Nothing matches this search.",
+        hint: "opens search from anywhere (not while typing in a field).",
+        count: (count: number) => (count === 1 ? "1 result" : `${count} results`),
+    },
+});
 
 export function SearchDialog({ targets, pages, onClose }: { targets: readonly Target[]; pages: readonly PageRef[]; onClose: () => void }) {
     const router = useRouter();
@@ -27,7 +51,7 @@ export function SearchDialog({ targets, pages, onClose }: { targets: readonly Ta
             ...targets,
             ...pages.map((page): Target => {
                 const key = queryOf(page);
-                return { key: `page:${key}`, label: page.name, where: `Sayfa · ${page.path}`, href: `/admin/pages/edit?${key}`, icon: "page" };
+                return { key: `page:${key}`, label: page.name, where: T.page(page.path), href: `/admin/pages/edit?${key}`, icon: "page" };
             }),
         ],
         [targets, pages]
@@ -59,7 +83,7 @@ export function SearchDialog({ targets, pages, onClose }: { targets: readonly Ta
     };
 
     return (
-        <Modal title="Ara" hideTitle size="small" onClose={onClose}>
+        <Modal title={T.title} hideTitle size="small" onClose={onClose}>
             <div className="pfa-search">
                 <div className="pfs-field pfa-search-field">
                     <Icon name="search" size={20} />
@@ -67,12 +91,12 @@ export function SearchDialog({ targets, pages, onClose }: { targets: readonly Ta
                         className="pfs-input"
                         type="text"
                         role="combobox"
-                        aria-label="Panelde ara"
+                        aria-label={T.input}
                         aria-autocomplete="list"
                         aria-expanded={results.length > 0}
                         aria-controls={results.length ? listId : undefined}
                         aria-activedescendant={selected !== -1 ? optionId(selected) : undefined}
-                        placeholder="Ekran, bölüm, ayar ya da sayfa arayın"
+                        placeholder={T.placeholder}
                         autoComplete="off"
                         spellCheck={false}
                         // Pencere arama için açıldı: odak doğrudan girdiye
@@ -86,7 +110,7 @@ export function SearchDialog({ targets, pages, onClose }: { targets: readonly Ta
                     />
                 </div>
                 {asked && results.length > 0 ? (
-                    <ul id={listId} role="listbox" aria-label="Sonuçlar" className="pfa-results">
+                    <ul id={listId} role="listbox" aria-label={T.results} className="pfa-results">
                         {results.map((target, index) => (
                             <li
                                 key={target.key}
@@ -108,13 +132,13 @@ export function SearchDialog({ targets, pages, onClose }: { targets: readonly Ta
                         ))}
                     </ul>
                 ) : null}
-                {asked && results.length === 0 ? <p className="pfa-results-none">Bu aramayla eşleşen bir şey yok.</p> : null}
+                {asked && results.length === 0 ? <p className="pfa-results-none">{T.none}</p> : null}
                 <p className="pfa-search-hint">
                     <Kbd>/</Kbd>
-                    <span>tuşu aramayı her yerden açar (bir alana yazarken değil).</span>
+                    <span>{T.hint}</span>
                 </p>
                 <p className="pfa-sr" role="status">
-                    {asked ? `${results.length} sonuç` : ""}
+                    {asked ? T.count(results.length) : ""}
                 </p>
             </div>
         </Modal>

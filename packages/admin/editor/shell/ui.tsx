@@ -46,6 +46,46 @@ import { Link } from "./Link";
 import { Icon, type IconName } from "../icons";
 import "./ui.css";
 import { UI_LANG } from "../lang";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    decrease: (label: string) => `${label}: azalt`,
+    increase: (label: string) => `${label}: artır`,
+    none: "Yok",
+    saturation: "Doygunluk ve parlaklık",
+    saturationValue: (saturation: number, brightness: number) => `Doygunluk %${saturation}, parlaklık %${brightness}`,
+    hue: "Ton",
+    opacity: "Saydamlık",
+    percent: (value: number) => `%${value}`,
+    hex: "Renk kodu",
+    removeColor: "Rengi kaldır",
+    palette: "Palet",
+    custom: "Özel",
+    source: "Renk kaynağı",
+    close: "Kapat",
+    dismiss: "İletiyi kapat",
+    loading: "Yükleniyor",
+  },
+  en: {
+    decrease: (label: string) => `${label}: decrease`,
+    increase: (label: string) => `${label}: increase`,
+    none: "None",
+    saturation: "Saturation and brightness",
+    saturationValue: (saturation: number, brightness: number) => `Saturation ${saturation}%, brightness ${brightness}%`,
+    hue: "Hue",
+    opacity: "Opacity",
+    percent: (value: number) => `${value}%`,
+    hex: "Color code",
+    removeColor: "Remove color",
+    palette: "Palette",
+    custom: "Custom",
+    source: "Color source",
+    close: "Close",
+    dismiss: "Dismiss message",
+    loading: "Loading",
+  },
+});
 
 /* ─────────────────────────────── Yardımcılar ─────────────────────────────── */
 
@@ -780,8 +820,8 @@ export function NumberBox({ value, onChange, min, max, step = 1, unit, label, st
       </label>
       {stepper ? (
         <>
-          <IconButton icon="minus" label={`${label}: azalt`} size="sm" tip={false} disabled={min !== undefined && value <= min} onClick={() => nudge(-1)} />
-          <IconButton icon="plus" label={`${label}: artır`} size="sm" tip={false} disabled={max !== undefined && value >= max} onClick={() => nudge(1)} />
+          <IconButton icon="minus" label={T.decrease(label)} size="sm" tip={false} disabled={min !== undefined && value <= min} onClick={() => nudge(-1)} />
+          <IconButton icon="plus" label={T.increase(label)} size="sm" tip={false} disabled={max !== undefined && value >= max} onClick={() => nudge(1)} />
         </>
       ) : null}
     </div>
@@ -987,7 +1027,7 @@ export type Palette = readonly { token: string; color: string; label: string }[]
 
 /** Değerin görünüşü: kutuda çizilecek renk, okunacak ad ve (çözülebiliyorsa) kanalları */
 function describeColor(value: string, palette: Palette | undefined): { css: string | null; text: string; rgba: Rgba | null } {
-  if (value === "") return { css: null, text: "Yok", rgba: null };
+  if (value === "") return { css: null, text: T.none, rgba: null };
   const entry = palette?.find((item) => item.token === value);
   if (entry) return { css: entry.color, text: entry.label, rgba: parseColor(entry.color) };
   const rgba = parseColor(value);
@@ -1041,11 +1081,11 @@ function CustomColor({ value, onChange, palette, alpha, allowNone }: { value: st
         className="pfs-sv"
         role="slider"
         tabIndex={0}
-        aria-label="Doygunluk ve parlaklık"
+        aria-label={T.saturation}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(hsv.s * 100)}
-        aria-valuetext={`Doygunluk %${Math.round(hsv.s * 100)}, parlaklık %${Math.round(hsv.v * 100)}`}
+        aria-valuetext={T.saturationValue(Math.round(hsv.s * 100), Math.round(hsv.v * 100))}
         style={{ "--pfs-hue": Math.round(hue) } as CSSProperties}
         onPointerDown={(event) => {
           if (event.button !== 0) return;
@@ -1071,7 +1111,7 @@ function CustomColor({ value, onChange, palette, alpha, allowNone }: { value: st
       >
         <span className="pfs-sv-thumb" style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, "--pfs-sw": solid } as CSSProperties} />
       </div>
-      <input type="range" className="pfs-range pfs-hue" min={0} max={360} step={1} value={Math.round(hue)} aria-label="Ton" onChange={(event) => emit(Number(event.target.value), hsv.s, hsv.v, opacity)} />
+      <input type="range" className="pfs-range pfs-hue" min={0} max={360} step={1} value={Math.round(hue)} aria-label={T.hue} onChange={(event) => emit(Number(event.target.value), hsv.s, hsv.v, opacity)} />
       {alpha ? (
         <input
           type="range"
@@ -1080,8 +1120,8 @@ function CustomColor({ value, onChange, palette, alpha, allowNone }: { value: st
           max={100}
           step={1}
           value={Math.round(opacity * 100)}
-          aria-label="Saydamlık"
-          aria-valuetext={`%${Math.round(opacity * 100)}`}
+          aria-label={T.opacity}
+          aria-valuetext={T.percent(Math.round(opacity * 100))}
           style={{ "--pfs-rgb": `${Math.round(current.r)} ${Math.round(current.g)} ${Math.round(current.b)}` } as CSSProperties}
           onChange={(event) => emit(hue, hsv.s, hsv.v, Number(event.target.value) / 100)}
         />
@@ -1094,7 +1134,7 @@ function CustomColor({ value, onChange, palette, alpha, allowNone }: { value: st
           <input
             className="pfs-input"
             value={hexShown}
-            aria-label="Renk kodu"
+            aria-label={T.hex}
             maxLength={alpha ? 9 : 7}
             autoComplete="off"
             spellCheck={false}
@@ -1115,13 +1155,13 @@ function CustomColor({ value, onChange, palette, alpha, allowNone }: { value: st
         </div>
         {alpha ? (
           <span className="pfs-num-field">
-            <NumberInput value={Math.round(opacity * 100)} onChange={(percent) => emit(hue, hsv.s, hsv.v, percent / 100)} min={0} max={100} step={1} unit="%" label="Saydamlık" inlineUnit />
+            <NumberInput value={Math.round(opacity * 100)} onChange={(percent) => emit(hue, hsv.s, hsv.v, percent / 100)} min={0} max={100} step={1} unit="%" label={T.opacity} inlineUnit />
           </span>
         ) : null}
       </div>
       {allowNone && !palette?.length ? (
         <Button variant="ghost" size="sm" icon="close" onClick={() => onChange("")} disabled={value === ""}>
-          Rengi kaldır
+          {T.removeColor}
         </Button>
       ) : null}
     </>
@@ -1137,18 +1177,18 @@ function ColorPicker({ value, onChange, palette, allowNone, alpha }: { value: st
       {hasPalette ? (
         <Tabs
           tabs={[
-            { id: "palette", label: "Palet" },
-            { id: "custom", label: "Özel" },
+            { id: "palette", label: T.palette },
+            { id: "custom", label: T.custom },
           ]}
           value={tab}
           onChange={setTab}
-          label="Renk kaynağı"
+          label={T.source}
           stretch
         />
       ) : null}
       {hasPalette && tab === "palette" ? (
-        <div className="pfs-palette" role="group" aria-label="Palet">
-          {allowNone ? <SwatchButton label="Yok" color={null} selected={value === ""} onClick={() => onChange("")} /> : null}
+        <div className="pfs-palette" role="group" aria-label={T.palette}>
+          {allowNone ? <SwatchButton label={T.none} color={null} selected={value === ""} onClick={() => onChange("")} /> : null}
           {palette?.map((item) => (
             <SwatchButton key={item.token} label={item.label} color={item.color} selected={value === item.token} onClick={() => onChange(item.token)} />
           ))}
@@ -1314,7 +1354,7 @@ export function Modal({
   aside,
   hideTitle,
   footer,
-  closeLabel = "Kapat",
+  closeLabel = T.close,
 }: {
   title: string;
   onClose: () => void;
@@ -1615,7 +1655,7 @@ export function FloatingPanel({
             ) : (
               <h2 className="pfs-float-title">{title ?? label}</h2>
             )}
-            {closable ? <IconButton className="pfs-float-x" icon="close" label="Kapat" size="sm" tip={false} onClick={onClose} /> : null}
+            {closable ? <IconButton className="pfs-float-x" icon="close" label={T.close} size="sm" tip={false} onClick={onClose} /> : null}
           </div>
         )}
         <div className={cx("pfs-float-body", flush && "is-flush")}>{children}</div>
@@ -1849,7 +1889,7 @@ export function Notice({ kind, children, onClose }: { kind: "ok" | "error" | "in
     <div className={cx("pfs-notice", `pfs-notice-${kind}`)} role={kind === "error" ? "alert" : "status"}>
       <Icon name={NOTICE_ICON[kind]} size={16} />
       <div className="pfs-notice-text">{children}</div>
-      {onClose ? <IconButton icon="close" label="İletiyi kapat" size="sm" tip={false} onClick={onClose} /> : null}
+      {onClose ? <IconButton icon="close" label={T.dismiss} size="sm" tip={false} onClick={onClose} /> : null}
     </div>
   );
 }
@@ -1857,7 +1897,7 @@ export function Notice({ kind, children, onClose }: { kind: "ok" | "error" | "in
 /** Dönen halka; ekran okuyucuya "Yükleniyor" der */
 export function Spinner({ size = 16 }: { size?: number }) {
   return (
-    <span role="status" aria-label="Yükleniyor" style={{ display: "inline-flex", lineHeight: 0 }}>
+    <span role="status" aria-label={T.loading} style={{ display: "inline-flex", lineHeight: 0 }}>
       <SpinGlyph size={size} />
     </span>
   );

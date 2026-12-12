@@ -21,6 +21,40 @@ import { hasRoom } from "../drop";
 import type { IconName } from "../icons";
 import { IconButton } from "../shell/ui";
 import { duplicateBlock } from "../shortcuts";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    top: "üstte",
+    middle: "ortada",
+    bottom: "altta",
+    toolbar: (name: string) => `Blok: ${name}`,
+    write: "Yaz",
+    edit: "Düzenle",
+    valign: (where: string) => `Dikey hizala: ${where}`,
+    pin: "Sabitle",
+    up: "Yukarı",
+    down: "Aşağı",
+    duplicate: "Çoğalt",
+    remove: "Kaldır",
+    deleteKey: "Sil",
+  },
+  en: {
+    top: "top",
+    middle: "middle",
+    bottom: "bottom",
+    toolbar: (name: string) => `Block: ${name}`,
+    write: "Edit text",
+    edit: "Edit",
+    valign: (where: string) => `Vertical align: ${where}`,
+    pin: "Pin",
+    up: "Move up",
+    down: "Move down",
+    duplicate: "Duplicate",
+    remove: "Remove",
+    deleteKey: "Delete",
+  },
+});
 
 /**
  * Bloğun kopyası hemen ardına sığıyor mu (../shortcuts.ts `canDuplicate` ile aynı kural). Belgeden hesaplanır: çizim
@@ -41,9 +75,9 @@ const SPOT: Record<Handle, readonly [number, number]> = { nw: [0, 0], n: [0.5, 0
 
 /** Dikey hizalamanın sırası: üst → orta → alt → üst */
 const VALIGN: readonly { value: BlockLook["valign"]; icon: IconName; label: string }[] = [
-  { value: undefined, icon: "valign-top", label: "üstte" },
-  { value: "center", icon: "valign-middle", label: "ortada" },
-  { value: "bottom", icon: "valign-bottom", label: "altta" },
+  { value: undefined, icon: "valign-top", label: T.top },
+  { value: "center", icon: "valign-middle", label: T.middle },
+  { value: "bottom", icon: "valign-bottom", label: T.bottom },
 ];
 
 export interface BlockChromeProps {
@@ -117,24 +151,24 @@ export function BlockChrome({ store, doc, id, box, field, bare, dragging, quiet,
     <>
       {outline}
       {handles}
-      <div className="pfb-bar pfb-live" style={{ left, top: Math.max(GAP, Math.min(top, height - GAP - barHeight)) }} role="toolbar" aria-label={`Blok: ${BLOCKS.get(block.type)?.label ?? block.type}`}>
-        {field ? <IconButton icon="write" label="Yaz" tip="top" onClick={() => store.dispatch({ type: "edit", target: { id, field } })} /> : null}
-        <IconButton icon="pencil" label="Düzenle" tip="top" onClick={() => store.dispatch({ type: "panel", panel: { kind: "block", id } })} />
+      <div className="pfb-bar pfb-live" style={{ left, top: Math.max(GAP, Math.min(top, height - GAP - barHeight)) }} role="toolbar" aria-label={T.toolbar(BLOCKS.get(block.type)?.label ?? block.type)}>
+        {field ? <IconButton icon="write" label={T.write} tip="top" onClick={() => store.dispatch({ type: "edit", target: { id, field } })} /> : null}
+        <IconButton icon="pencil" label={T.edit} tip="top" onClick={() => store.dispatch({ type: "panel", panel: { kind: "block", id } })} />
         <span className="pfb-bar-sep" aria-hidden="true" />
         {grid ? (
           <>
-            <IconButton icon={current.icon} label={`Dikey hizala: ${current.label}`} tip="top" onClick={() => look({ valign: next.value })} />
-            <IconButton icon="pin" label="Sabitle" tip="top" active={pinned} onClick={() => look({ pin: pinned ? undefined : true })} />
+            <IconButton icon={current.icon} label={T.valign(current.label)} tip="top" onClick={() => look({ valign: next.value })} />
+            <IconButton icon="pin" label={T.pin} tip="top" active={pinned} onClick={() => look({ pin: pinned ? undefined : true })} />
           </>
         ) : (
           <>
-            <IconButton icon="arrow-up" label="Yukarı" keys={["Alt", "↑"]} tip="top" disabled={place.index === 0} onClick={() => store.dispatch({ type: "shift", id, by: -1 })} />
-            <IconButton icon="arrow-down" label="Aşağı" keys={["Alt", "↓"]} tip="top" disabled={place.index >= count - 1} onClick={() => store.dispatch({ type: "shift", id, by: 1 })} />
+            <IconButton icon="arrow-up" label={T.up} keys={["Alt", "↑"]} tip="top" disabled={place.index === 0} onClick={() => store.dispatch({ type: "shift", id, by: -1 })} />
+            <IconButton icon="arrow-down" label={T.down} keys={["Alt", "↓"]} tip="top" disabled={place.index >= count - 1} onClick={() => store.dispatch({ type: "shift", id, by: 1 })} />
           </>
         )}
         <span className="pfb-bar-sep" aria-hidden="true" />
-        <IconButton icon="duplicate" label="Çoğalt" keys={["⌘", "D"]} tip="top" disabled={!canCopy(doc, id)} onClick={() => duplicateBlock(store, id)} />
-        <IconButton icon="trash" label="Kaldır" keys={["Sil"]} tip="top" tone="danger" onClick={() => store.dispatch({ type: "remove", id })} />
+        <IconButton icon="duplicate" label={T.duplicate} keys={["⌘", "D"]} tip="top" disabled={!canCopy(doc, id)} onClick={() => duplicateBlock(store, id)} />
+        <IconButton icon="trash" label={T.remove} keys={[T.deleteKey]} tip="top" tone="danger" onClick={() => store.dispatch({ type: "remove", id })} />
       </div>
     </>
   );

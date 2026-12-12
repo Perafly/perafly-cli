@@ -12,8 +12,11 @@ import { SiteContentProvider } from "@site/client";
 import { requireSession } from "../panel/lib/session";
 import { getClientData, getSiteSource } from "@site/server";
 import { siteData, socialLinks } from "@site/data";
+import { texts } from "../i18n";
 
-export const metadata: Metadata = { title: "Sayfa tuvali", robots: { index: false, follow: false } };
+const T = texts({ tr: { title: "Sayfa tuvali" }, en: { title: "Page canvas" } });
+
+export const metadata: Metadata = { title: T.title, robots: { index: false, follow: false } };
 
 /*
  * Sayfa düzenleyicisinin tuvali. Düzenleyici (/admin/pages/edit) ve Sayfalar ekranı (/admin/pages) bu sayfayı kendi

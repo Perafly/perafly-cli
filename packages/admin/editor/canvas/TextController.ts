@@ -27,6 +27,12 @@ import type { Bridge } from "../bridge";
 import { blockElement } from "./locate";
 import { TextSession, type Resume } from "./TextSession";
 import { contentValue, type Content, type ParaState } from "./textValue";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: { variable: (name: string) => `Değişken: ${name}` },
+  en: { variable: (name: string) => `Variable: ${name}` },
+});
 
 /** Araç çubuğunun çizdiği: yazılan alan, bloğun ayarları ve seçimin hâli */
 export interface ToolbarState {
@@ -55,7 +61,7 @@ const RETRIES = 10;
 
 const sameTarget = (a: TextTarget | null, b: TextTarget | null): boolean => a === b || (a !== null && b !== null && a.id === b.id && a.field === b.field);
 
-const label = (name: string): string => `Değişken: ${VARIABLES.find((entry) => entry.name === name)?.label ?? name}`;
+const label = (name: string): string => T.variable(VARIABLES.find((entry) => entry.name === name)?.label ?? name);
 
 const escapeValue = (value: string): string => (typeof CSS !== "undefined" && CSS.escape ? CSS.escape(value) : value.replace(/["\\]/g, "\\$&"));
 

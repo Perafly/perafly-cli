@@ -40,6 +40,126 @@ import { SitePreview, queryOf } from "./SitePreview";
 import { menuRowId, outRowId, useNavDrag } from "./useNavDrag";
 import "./pages.css";
 import { UI_LANG } from "../lang";
+import { lower, texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    outInfo: "Sitede olan ama menüde olmayan sayfalar: ziyaretçi onlara ancak bir bağlantıyla ulaşır. Menüye almak için “Ana menü”ye sürükleyin.",
+    gone: "Bu satır artık menüde yok: menü başka bir yerden değişmiş olabilir. Sayfayı yenileyip yeniden deneyin.",
+    full: (max: number) => `Ana menü dolu: en çok ${max} satır olabilir.`,
+    leftMenu: (label: string) => `“${label}” menüden çıktı.`,
+    inMenu: (label: string, place: number) => `“${label}” ana menüde ${place}. sırada.`,
+    inFolder: (label: string, folder: string, place: number) => `“${label}”, “${folder}” açılır menüsünde ${place}. sırada.`,
+    folderRemoved: (label: string) => `“${label}” açılır menüsü menüden kaldırılır.`,
+    folderPages: (count: number) => `İçindeki ${count} sayfa “Menüde olmayanlar”a geçer.`,
+    folderLinks: (count: number) => `İçindeki ${count} bağlantı silinir.`,
+    navOff: "Rolünüz menüyü değiştiremiyor: site ayarlarını kaydetme yetkisi gerekir.",
+    fullHint: (full: string) => `${full} Önce bir satırı çıkarın ya da bir açılır menüye taşıyın.`,
+    navFailed: (error: string) => `Menü kaydedilemedi, değişiklik geri alındı. ${error}`,
+    menuAddFailed: (error: string) => `Sayfa oluşturuldu ama menüye eklenemedi. ${error}`,
+    dragHere: "Sayfaları buraya sürükleyin",
+    folderEmpty: "Bu açılır menü boş",
+    menuInfo: "Sitenin üst bilgisindeki menü, bu sırayla. Satırları sürükleyerek (ya da Alt ile ok tuşlarıyla) sıralayın, bir açılır menüye koyun ya da menüden çıkarın.",
+    menuUnsaved: "Menü henüz hiç kaydedilmedi: sitede koddaki menü görünüyor, ilk değişiklikte bu hâliyle kaydedilir.",
+    pages: "Sayfalar",
+    website: "Web sitesi",
+    search: "Sayfa ara",
+    searchLabel: "Sayfalarda ara",
+    searchPlaceholder: "Ad ya da adres",
+    noMatch: (query: string) => `“${query}” ile eşleşen sayfa yok.`,
+    mainMenu: "Ana menü",
+    addToMenu: "Menüye ekle",
+    page: "Sayfa",
+    link: "Bağlantı",
+    folder: "Açılır menü",
+    menuEmpty: "Menü boş",
+    out: "Menüde olmayanlar",
+    addPage: "Sayfa ekle",
+    allInMenu: "Bütün sayfalar menüde",
+    strays: "Sayfası olmayan kayıtlar",
+    straysInfo: "Bu kayıtların sitede sayfası yok: adresleri kullanılamıyor ya da başka bir sayfayla aynı. Silebilirsiniz.",
+    trialBefore: "Deneme modu: sayfaları görebilir ve düzenleyicide deneyebilirsiniz, ama kaydedemezsiniz. Kaydetmek için projede ",
+    trialAfter: " koleksiyonu açılmalı.",
+    navStillSaved: " Menüdeki değişiklikler yine de kaydedilir.",
+    moveHint: "Alt ile yukarı ya da aşağı ok tuşu satırı menüde bir adım taşır.",
+    noPages: "Henüz sayfa yok",
+    noPagesAdd: "Soldaki artı düğmesiyle ilk sayfayı ekleyin.",
+    noPagesShown: "Bu sitede gösterilecek bir sayfa bulunamadı.",
+    confirmDelete: "Sayfa silinsin mi?",
+    delete: "Sil",
+    deleteBody: (name: string, path: string) => `“${name}” sayfası (${path}) kalıcı olarak silinir. Bu geri alınamaz.`,
+    confirmDiscard: "Kayıt silinsin mi?",
+    untitled: "Adsız kayıt",
+    discardBody: (title: string) => `“${title}” kaydı kalıcı olarak silinir. Bu geri alınamaz.`,
+    confirmUnlink: "Menüden kaldırılsın mı?",
+    remove: "Kaldır",
+    unlinkBody: (label: string) => `“${label}” bağlantısı menüden kaldırılır.`,
+    missingBody: (label: string) => `“${label}” sitede yok: menüdeki satırı kaldırılır.`,
+    confirmUnfolder: "Açılır menü kaldırılsın mı?",
+    collapse: "Daralt",
+    expand: "Genişlet",
+    noPath: "Adres yok",
+    discard: "Kaydı sil",
+  },
+  en: {
+    outInfo: "Pages that are on the site but not in the menu: visitors can only reach them through a link. Drag them to “Main menu” to add them.",
+    gone: "This item is no longer in the menu: the menu may have been changed elsewhere. Refresh the page and try again.",
+    full: (max: number) => `The main menu is full: it can have at most ${max} items.`,
+    leftMenu: (label: string) => `“${label}” removed from the menu.`,
+    inMenu: (label: string, place: number) => `“${label}” is now at position ${place} in the main menu.`,
+    inFolder: (label: string, folder: string, place: number) => `“${label}” is now at position ${place} in the “${folder}” dropdown.`,
+    folderRemoved: (label: string) => `The “${label}” dropdown will be removed from the menu.`,
+    folderPages: (count: number) => (count === 1 ? "The page in it moves to “Not in menu”." : `The ${count} pages in it move to “Not in menu”.`),
+    folderLinks: (count: number) => (count === 1 ? "The link in it will be deleted." : `The ${count} links in it will be deleted.`),
+    navOff: "Your role can't change the menu: it requires permission to save site settings.",
+    fullHint: (full: string) => `${full} Remove an item first, or move one into a dropdown.`,
+    navFailed: (error: string) => `Couldn't save the menu, so the change was undone. ${error}`,
+    menuAddFailed: (error: string) => `The page was created but couldn't be added to the menu. ${error}`,
+    dragHere: "Drag pages here",
+    folderEmpty: "This dropdown is empty",
+    menuInfo: "The menu in the site header, in this order. Drag items (or use Alt with the arrow keys) to reorder them, put them in a dropdown or take them out of the menu.",
+    menuUnsaved: "The menu hasn't been saved yet: the site shows the menu from the code, and it's saved as shown here with your first change.",
+    pages: "Pages",
+    website: "Website",
+    search: "Search pages",
+    searchLabel: "Search pages",
+    searchPlaceholder: "Name or URL",
+    noMatch: (query: string) => `No pages match “${query}”.`,
+    mainMenu: "Main menu",
+    addToMenu: "Add to menu",
+    page: "Page",
+    link: "Link",
+    folder: "Dropdown",
+    menuEmpty: "The menu is empty",
+    out: "Not in menu",
+    addPage: "Add page",
+    allInMenu: "All pages are in the menu",
+    strays: "Records without a page",
+    straysInfo: "These records have no page on the site: their URL can't be used or is the same as another page's. You can delete them.",
+    trialBefore: "Demo mode: you can view pages and try them in the editor, but you can't save. To save, the ",
+    trialAfter: " collection must be enabled in the project.",
+    navStillSaved: " Changes to the menu are still saved.",
+    moveHint: "Alt with the up or down arrow key moves the item one step in the menu.",
+    noPages: "No pages yet",
+    noPagesAdd: "Add the first page with the plus button on the left.",
+    noPagesShown: "There are no pages to show on this site.",
+    confirmDelete: "Delete page?",
+    delete: "Delete",
+    deleteBody: (name: string, path: string) => `“${name}” (${path}) will be permanently deleted. This can't be undone.`,
+    confirmDiscard: "Delete record?",
+    untitled: "Untitled record",
+    discardBody: (title: string) => `“${title}” will be permanently deleted. This can't be undone.`,
+    confirmUnlink: "Remove from menu?",
+    remove: "Remove",
+    unlinkBody: (label: string) => `The “${label}” link will be removed from the menu.`,
+    missingBody: (label: string) => `“${label}” isn't on the site, so its menu item will be removed.`,
+    confirmUnfolder: "Remove dropdown?",
+    collapse: "Collapse",
+    expand: "Expand",
+    noPath: "No URL",
+    discard: "Delete record",
+  },
+});
 
 export { queryOf };
 
@@ -81,9 +201,9 @@ export interface PagesScreenProps {
   settings?: boolean | "seo";
 }
 
-const OUT_INFO = "Sitede olan ama menüde olmayan sayfalar: ziyaretçi onlara ancak bir bağlantıyla ulaşır. Menüye almak için “Ana menü”ye sürükleyin.";
-const GONE = "Bu satır artık menüde yok: menü başka bir yerden değişmiş olabilir. Sayfayı yenileyip yeniden deneyin.";
-const FULL = `Ana menü dolu: en çok ${NAV_LIMITS.items} satır olabilir.`;
+const OUT_INFO = T.outInfo;
+const GONE = T.gone;
+const FULL = T.full(NAV_LIMITS.items);
 
 type GroupId = "menu" | "out" | "strays";
 
@@ -101,7 +221,7 @@ type Dialog =
   | { kind: "unlink"; key: string }
   | { kind: "unfolder"; key: string };
 
-const fold = (text: string): string => text.toLocaleLowerCase("tr");
+const fold = (text: string): string => lower(text);
 
 const toggled = <T,>(set: ReadonlySet<T>, value: T): ReadonlySet<T> => {
   const next = new Set(set);
@@ -113,17 +233,17 @@ const without = <T,>(set: ReadonlySet<T>, value: T): ReadonlySet<T> => (set.has(
 
 /** Ekran okuyucunun duyurusu: klavyeyle taşınan satırın yeni yeri */
 const placeText = (moved: NavMoved, label: string): string => {
-  if (!moved.at) return `“${label}” menüden çıktı.`;
-  if (moved.at.folder === null) return `“${label}” ana menüde ${moved.at.index + 1}. sırada.`;
+  if (!moved.at) return T.leftMenu(label);
+  if (moved.at.folder === null) return T.inMenu(label, moved.at.index + 1);
   const folder = moved.nav.main[moved.at.folder];
-  return `“${label}”, “${folder?.kind === "folder" ? folder.label : ""}” açılır menüsünde ${moved.at.index + 1}. sırada.`;
+  return T.inFolder(label, folder?.kind === "folder" ? folder.label : "", moved.at.index + 1);
 };
 
 /** Açılır menüyü kaldırma onayının metni: içindeki sayfalar menünün dışına geçer, bağlantılar silinir */
 const folderText = (folder: NavFolder, exists: (path: string) => boolean): string => {
   const pages = folder.items.filter((item) => item.kind === "page" && exists(item.path)).length;
   const links = folder.items.filter((item) => item.kind === "link").length;
-  return [`“${folder.label}” açılır menüsü menüden kaldırılır.`, pages ? `İçindeki ${pages} sayfa “Menüde olmayanlar”a geçer.` : "", links ? `İçindeki ${links} bağlantı silinir.` : ""].filter(Boolean).join(" ");
+  return [T.folderRemoved(folder.label), pages ? T.folderPages(pages) : "", links ? T.folderLinks(links) : ""].filter(Boolean).join(" ");
 };
 
 export function PagesScreen({ pages, strays, current, available, drafts, rights, styles, source, theme, site, nav, navSaved, canvas = "/admin/canvas", editor = "/admin/pages/edit", settings = false }: PagesScreenProps) {
@@ -166,8 +286,8 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
   const canAdd = available && rights.create;
   const canNav = styles;
   const movable = canNav && !filtering;
-  const navOff = canNav ? null : "Rolünüz menüyü değiştiremiyor: site ayarlarını kaydetme yetkisi gerekir.";
-  const addOff = navOff ?? (isFull(shownNav) ? `${FULL} Önce bir satırı çıkarın ya da bir açılır menüye taşıyın.` : null);
+  const navOff = canNav ? null : T.navOff;
+  const addOff = navOff ?? (isFull(shownNav) ? T.fullHint(FULL) : null);
   const links: PageLink[] = pages.map((page) => ({ href: page.path, label: page.name }));
 
   /** Menüdeki satırın adı: sayfa menü adıyla (yoksa kendi adıyla), bağlantı kendi adıyla */
@@ -203,7 +323,7 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
     startNav(async () => {
       showNav(next);
       const answer = await call(() => saveNav(next));
-      if (!answer.ok) setNavError(`Menü kaydedilemedi, değişiklik geri alındı. ${answer.error}`);
+      if (!answer.ok) setNavError(T.navFailed(answer.error));
     });
   };
 
@@ -222,7 +342,7 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
     if (navPaths(shownNav).has(path)) return;
     const next = appendItem(shownNav, { kind: "page", path });
     const answer = next ? await call(() => saveNav(next)) : { ok: false as const, error: FULL };
-    if (!answer.ok) setNavError(`Sayfa oluşturuldu ama menüye eklenemedi. ${answer.error}`);
+    if (!answer.ok) setNavError(T.menuAddFailed(answer.error));
   };
 
   /** Taşınan satır görünür kalır (girdiği açılır menü ve grup açılır); klavyede odak onunla gider ve yeri duyurulur */
@@ -353,7 +473,7 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
               {item.items.length === 0 ? (
                 <li>
                   <EmptyFolder folder={index} drop={drop}>
-                    {canNav ? "Sayfaları buraya sürükleyin" : "Bu açılır menü boş"}
+                    {canNav ? T.dragHere : T.folderEmpty}
                   </EmptyFolder>
                 </li>
               ) : null}
@@ -365,8 +485,8 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
   );
 
   const menuInfo = [
-    "Sitenin üst bilgisindeki menü, bu sırayla. Satırları sürükleyerek (ya da Alt ile ok tuşlarıyla) sıralayın, bir açılır menüye koyun ya da menüden çıkarın.",
-    navSaved ? "" : "Menü henüz hiç kaydedilmedi: sitede koddaki menü görünüyor, ilk değişiklikte bu hâliyle kaydedilir.",
+    T.menuInfo,
+    navSaved ? "" : T.menuUnsaved,
     navOff ?? "",
   ]
     .filter(Boolean)
@@ -374,18 +494,18 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
 
   return (
     <div lang={UI_LANG} className={cx("pfs pfp", drag.view && "is-dragging")}>
-      <nav className="pfp-side" aria-label="Sayfalar">
+      <nav className="pfp-side" aria-label={T.pages}>
         <div ref={scroller} className="pfp-side-scroll">
           <Link href="/admin/website" className="pfp-back">
             <Icon name="chevronLeft" size={16} />
-            <span>Web sitesi</span>
+            <span>{T.website}</span>
           </Link>
           <div className="pfp-head">
-            <h1 className="pfp-h1">Sayfalar</h1>
+            <h1 className="pfp-h1">{T.pages}</h1>
             <IconButton
               ref={searchButton}
               icon="search"
-              label="Sayfa ara"
+              label={T.search}
               active={searching}
               aria-controls={searching ? searchId : undefined}
               onClick={() => (searching ? closeSearch() : setSearching(true))}
@@ -402,16 +522,16 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
                 }
               }}
             >
-              <TextBox type="search" size="sm" icon="search" value={query} onChange={setQuery} label="Sayfalarda ara" placeholder="Ad ya da adres" autoFocus />
+              <TextBox type="search" size="sm" icon="search" value={query} onChange={setQuery} label={T.searchLabel} placeholder={T.searchPlaceholder} autoFocus />
             </div>
           ) : null}
 
-          {nothing ? <p className="pfp-none">“{query.trim()}” ile eşleşen sayfa yok.</p> : null}
+          {nothing ? <p className="pfp-none">{T.noMatch(query.trim())}</p> : null}
 
           {!filtering || menuShown > 0 ? (
             <PageGroup
               ref={menuGroup}
-              title="Ana menü"
+              title={T.mainMenu}
               info={menuInfo}
               open={isOpen("menu")}
               locked={filtering}
@@ -420,14 +540,14 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
               onToggle={() => toggleGroup("menu")}
               add={
                 <>
-                  <IconButton ref={addButton} icon="plus" label="Menüye ekle" size="sm" off={addOff ?? undefined} aria-haspopup="menu" aria-expanded={adding} onClick={() => setAdding((open) => !open)} />
-                  <Popover open={adding} onClose={() => setAdding(false)} anchor={addButton} label="Menüye ekle" side="bottom" align="end">
+                  <IconButton ref={addButton} icon="plus" label={T.addToMenu} size="sm" off={addOff ?? undefined} aria-haspopup="menu" aria-expanded={adding} onClick={() => setAdding((open) => !open)} />
+                  <Popover open={adding} onClose={() => setAdding(false)} anchor={addButton} label={T.addToMenu} side="bottom" align="end">
                     <Menu
-                      label="Menüye ekle"
+                      label={T.addToMenu}
                       items={[
-                        { id: "page", label: "Sayfa", icon: "page", disabled: !canAdd },
-                        { id: "link", label: "Bağlantı", icon: "link" },
-                        { id: "folder", label: "Açılır menü", icon: "folder" },
+                        { id: "page", label: T.page, icon: "page", disabled: !canAdd },
+                        { id: "link", label: T.link, icon: "link" },
+                        { id: "folder", label: T.folder, icon: "folder" },
                       ]}
                       onSelect={chooseAdd}
                     />
@@ -435,20 +555,20 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
                 </>
               }
             >
-              {shownNav.main.length > 0 ? menuList : <p className="pfp-empty">{canNav ? "Sayfaları buraya sürükleyin" : "Menü boş"}</p>}
+              {shownNav.main.length > 0 ? menuList : <p className="pfp-empty">{canNav ? T.dragHere : T.menuEmpty}</p>}
             </PageGroup>
           ) : null}
 
           {!filtering || outShown.length > 0 ? (
             <PageGroup
               ref={outGroup}
-              title="Menüde olmayanlar"
+              title={T.out}
               info={OUT_INFO}
               open={isOpen("out")}
               locked={filtering}
               drop={mark?.kind === "group" && mark.group === "out"}
               onToggle={() => toggleGroup("out")}
-              add={canAdd ? <IconButton icon="plus" label="Sayfa ekle" size="sm" onClick={() => setDialog({ kind: "add", menu: false })} /> : null}
+              add={canAdd ? <IconButton icon="plus" label={T.addPage} size="sm" onClick={() => setDialog({ kind: "add", menu: false })} /> : null}
             >
               {outShown.length > 0 ? (
                 <ul className="pfp-rows">
@@ -457,15 +577,15 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
                   ))}
                 </ul>
               ) : (
-                <p className="pfp-empty">Bütün sayfalar menüde</p>
+                <p className="pfp-empty">{T.allInMenu}</p>
               )}
             </PageGroup>
           ) : null}
 
           {lost.length > 0 ? (
             <PageGroup
-              title="Sayfası olmayan kayıtlar"
-              info="Bu kayıtların sitede sayfası yok: adresleri kullanılamıyor ya da başka bir sayfayla aynı. Silebilirsiniz."
+              title={T.strays}
+              info={T.straysInfo}
               open={isOpen("strays")}
               locked={filtering}
               onToggle={() => toggleGroup("strays")}
@@ -495,15 +615,17 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
             ) : null}
             {available ? null : (
               <Notice kind="info">
-                Deneme modu: sayfaları görebilir ve düzenleyicide deneyebilirsiniz, ama kaydedemezsiniz. Kaydetmek için projede <code>pages</code> koleksiyonu açılmalı.
-                {canNav ? " Menüdeki değişiklikler yine de kaydedilir." : null}
+                {T.trialBefore}
+                <code>pages</code>
+                {T.trialAfter}
+                {canNav ? T.navStillSaved : null}
               </Notice>
             )}
           </div>
         ) : null}
 
         <p id={hintId} className="pfs-vh">
-          Alt ile yukarı ya da aşağı ok tuşu satırı menüde bir adım taşır.
+          {T.moveHint}
         </p>
         <p className="pfs-vh" role="status">
           {said}
@@ -515,7 +637,7 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
           <SitePreview current={current} styles={styles} editor={editor} canvas={canvas} stamp={JSON.stringify(nav)} />
         ) : (
           <div className="pfp-none">
-            <Empty icon="page" title="Henüz sayfa yok" text={canAdd ? "Soldaki artı düğmesiyle ilk sayfayı ekleyin." : "Bu sitede gösterilecek bir sayfa bulunamadı."} />
+            <Empty icon="page" title={T.noPages} text={canAdd ? T.noPagesAdd : T.noPagesShown} />
           </div>
         )}
       </main>
@@ -543,13 +665,13 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
         />
       ) : null}
       {deletePage ? (
-        <ConfirmModal title="Sayfa silinsin mi?" action="Sil" onClose={close} onConfirm={() => removePage(deletePage)}>
-          “{deletePage.name}” sayfası ({deletePage.path}) kalıcı olarak silinir. Bu geri alınamaz.
+        <ConfirmModal title={T.confirmDelete} action={T.delete} onClose={close} onConfirm={() => removePage(deletePage)}>
+          {T.deleteBody(deletePage.name, deletePage.path)}
         </ConfirmModal>
       ) : null}
       {discard ? (
-        <ConfirmModal title="Kayıt silinsin mi?" action="Sil" onClose={close} onConfirm={() => discardStray(discard)}>
-          “{discard.title || "Adsız kayıt"}” kaydı kalıcı olarak silinir. Bu geri alınamaz.
+        <ConfirmModal title={T.confirmDiscard} action={T.delete} onClose={close} onConfirm={() => discardStray(discard)}>
+          {T.discardBody(discard.title || T.untitled)}
         </ConfirmModal>
       ) : null}
       {dialog?.kind === "link" && (dialog.key === null || spotItem?.kind === "link") ? (
@@ -570,12 +692,12 @@ export function PagesScreen({ pages, strays, current, available, drafts, rights,
         />
       ) : null}
       {dialog?.kind === "unlink" && spot && spotItem && spotItem.kind !== "folder" ? (
-        <ConfirmModal title="Menüden kaldırılsın mı?" action="Kaldır" onClose={close} onConfirm={() => writeNav(removeAt(shownNav, spot), GONE)}>
-          {spotItem.kind === "link" ? `“${spotItem.label}” bağlantısı menüden kaldırılır.` : `“${entryLabel(spotItem)}” sitede yok: menüdeki satırı kaldırılır.`}
+        <ConfirmModal title={T.confirmUnlink} action={T.remove} onClose={close} onConfirm={() => writeNav(removeAt(shownNav, spot), GONE)}>
+          {spotItem.kind === "link" ? T.unlinkBody(spotItem.label) : T.missingBody(entryLabel(spotItem))}
         </ConfirmModal>
       ) : null}
       {dialog?.kind === "unfolder" && spot && spotItem?.kind === "folder" ? (
-        <ConfirmModal title="Açılır menü kaldırılsın mı?" action="Kaldır" onClose={close} onConfirm={() => writeNav(removeAt(shownNav, spot), GONE)}>
+        <ConfirmModal title={T.confirmUnfolder} action={T.remove} onClose={close} onConfirm={() => writeNav(removeAt(shownNav, spot), GONE)}>
           {folderText(spotItem, exists)}
         </ConfirmModal>
       ) : null}
@@ -620,7 +742,7 @@ function PageGroup({
           {add}
           <IconButton
             icon={open ? "chevronUp" : "chevronDown"}
-            label={open ? "Daralt" : "Genişlet"}
+            label={open ? T.collapse : T.expand}
             size="sm"
             disabled={locked}
             aria-expanded={open}
@@ -645,12 +767,12 @@ function StrayRow({ stray, onDiscard }: { stray: StrayRecord; onDiscard: (() => 
       <Icon name="warn" size={18} />
       <span className="pfp-stray-text">
         <span id={labelId} className="pfp-row-label">
-          {stray.title || "Adsız kayıt"}
+          {stray.title || T.untitled}
         </span>
-        <span className="pfp-stray-path">{stray.path || "Adres yok"}</span>
+        <span className="pfp-stray-path">{stray.path || T.noPath}</span>
       </span>
       <InfoDot text={stray.reason} />
-      {onDiscard ? <IconButton icon="trash" label="Kaydı sil" size="sm" className="pfp-row-tool pfp-row-end" aria-describedby={labelId} onClick={onDiscard} /> : null}
+      {onDiscard ? <IconButton icon="trash" label={T.discard} size="sm" className="pfp-row-tool pfp-row-end" aria-describedby={labelId} onClick={onDiscard} /> : null}
     </li>
   );
 }

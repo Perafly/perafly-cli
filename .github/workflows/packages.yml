@@ -3,8 +3,11 @@ name: Packages
 # Sitelerin kurduğu iki paketin yayını (CLI'ınki release.yml'dir):
 #   site-v<sürüm>   → packages/site  (@perafly/site)
 #   admin-v<sürüm>  → packages/admin (@perafly/admin; eş bağımlılığı @perafly/site önce yayımlanmış olmalı)
-# Etiketteki sürüm paketin package.json sürümüyle aynı olmalıdır. Testten geçen paket npm'e --provenance ile gider;
-# NPM_TOKEN yoksa yayın adımı atlanır. Paketlerin derleme ve test araçları kök depodadır (npm ci kökte).
+# Etiketteki sürüm paketin package.json sürümüyle aynı olmalıdır. Testten geçen paket npm'e belirteçsiz gider: npm'in
+# güvenilir yayıncısı (OIDC; paketin npmjs.com ayarında bu depo ve bu dosya adı tanımlı olmalı) ile aşamalı yayın
+# (`npm stage publish`). Sürüm npm'de onaya düşer; paket sahibi npmjs.com'da (Staged Packages) ya da `npm stage
+# approve` ile iki adımlı doğrulamayla açar. Kaynak doğrulaması (provenance) kendiliğinden eklenir. Sürüm npm'de zaten
+# varsa yayın atlanır (eski sürüme sonradan etiket atmak güvenlidir). Paketlerin derleme ve test araçları kök depodadır.
 
 on:
   push:
@@ -61,20 +64,27 @@ jobs:
       - name: Test @perafly/admin
         if: steps.pkg.outputs.dir == 'packages/admin'
         run: npm test --prefix packages/admin
-      - name: Check prerequisites
+      - name: Already on npm?
         id: gate
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        working-directory: ${{ steps.pkg.outputs.dir }}
         run: |
-          if [ -z "$NPM_TOKEN" ]; then
-            echo "::notice::NPM_TOKEN is not set; npm publish skipped."
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
+            echo "::notice::$name@$version is already on npm; nothing to publish."
             echo "publish=false" >> "$GITHUB_OUTPUT"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Publish
+      # Aşamalı yayın npm 11.15'i, güvenilir yayıncı 11.5.1'i ister; Node 24'le gelen npm daha eski olabilir
+      - name: npm 11.15 or later
+        if: steps.gate.outputs.publish == 'true'
+        run: npm install -g npm@^11.15.0
+      - name: Stage on npm (the package owner approves on npmjs.com)
         if: steps.gate.outputs.publish == 'true'
         working-directory: ${{ steps.pkg.outputs.dir }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --provenance --access public
+        run: |
+          npm stage publish || {
+            echo "::error::npm refused the staged publish. On npmjs.com, add a trusted publisher to this package: GitHub Actions, repository $GITHUB_REPOSITORY, workflow packages.yml (README §8.3)."
+            exit 1
+          }

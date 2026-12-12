@@ -10,8 +10,8 @@ edit the page visually.
 - **Three entry points.** `@perafly/site` (client, helpers), `@perafly/site/next` (Next.js App Router),
   `@perafly/site/react` (the Studio bridge loader).
 
-> Status: `0.1.0`, not on npm yet. The example site in this repository (`examples/content-site`) carries a built
-> copy in `vendor/perafly-site/`; after changing `src/`, refresh it with `npm run example:sync` at the repository root.
+> Status: `0.1.0` on npm (`npm install @perafly/site`); `0.2.0` ready, not published (store, cart, traffic summary). The
+> example site in this repository (`examples/content-site`) installs it from npm, together with `@perafly/admin`.
 
 ## Contents
 
@@ -20,6 +20,8 @@ edit the page visually.
 3. [Drafts, publishing and revisions](#3-drafts-publishing-and-revisions)
 4. [Site users, roles and your own admin panel](#4-site-users-roles-and-your-own-admin-panel)
 5. [Media](#5-media)
+   - [Store](#5a-store)
+   - [Traffic summary](#5b-traffic-summary)
 6. [Next.js helpers](#6-nextjs-helpers)
 7. [Visual editing: `data-pf` and the edit bridge](#7-visual-editing-data-pf-and-the-edit-bridge)
 8. [Errors and limits](#8-errors-and-limits)
@@ -230,11 +232,13 @@ panel can show the role read-only instead of letting the save fail. The server s
 Every user has a role. A role that people still have cannot be deleted (`role_in_use`): give them another one first.
 A session's `role` is `null` for a team member (their rights come from the team role) and in a preview session.
 
-Invitation and reset links open Studio's password page by default. To use your own page, set the project's
-`setPasswordPath`; the link becomes `https://<site><path>?token=pfi_…` and your page calls `auth.setPassword`.
+Invitation and reset links open the site's own password page: `https://<site>/admin/set-password?token=pfi_…` by
+default (the page of `@perafly/admin`), or the project's `setPasswordPath` if it is set. That page calls
+`auth.setPassword`.
 
-A complete panel built this way is the example site in this repository: `examples/content-site` (`app/admin` for the
-pages and Server Actions, `lib/admin` for the session cookie and the schema-driven form).
+You rarely need to build this yourself: `@perafly/admin` is the finished panel every Perafly site can install at its own
+`/admin` (content, files, users, roles, account; Turkish or English). The example site in this repository uses it
+(`examples/content-site`).
 
 ## 5. Media
 
@@ -247,6 +251,59 @@ await me.media.delete({ path: "public/b.jpg" });
 
 Files under `public/` are served at `https://<site>/_files/<path after public/>`; that is the `src` to store in an
 `image` field (`object.url`, or the path `/_files/images/hero.jpg`).
+
+## 5a. Store
+
+A site can sell. Products, orders, discounts and customers are the project's own collections (set them up once with
+`perafly store setup`); the site reads products like any collection. What a collection can't do safely is Perafly's:
+checkout prices the order on the server, holds the stock for 30 minutes and opens a payment page on the **site owner's**
+Efespay account (the key is connected once with `perafly store payments connect`; it never reaches the site).
+
+```tsx
+"use client";
+import { createClient, createCart, formatMoney } from "@perafly/site";
+import { useCart } from "@perafly/site/react";
+
+const perafly = createClient({ project: process.env.NEXT_PUBLIC_PERAFLY_PROJECT_ID!, key: process.env.NEXT_PUBLIC_PERAFLY_KEY });
+const cart = createCart(); // localStorage; product references and quantities only, never prices
+
+export function AddToCart({ product }: { product: string }) {
+    const { add } = useCart(cart);
+    return <button onClick={() => add(product)}>Add to cart</button>;
+}
+
+export async function pay(customer: { email: string; name: string; shippingAddress: { line1: string; city: string } }) {
+    const { paymentUrl } = await perafly.store.checkout({ lines: cart.lines(), ...customer, locale: "en" });
+    location.assign(paymentUrl); // Efespay's hosted page; it returns to the store's success path
+}
+```
+
+The thank-you page reads the order with the view token the payment page appends (`?order=rec_…&token=pfv_…`):
+
+```ts
+import { orderFromReturnUrl } from "@perafly/site";
+const ref = orderFromReturnUrl(location.href);
+if (ref) {
+    const order = await perafly.store.order(ref.order, ref.token); // no customer details come back
+    if (order.status === "paid") cart.clear();
+}
+```
+
+| Call | Credential | What it does |
+| --- | --- | --- |
+| `store.checkout(input)` | publishable key | Lines (record id or slug, 1–99 each), customer, address, optional discount code → `{ order, paymentUrl }` |
+| `store.order(id, token)` | none (the view token) | The order for the thank-you page |
+| `store.settings()` | site session or team key | Currency, shipping, return paths, whether payments are connected |
+| `store.fulfill(id, input)` | team key, or a session whose role updates `orders` | Marks a paid order as shipped and emails the customer |
+
+Errors carry a stable `code`: `store_out_of_stock` (`available`), `store_product_unavailable`, `store_discount_invalid`
+(`reason`), `store_payments_not_configured`, `store_payment_unavailable` (nothing was charged, the stock was put back).
+
+## 5b. Traffic summary
+
+`analytics({ range })` (`7d`, `30d` default, `90d`) returns page views and visitors with the previous period, a daily
+series, top pages and referrers. A site session needs the `analytics` permission (the `admin` role has it); a team key
+needs `usage.read`. `measured: false` means the host's traffic is not collected yet.
 
 ## 6. Next.js helpers
 
@@ -379,8 +436,9 @@ npm test            # vitest; `next` and `react` are replaced with in-memory stu
 npm run build       # dist/ (ESM + types)
 ```
 
-The build tools are the CLI repository's own (run `npm install` at the repository root). Two copies follow this
-source and are refreshed by a script, never edited by hand: the example site's (`npm run example:sync` here; the
-repository's `test/example.test.ts` fails when it is stale) and Studio's (`npm run studio:sdk` in `perafly-frontend`).
+The build tools are the CLI repository's own (run `npm install` at the repository root). One copy follows this source
+and is refreshed by a script, never edited by hand: Studio's (`npm run studio:sdk` in `perafly-frontend`). The example
+site installs the package from npm; to try an unpublished change in a site, use `npm run admin:pack -- --to <site>
+--install` at the repository root (it packs this package together with `@perafly/admin`).
 The Studio side of the protocol lives in `perafly-frontend` (`public/studio/bridge.js` and the Studio pages); the API
 contract is `perafly-backend/docs/API.md` §20 and §23.

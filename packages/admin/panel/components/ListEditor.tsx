@@ -10,12 +10,35 @@
  * Görünüş arayüz takımındandır: girdiler gri dolgulu kutu, satır araçları simge düğmesi, "Ekle" çerçeveli büyük harfli
  * küçük düğme (../../docs/reference.md §8).
  */
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import type { Field } from "@perafly/site";
 import { Icon } from "../../editor/icons";
 import { Button, IconButton, cx } from "../../editor/shell/ui";
+import { texts } from "../../i18n";
 import { emptyListItem, fieldLabel, listShape, parseList, type ListItem } from "../lib/fields";
+import { useSignalChange } from "./changes";
 import "../styles/fields.css";
+
+const T = texts({
+    tr: {
+        item: (label: string, position: number) => `${label}, ${position}. öge`,
+        required: " (zorunlu)",
+        up: (position: number) => `${position}. ögeyi yukarı taşı`,
+        down: (position: number) => `${position}. ögeyi aşağı taşı`,
+        remove: (position: number) => `${position}. ögeyi sil`,
+        empty: "Henüz öge yok.",
+        add: "Ekle",
+    },
+    en: {
+        item: (label: string, position: number) => `${label}, item ${position}`,
+        required: " (required)",
+        up: (position: number) => `Move item ${position} up`,
+        down: (position: number) => `Move item ${position} down`,
+        remove: (position: number) => `Delete item ${position}`,
+        empty: "No items yet.",
+        add: "Add",
+    },
+});
 
 interface Props {
     id: string;
@@ -137,6 +160,10 @@ export function ListEditor({ id, field, name, value, disabled, invalid, describe
     });
     /** "Ekle" ile gelen satır: ilk girdisi odağı alır */
     const [added, setAdded] = useState<number | null>(null);
+    const hidden = useRef<HTMLInputElement>(null);
+    const json = JSON.stringify(list.rows.map((row) => row.value));
+    // Değer programla değişir (ekle, taşı, sil, satırdaki girdi): formun değişiklik izlemesine söylenir
+    useSignalChange(hidden, json);
     if (!shape) return null;
 
     const { rows } = list;
@@ -161,7 +188,7 @@ export function ListEditor({ id, field, name, value, disabled, invalid, describe
 
     return (
         <div className="pfc-list" id={id} role="group" aria-label={label} aria-describedby={describedBy}>
-            <input type="hidden" name={name} value={JSON.stringify(rows.map((row) => row.value))} disabled={disabled} />
+            <input ref={hidden} type="hidden" name={name} value={json} disabled={disabled} />
             {rows.length ? (
                 <ol className="pfc-list-items">
                     {rows.map((row, index) => (
@@ -176,7 +203,7 @@ export function ListEditor({ id, field, name, value, disabled, invalid, describe
                                     value={row.value as string}
                                     onChange={(next) => change(row.key, next)}
                                     disabled={disabled}
-                                    label={`${label}, ${index + 1}. öge`}
+                                    label={T.item(label, index + 1)}
                                     labelled={false}
                                     autoFocus={added === row.key}
                                     invalid={invalid?.index === index}
@@ -194,7 +221,7 @@ export function ListEditor({ id, field, name, value, disabled, invalid, describe
                                             >
                                                 <label htmlFor={controlId} className="pfc-sublabel">
                                                     {fieldLabel(sub)}
-                                                    {sub.required ? <span className="pfc-req"> (zorunlu)</span> : null}
+                                                    {sub.required ? <span className="pfc-req">{T.required}</span> : null}
                                                 </label>
                                                 <Control
                                                     id={controlId}
@@ -216,21 +243,21 @@ export function ListEditor({ id, field, name, value, disabled, invalid, describe
                             )}
                             {disabled ? null : (
                                 <div className="pfc-list-tools">
-                                    <IconButton icon="arrowUp" size="sm" label={`${index + 1}. ögeyi yukarı taşı`} onClick={() => move(index, -1)} disabled={index === 0} />
-                                    <IconButton icon="arrowDown" size="sm" label={`${index + 1}. ögeyi aşağı taşı`} onClick={() => move(index, 1)} disabled={index === rows.length - 1} />
-                                    <IconButton icon="trash" size="sm" tone="danger" label={`${index + 1}. ögeyi sil`} onClick={() => remove(row.key)} />
+                                    <IconButton icon="arrowUp" size="sm" label={T.up(index + 1)} onClick={() => move(index, -1)} disabled={index === 0} />
+                                    <IconButton icon="arrowDown" size="sm" label={T.down(index + 1)} onClick={() => move(index, 1)} disabled={index === rows.length - 1} />
+                                    <IconButton icon="trash" size="sm" tone="danger" label={T.remove(index + 1)} onClick={() => remove(row.key)} />
                                 </div>
                             )}
                         </li>
                     ))}
                 </ol>
             ) : (
-                <p className="pfc-list-empty">Henüz öge yok.</p>
+                <p className="pfc-list-empty">{T.empty}</p>
             )}
             {disabled ? null : (
                 <div className="pfc-list-foot">
                     <Button variant="outline" upper icon="plus" onClick={add} disabled={rows.length >= max}>
-                        Ekle
+                        {T.add}
                     </Button>
                     <span className="pfc-list-count">
                         {rows.length} / {max}

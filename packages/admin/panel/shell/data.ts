@@ -4,17 +4,23 @@
  *
  * Yalnız sunucuda: sayfa düzenleyicisinin modülünü içe aktarır (`server-only`).
  */
-import { can, canManageUsers, canMedia, isPeraflyError, type Grants } from "@perafly/site";
+import { can, canManageUsers, canMedia, canReadAnalytics, isPeraflyError, type Grants } from "@perafly/site";
 import { SETTINGS } from "../../pages/admin";
 import { builderEnabled } from "../../pages/enabled";
+import { hasStore, type StoreCollectionShape } from "../lib/store";
 import type { Access } from "./model";
 
-/** Oturumdaki rolün görebildikleri. Yalnız neyin çizileceğine karar verir; neye izin verildiğini API denetler */
-export const accessOf = (grants: Grants): Access => ({
+/**
+ * Oturumdaki rolün görebildikleri. Yalnız neyin çizileceğine karar verir; neye izin verildiğini API denetler. Mağazanın
+ * kurulu olup olmadığı rolün okuyabildiği koleksiyonlardan anlaşılır (`readableCollections()`; okunamadıysa boş liste).
+ */
+export const accessOf = (grants: Grants, collections: readonly StoreCollectionShape[]): Access => ({
     builder: builderEnabled(),
     media: canMedia(grants),
     styles: can(grants, SETTINGS, "update"),
     users: canManageUsers(grants),
+    analytics: canReadAnalytics(grants),
+    store: hasStore(collections),
 });
 
 /**

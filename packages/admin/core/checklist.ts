@@ -7,8 +7,47 @@
  * bir madde hiç tamamlanamazdı.
  *
  * Bu dosyada React, Next.js ve Perafly istemcisi yoktur: `npm test` burada koşar. Girdiyi sunucu toplar
- * (../panel/lib/home.ts).
+ * (../panel/lib/home.ts). Maddelerin metinleri arayüzün dilindedir: çağıran `UI_LANG`'ı geçirir.
  */
+import { pick, type UiLang } from "./lang";
+
+const TEXT = {
+  tr: {
+    header: "Üst bilgiyi ve logoyu kişiselleştirin",
+    styles: "Marka stilinizi belirleyin",
+    nav: "Menüyü düzenleyin",
+    content: "Sayfaların içeriğini düzenleyin",
+    seo: "Arama görünümünü tamamlayın",
+    seoHint: (total: number, missing: number) => `${total} sayfadan ${missing} tanesinin başlığı ya da açıklaması eksik`,
+    publish: "Değişiklikleri yayınlayın",
+    publishHint: (count: number) => `${count} sayfa yayınlanmayı bekliyor`,
+    site: "Sitenizi kurun",
+    single: (label: string) => `${label}: bilgileri doldurun`,
+    list: (label: string) => `${label}: ilk kaydı ekleyin`,
+    contentGroup: "İçeriğinizi ekleyin",
+    team: "Ekibinizi kurun",
+    name: "Hesabınıza adınızı ekleyin",
+    invite: "Bir ekip arkadaşınızı davet edin",
+  },
+  en: {
+    header: "Customize your header and logo",
+    styles: "Set your brand style",
+    nav: "Arrange your menu",
+    content: "Edit your page content",
+    seo: "Complete your search listing",
+    seoHint: (total: number, missing: number) =>
+      `${missing} of ${total} ${total === 1 ? "page" : "pages"} ${missing === 1 ? "is" : "are"} missing a title or description`,
+    publish: "Publish your changes",
+    publishHint: (count: number) => (count === 1 ? "1 page is waiting to be published" : `${count} pages are waiting to be published`),
+    site: "Set up your site",
+    single: (label: string) => `${label}: fill in the details`,
+    list: (label: string) => `${label}: add the first record`,
+    contentGroup: "Add your content",
+    team: "Set up your team",
+    name: "Add your name to your account",
+    invite: "Invite a teammate",
+  },
+};
 
 export interface ChecklistItem {
   /** Grubun içinde benzersiz */
@@ -66,7 +105,8 @@ const HREF = {
   users: "/admin/settings/users",
 } as const;
 
-export const checklist = (input: ChecklistInput): ChecklistGroup[] => {
+export const checklist = (input: ChecklistInput, lang: UiLang = "tr"): ChecklistGroup[] => {
+  const T = pick(TEXT, lang);
   const groups: ChecklistGroup[] = [];
   const { site } = input;
   if (site) {
@@ -74,45 +114,45 @@ export const checklist = (input: ChecklistInput): ChecklistGroup[] => {
     const items: ChecklistItem[] = [];
     if (site.can.settings) {
       items.push(
-        { id: "header", label: "Üst bilgiyi ve logoyu kişiselleştirin", done: site.header, href: HREF.header },
-        { id: "styles", label: "Marka stilinizi belirleyin", done: site.theme, href: HREF.styles },
-        { id: "nav", label: "Menüyü düzenleyin", done: site.nav, href: HREF.pages },
+        { id: "header", label: T.header, done: site.header, href: HREF.header },
+        { id: "styles", label: T.styles, done: site.theme, href: HREF.styles },
+        { id: "nav", label: T.nav, done: site.nav, href: HREF.pages },
       );
     }
     if (site.can.edit) {
       items.push(
-        { id: "content", label: "Sayfaların içeriğini düzenleyin", done: site.saved > 0, href: HREF.pages },
+        { id: "content", label: T.content, done: site.saved > 0, href: HREF.pages },
         {
           id: "seo",
-          label: "Arama görünümünü tamamlayın",
+          label: T.seo,
           done: missing === 0,
           href: HREF.seo,
-          ...(missing > 0 ? { hint: `${site.described.total} sayfadan ${missing} tanesinin başlığı ya da açıklaması eksik` } : {}),
+          ...(missing > 0 ? { hint: T.seoHint(site.described.total, missing) } : {}),
         },
       );
     }
     if (site.can.publish) {
       items.push({
         id: "publish",
-        label: "Değişiklikleri yayınlayın",
+        label: T.publish,
         done: site.saved > 0 && site.unpublished === 0,
         href: HREF.pages,
-        ...(site.unpublished > 0 ? { hint: `${site.unpublished} sayfa yayınlanmayı bekliyor` } : {}),
+        ...(site.unpublished > 0 ? { hint: T.publishHint(site.unpublished) } : {}),
       });
     }
-    if (items.length) groups.push({ id: "site", label: "Sitenizi kurun", items });
+    if (items.length) groups.push({ id: "site", label: T.site, items });
   }
   const content: ChecklistItem[] = [
-    ...input.settings.map((entry) => ({ id: `single:${entry.href}`, label: `${entry.label}: bilgileri doldurun`, done: entry.saved, href: entry.href })),
-    ...input.collections.map((entry) => ({ id: `list:${entry.href}`, label: `${entry.label}: ilk kaydı ekleyin`, done: entry.records > 0, href: entry.href })),
+    ...input.settings.map((entry) => ({ id: `single:${entry.href}`, label: T.single(entry.label), done: entry.saved, href: entry.href })),
+    ...input.collections.map((entry) => ({ id: `list:${entry.href}`, label: T.list(entry.label), done: entry.records > 0, href: entry.href })),
   ];
-  if (content.length) groups.push({ id: "content", label: "İçeriğinizi ekleyin", items: content });
+  if (content.length) groups.push({ id: "content", label: T.contentGroup, items: content });
   groups.push({
     id: "team",
-    label: "Ekibinizi kurun",
+    label: T.team,
     items: [
-      { id: "name", label: "Hesabınıza adınızı ekleyin", done: input.named, href: HREF.account },
-      ...(input.users === null ? [] : [{ id: "invite", label: "Bir ekip arkadaşınızı davet edin", done: input.users > 1, href: HREF.users }]),
+      { id: "name", label: T.name, done: input.named, href: HREF.account },
+      ...(input.users === null ? [] : [{ id: "invite", label: T.invite, done: input.users > 1, href: HREF.users }]),
     ],
   });
   return groups;

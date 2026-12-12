@@ -9,8 +9,14 @@
  */
 import type { Fields } from "@perafly/site";
 import { isPeraflyError } from "@perafly/site";
+import { texts } from "../i18n";
 import { LOGIN, getSession } from "../panel/lib/session";
 import { publicPath } from "@site/config";
+
+const T = texts({
+    tr: { missing: "Önizlenecek kayıt bulunamadı.", failed: "Önizleme açılamadı. Yeniden deneyin." },
+    en: { missing: "No record to preview was found.", failed: "The preview couldn't be opened. Try again." },
+});
 
 const NO_STORE = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 
@@ -31,7 +37,7 @@ export async function GET(request: Request): Promise<Response> {
         const { token } = await current.perafly.auth.preview();
         return to(`/api/perafly/preview?token=${encodeURIComponent(token)}&to=${encodeURIComponent(path)}`);
     } catch (error) {
-        if (isPeraflyError(error) && (error.status === 401 || error.status === 403 || error.status === 404)) return plain(404, "Önizlenecek kayıt bulunamadı.");
-        return plain(502, "Önizleme açılamadı. Yeniden deneyin.");
+        if (isPeraflyError(error) && (error.status === 401 || error.status === 403 || error.status === 404)) return plain(404, T.missing);
+        return plain(502, T.failed);
     }
 }

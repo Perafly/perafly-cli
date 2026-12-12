@@ -11,8 +11,31 @@
  * koleksiyon tarifte geçse de görünmez; tarifte hiç geçmeyen koleksiyon kaybolmaz: liste ise "İçerik" bölümüne, tekil
  * ise Ayarlar'a düşer. `perafly data apply` ile eklenen koleksiyon bu yüzden kod değişmeden panelde görünür.
  *
- * Bu dosyada React, Next.js ve Perafly istemcisi yoktur: `npm test` burada koşar.
+ * Bu dosyada React, Next.js ve Perafly istemcisi yoktur: `npm test` burada koşar. Panelin koyduğu adlar ("İçerik",
+ * kartların adları) arayüzün dilindedir: çağıran `UI_LANG`'ı geçirir (./lang.ts).
  */
+import { pick, type UiLang } from "./lang";
+
+const TEXT = {
+  tr: {
+    content: "İçerik",
+    details: "Ayrıntılar",
+    images: "Görseller",
+    other: "Diğer",
+    badId: (id: string) => `Bölüm kimliği geçersiz: "${id}".`,
+    repeatedId: (id: string) => `Bölüm kimliği iki kez geçiyor: "${id}".`,
+    repeatedCollection: (name: string) => `Koleksiyon iki bölümde geçiyor: "${name}".`,
+  },
+  en: {
+    content: "Content",
+    details: "Details",
+    images: "Images",
+    other: "Other",
+    badId: (id: string) => `Invalid section ID: "${id}".`,
+    repeatedId: (id: string) => `Section ID appears twice: "${id}".`,
+    repeatedCollection: (name: string) => `Collection appears in two sections: "${name}".`,
+  },
+};
 
 /** Bir bölümün ögesi: bir koleksiyon */
 export interface NavItem {
@@ -120,8 +143,6 @@ export const pendingText = (entry: Pick<PendingCount, "count" | "capped" | "word
 /** Hiçbir bölüme konmamış liste koleksiyonlarının düştüğü bölüm */
 export const CONTENT_SECTION = "content";
 
-const CONTENT_LABEL = "İçerik";
-
 const SECTION_ID = /^[a-z][a-z0-9-]{0,31}$/;
 
 /** Bölümün açılış sayfasının adresi */
@@ -140,8 +161,11 @@ export const collectionHref = (name: string, single: boolean): string => `/admin
  *   - rolün okuyamadığı koleksiyon sessizce atlanır (hata değildir), ögesi kalmayan bölüm görünmez;
  *   - hiçbir bölüme konmamış liste koleksiyonları "İçerik" bölümünde toplanır (site aynı kimlikle kendi bölümünü
  *     tanımladıysa onun sonuna eklenir); tekil olanlar `settings`'e gider.
+ *
+ * `lang`: panelin koyduğu bölüm adının ("İçerik") ve hataların dili.
  */
-export const resolveNav = (sections: readonly NavSection[], collections: readonly NavCollection[], hidden: readonly string[] = []): ResolvedNav => {
+export const resolveNav = (sections: readonly NavSection[], collections: readonly NavCollection[], hidden: readonly string[] = [], lang: UiLang = "tr"): ResolvedNav => {
+  const T = pick(TEXT, lang);
   const readable = new Map(collections.filter((collection) => !hidden.includes(collection.name)).map((collection) => [collection.name, collection]));
   const item = (collection: NavCollection, label?: string): ResolvedItem => {
     const single = collection.kind === "single";
@@ -153,18 +177,18 @@ export const resolveNav = (sections: readonly NavSection[], collections: readonl
   const placed = new Set<string>();
   for (const section of sections) {
     if (!SECTION_ID.test(section.id)) {
-      problems.push(`Bölüm kimliği geçersiz: "${section.id}".`);
+      problems.push(T.badId(section.id));
       continue;
     }
     if (ids.has(section.id)) {
-      problems.push(`Bölüm kimliği iki kez geçiyor: "${section.id}".`);
+      problems.push(T.repeatedId(section.id));
       continue;
     }
     ids.add(section.id);
     const items: ResolvedItem[] = [];
     for (const entry of section.items) {
       if (placed.has(entry.collection)) {
-        problems.push(`Koleksiyon iki bölümde geçiyor: "${entry.collection}".`);
+        problems.push(T.repeatedCollection(entry.collection));
         continue;
       }
       placed.add(entry.collection);
@@ -178,7 +202,7 @@ export const resolveNav = (sections: readonly NavSection[], collections: readonl
   if (lists.length) {
     let content = resolved.find((section) => section.id === CONTENT_SECTION);
     if (!content) {
-      content = { id: CONTENT_SECTION, label: CONTENT_LABEL, group: "site", description: "", href: sectionHref(CONTENT_SECTION), items: [] };
+      content = { id: CONTENT_SECTION, label: T.content, group: "site", description: "", href: sectionHref(CONTENT_SECTION), items: [] };
       resolved.push(content);
     }
     content.items.push(...lists.map((collection) => item(collection)));
@@ -209,10 +233,6 @@ export interface FormGroup {
   fields: string[];
 }
 
-const DETAILS = "Ayrıntılar";
-const IMAGES = "Görseller";
-const OTHER = "Diğer";
-
 /** Tek satırlık girdiyle düzenlenen türler: hepsi "Ayrıntılar" kartında toplanır */
 const INLINE: readonly string[] = ["text", "number", "boolean", "date", "select", "relation", "link"];
 
@@ -220,9 +240,10 @@ const INLINE: readonly string[] = ["text", "number", "boolean", "date", "select"
  * Kayıt düzenleyicisinin kartları. Site tarif verdiyse (`view.groups`) odur; adı geçmeyen alanlar sonda "Diğer"
  * kartına düşer, şemada olmayan ad atılır. Tarif yoksa alanlar türlerine göre gruplanır: tek satırlık alanlar
  * "Ayrıntılar"da, görseller "Görseller"de; zengin metin, liste ve panelin düzenlemediği büyük alanların her biri kendi
- * kartında (adı alanın etiketidir), şemadaki sırayla. Boş kart çıkmaz.
+ * kartında (adı alanın etiketidir), şemadaki sırayla. Boş kart çıkmaz. Panelin koyduğu adlar `lang` dilindedir.
  */
-export const formGroups = (fields: readonly GroupField[], view?: Pick<CollectionView, "groups">): FormGroup[] => {
+export const formGroups = (fields: readonly GroupField[], view?: Pick<CollectionView, "groups">, lang: UiLang = "tr"): FormGroup[] => {
+  const T = pick(TEXT, lang);
   const known = new Set(fields.map((field) => field.name));
   if (view?.groups?.length) {
     const used = new Set<string>();
@@ -233,11 +254,11 @@ export const formGroups = (fields: readonly GroupField[], view?: Pick<Collection
       if (names.length) groups.push({ label: group.label, fields: names });
     }
     const rest = fields.filter((field) => !used.has(field.name)).map((field) => field.name);
-    if (rest.length) groups.push({ label: OTHER, fields: rest });
+    if (rest.length) groups.push({ label: T.other, fields: rest });
     return groups;
   }
-  const details: FormGroup = { label: DETAILS, fields: [] };
-  const images: FormGroup = { label: IMAGES, fields: [] };
+  const details: FormGroup = { label: T.details, fields: [] };
+  const images: FormGroup = { label: T.images, fields: [] };
   // Kartların sırası, ilk alanlarının şemadaki sırasıdır
   const groups: FormGroup[] = [];
   const open = (group: FormGroup): FormGroup => {

@@ -10,6 +10,12 @@ import type { Box } from "../bridge";
 import { Chip } from "../shell/ui";
 import type { Frame } from "./frame";
 import type { GridLines } from "./grid";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: { wrap: "Yeni bölüm içinde" },
+  en: { wrap: "In a new section" },
+});
 
 /** Izgara: her sütun bir şerit, her satır sınırı bir çizgi; ızgaranın sol üst köşesine göre çizilir */
 export function GridOverlay({ lines }: { lines: GridLines }) {
@@ -29,7 +35,7 @@ export function GridOverlay({ lines }: { lines: GridLines }) {
 export function DropMark({ drop }: { drop: NonNullable<Frame["drop"]> }) {
   return (
     <div className={`pfb-drop is-${drop.kind}`} style={drop.box} aria-hidden="true">
-      {drop.wrap ? <span className="pfb-drop-note">Yeni bölüm içinde</span> : null}
+      {drop.wrap ? <span className="pfb-drop-note">{T.wrap}</span> : null}
     </div>
   );
 }

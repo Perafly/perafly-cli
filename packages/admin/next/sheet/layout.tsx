@@ -4,8 +4,14 @@ import { UI_FONT_CSS } from "../../editor/font";
 import { requireSession } from "../../panel/lib/session";
 import "../../panel/shell/base.css";
 import { UI_LANG } from "../../editor/lang";
+import { texts } from "../../i18n";
 
-export const metadata: Metadata = { title: { default: "Yönetim paneli", template: "%s · Yönetim paneli" }, robots: { index: false, follow: false } };
+const T = texts({
+    tr: { panel: "Yönetim paneli", skip: "İçeriğe geç" },
+    en: { panel: "Admin panel", skip: "Skip to content" },
+});
+
+export const metadata: Metadata = { title: { default: T.panel, template: `%s · ${T.panel}` }, robots: { index: false, follow: false } };
 
 /*
  * Tam ekran sayfaların düzeni: kayıt düzenleyicisi ve Ayarlar. Panelin çerçevesini (kenar çubuğu) çizmez; her sayfa
@@ -19,7 +25,7 @@ export default async function SheetLayout({ children }: { children: ReactNode })
             {/* Arayüzün yazı tipi: taşınan katmanlar (pencere, açılır kutu) da belgenin kökünden okur */}
             <style>{UI_FONT_CSS}</style>
             <a className="pfa-skip" href="#admin-main">
-                İçeriğe geç
+                {T.skip}
             </a>
             {children}
         </div>

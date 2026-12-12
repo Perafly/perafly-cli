@@ -461,6 +461,19 @@
   color: var(--pfs-blue-2);
 }
 
+/* Mağazanın tutar alanının altında, kuruşun para olarak yazılışı ("₺49,90"); boşken yer tutmaz */
+.pfc-money {
+  margin: 6px 0 0;
+  color: var(--pfs-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pfc-money:empty {
+  display: none;
+}
+
 /* ─── Ortalanmış ileti: erişim yok, bulunamadı, yüklenemedi ─── */
 
 .pfc-state {

@@ -21,6 +21,20 @@ import type { IconName } from "../icons";
 import { Group, IconButton, NumberBox, Row, Segmented, SelectBox, TextBox, Toggle } from "../shell/ui";
 import { FieldControl, type FieldControlProps } from "./FieldControl";
 import { asText } from "./shared";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    copied: "Kopyalandı",
+    copy: (slug: string) => `#${slug} bağlantısını kopyala`,
+    nameFirst: "Önce bir ad yazın",
+  },
+  en: {
+    copied: "Copied",
+    copy: (slug: string) => `Copy the #${slug} link`,
+    nameFirst: "Enter a name first",
+  },
+});
 
 /** Bilinen seçim alanlarının simgeleri: alanın adı ve her seçeneğin simgesi. Seçeneklerin hepsi tabloda olmalı */
 const ICON_SETS: readonly { name: string; icons: Readonly<Record<string, IconName>> }[] = [
@@ -53,7 +67,7 @@ function AnchorCopy({ slug }: { slug: string | undefined }) {
   return (
     <IconButton
       icon={copied ? "check" : "copy"}
-      label={copied ? "Kopyalandı" : slug ? `#${slug} bağlantısını kopyala` : "Önce bir ad yazın"}
+      label={copied ? T.copied : slug ? T.copy(slug) : T.nameFirst}
       size="sm"
       tip="top"
       disabled={!slug}

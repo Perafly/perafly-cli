@@ -41,12 +41,73 @@ import { failure } from "../panel/lib/errors";
 import { getSession } from "../panel/lib/session";
 import type { PageRecord } from "../pages/types";
 import { slugify } from "@site/data";
+import { texts } from "../i18n";
 
-const NO_COLLECTION = "Sayfalar bu projede henüz açık değil ya da rolünüz göremiyor. Proje klasöründe `perafly data apply content/schema.json` çalıştırılmalı.";
-const NO_THEME_FIELD = "Site stilleri bu projede henüz saklanamıyor: ayarlar koleksiyonunda `theme` alanı yok. Proje klasöründe `perafly data apply content/schema.json` çalıştırılmalı.";
-const OFF = "Sayfa düzenleyicisi bu sitede kapalı.";
-const SIGNED_OUT = "Oturumunuz sona erdi. Yaptıklarınız bu sekmede duruyor: yeni bir sekmede oturum açın, sonra burada yeniden deneyin.";
-const TOO_BIG = `Sayfa çok büyük: belge en çok ${LIMITS.bytes / 1024} KB olabilir. Birkaç bloğu ya da uzun metinleri azaltın.`;
+const T = texts({
+  tr: {
+    noCollection: "Sayfalar bu projede henüz açık değil ya da rolünüz göremiyor. Proje klasöründe `perafly data apply content/schema.json` çalıştırılmalı.",
+    noThemeField: "Site stilleri bu projede henüz saklanamıyor: ayarlar koleksiyonunda `theme` alanı yok. Proje klasöründe `perafly data apply content/schema.json` çalıştırılmalı.",
+    off: "Sayfa düzenleyicisi bu sitede kapalı.",
+    signedOut: "Oturumunuz sona erdi. Yaptıklarınız bu sekmede duruyor: yeni bir sekmede oturum açın, sonra burada yeniden deneyin.",
+    tooBig: (limit: number) => `Sayfa çok büyük: belge en çok ${limit} KB olabilir. Birkaç bloğu ya da uzun metinleri azaltın.`,
+    badPath: "Adres geçersiz.",
+    noTitle: "Sayfa başlığı boş olamaz.",
+    pageGone: "Bu sayfa artık yok: başka bir yerden silinmiş olabilir.",
+    pathTaken: "Bu adreste başka bir sayfa var.",
+    notFound: "Sayfa bulunamadı.",
+    giveTitle: "Sayfaya bir başlık verin.",
+    templateGone: "Bu şablon artık yok. Başka bir şablon seçin.",
+    pathExists: "Bu adreste zaten bir sayfa var.",
+    /** Kopyanın adresi ve başlığı: `/hakkimizda-kopya`, kökün kopyası `/ana-sayfa-kopya` */
+    rootSlug: "/ana-sayfa",
+    copySlug: "kopya",
+    copyTitle: (title: string) => `${title} (kopya)`,
+    noCopyPath: "Kopya için boş bir adres bulunamadı. Önce eski kopyaları silin ya da adreslerini değiştirin.",
+    recordGone: "Bu kayıt artık yok.",
+    recordDeleted: "Kayıt silindi.",
+    pageRecordGone: "Bu sayfanın kaydı artık yok.",
+    live: "Sayfa yayında.",
+    unpublishedBuiltin: "Yayından kaldırıldı: sitede sayfanın varsayılan hâli görünüyor. Taslağınız duruyor.",
+    unpublished: "Yayından kaldırıldı. Taslak duruyor.",
+    reset: "Sayfa varsayılan hâline döndü.",
+    deleted: "Sayfa silindi.",
+    unknownOp: "Bilinmeyen işlem.",
+  },
+  en: {
+    noCollection: "Pages aren't enabled in this project yet, or your role can't see them. Run `perafly data apply content/schema.json` in the project folder.",
+    noThemeField: "Site styles can't be saved in this project yet: the settings collection has no `theme` field. Run `perafly data apply content/schema.json` in the project folder.",
+    off: "The page editor is turned off on this site.",
+    signedOut: "Your session has ended. Your work is still in this tab: sign in in a new tab, then try again here.",
+    tooBig: (limit: number) => `The page is too large: the document can be at most ${limit} KB. Remove some blocks or shorten long texts.`,
+    badPath: "The URL isn't valid.",
+    noTitle: "The page title can't be empty.",
+    pageGone: "This page no longer exists: it may have been deleted elsewhere.",
+    pathTaken: "Another page already uses this URL.",
+    notFound: "Page not found.",
+    giveTitle: "Give the page a title.",
+    templateGone: "This template no longer exists. Choose another template.",
+    pathExists: "A page already uses this URL.",
+    rootSlug: "/home",
+    copySlug: "copy",
+    copyTitle: (title: string) => `${title} (copy)`,
+    noCopyPath: "No free URL was found for the copy. Delete older copies or change their URLs first.",
+    recordGone: "This record no longer exists.",
+    recordDeleted: "Record deleted.",
+    pageRecordGone: "This page's record no longer exists.",
+    live: "The page is live.",
+    unpublishedBuiltin: "Unpublished: the site now shows the page's default version. Your draft is kept.",
+    unpublished: "Unpublished. The draft is kept.",
+    reset: "The page is back to its default version.",
+    deleted: "Page deleted.",
+    unknownOp: "Unknown action.",
+  },
+});
+
+const NO_COLLECTION = T.noCollection;
+const NO_THEME_FIELD = T.noThemeField;
+const OFF = T.off;
+const SIGNED_OUT = T.signedOut;
+const TOO_BIG = T.tooBig(LIMITS.bytes / 1024);
 
 /** Hangi sayfa: yerleşik sayfa adresiyle, düzenleyiciyle kurulan sayfa kayıt kimliğiyle anılır (adresi değişebilir) */
 export interface PageRef {
@@ -99,8 +160,8 @@ const checkSettings = (target: Target, raw: unknown): Checked | { ok: false; err
   const settings = pageSettings(raw);
   const path = target.origin ?? normalizePath(settings.path);
   const problem = target.origin !== null ? null : pathProblem(path);
-  if (path === null || problem !== null) return { ok: false, error: problem ?? "Adres geçersiz.", field: "path" };
-  if (!settings.title) return { ok: false, error: "Sayfa başlığı boş olamaz.", field: "title" };
+  if (path === null || problem !== null) return { ok: false, error: problem ?? T.badPath, field: "path" };
+  if (!settings.title) return { ok: false, error: T.noTitle, field: "title" };
   return { path, settings };
 };
 
@@ -109,9 +170,9 @@ type Found = { record: ContentRecord<PageRecord> | null } | { ok: false; error: 
 /** Hedefin kaydı (yerleşik sayfanın kaydı olmayabilir) ve adresin başka bir sayfada olmadığı */
 const findRecord = (read: PageRecords, target: Target, path: string): Found => {
   const record = target.origin !== null ? recordAt(read.records, path) : (read.records.find((entry) => entry.id === target.id) ?? null);
-  if (target.origin === null && !record) return { ok: false, error: "Bu sayfa artık yok: başka bir yerden silinmiş olabilir." };
+  if (target.origin === null && !record) return { ok: false, error: T.pageGone };
   const taken = recordAt(read.records, path);
-  if (taken && taken.id !== record?.id) return { ok: false, error: "Bu adreste başka bir sayfa var.", field: "path" };
+  if (taken && taken.id !== record?.id) return { ok: false, error: T.pathTaken, field: "path" };
   return { record };
 };
 
@@ -160,7 +221,7 @@ export async function savePage(input: SavePageInput): Promise<SavePageAnswer> {
   if (!current) return { ok: false, error: SIGNED_OUT };
   const { perafly } = current;
   const target = targetOf(input);
-  if (!target) return { ok: false, error: "Sayfa bulunamadı." };
+  if (!target) return { ok: false, error: T.notFound };
   const checked = checkSettings(target, input.page);
   if ("ok" in checked) return checked;
   const { path, settings } = checked;
@@ -205,7 +266,7 @@ export async function savePageSettings(input: PageSettingsInput): Promise<SavePa
   if (!current) return { ok: false, error: SIGNED_OUT };
   const { perafly, session } = current;
   const target = targetOf(input);
-  if (!target) return { ok: false, error: "Sayfa bulunamadı." };
+  if (!target) return { ok: false, error: T.notFound };
   const checked = checkSettings(target, input.page);
   if ("ok" in checked) return checked;
   const { path, settings } = checked;
@@ -309,19 +370,19 @@ export async function createPage(input: CreatePageInput): Promise<CreatePageAnsw
   if (!current) return { ok: false, error: SIGNED_OUT };
   const { perafly } = current;
   const title = clean(input?.title).slice(0, PAGE_LIMITS.title);
-  if (!title) return { ok: false, error: "Sayfaya bir başlık verin.", field: "title" };
+  if (!title) return { ok: false, error: T.giveTitle, field: "title" };
   const path = normalizePath(clean(input?.path) || `/${slugify(title)}`);
   const problem = pathProblem(path);
-  if (path === null || problem !== null) return { ok: false, error: problem ?? "Adres geçersiz.", field: "path" };
+  if (path === null || problem !== null) return { ok: false, error: problem ?? T.badPath, field: "path" };
   const name = clean(input?.template);
   const template = name ? PAGE_TEMPLATES.find((entry) => entry.id === name) : undefined;
-  if (name && !template) return { ok: false, error: "Bu şablon artık yok. Başka bir şablon seçin." };
+  if (name && !template) return { ok: false, error: T.templateGone };
   const doc = template ? templateDoc(template, title) : starterDoc(title);
   if (docBytes(doc) > LIMITS.bytes) return { ok: false, error: TOO_BIG };
   try {
     const read = await readPageRecords(perafly);
     if (!read) return { ok: false, error: NO_COLLECTION };
-    if (recordAt(read.records, path)) return { ok: false, error: "Bu adreste zaten bir sayfa var.", field: "path" };
+    if (recordAt(read.records, path)) return { ok: false, error: T.pathExists, field: "path" };
     const record = await pages(perafly).create({ title, path, doc }, read.drafts ? { publish: false } : undefined);
     if (!read.drafts) updateTag(collectionTag(PAGES));
     refresh();
@@ -334,9 +395,9 @@ export async function createPage(input: CreatePageInput): Promise<CreatePageAnsw
 
 /** Kopyanın adresi: `/hakkimizda-kopya`, doluysa `/hakkimizda-kopya-2`… */
 const copyPath = (source: string, taken: ReadonlySet<string>): string | null => {
-  const base = source === "/" ? "/ana-sayfa" : source;
+  const base = source === "/" ? T.rootSlug : source;
   for (let n = 1; n <= 20; n++) {
-    const candidate = normalizePath(`${base}-kopya${n === 1 ? "" : `-${n}`}`);
+    const candidate = normalizePath(`${base}-${T.copySlug}${n === 1 ? "" : `-${n}`}`);
     if (candidate !== null && pathProblem(candidate) === null && !taken.has(candidate)) return candidate;
   }
   return null;
@@ -352,15 +413,15 @@ export async function duplicatePage(ref: PageRef): Promise<CreatePageAnswer> {
   if (!current) return { ok: false, error: SIGNED_OUT };
   const { perafly } = current;
   const target = targetOf(ref);
-  if (!target) return { ok: false, error: "Sayfa bulunamadı." };
+  if (!target) return { ok: false, error: T.notFound };
   try {
     const all = await loadPages();
     if (!all.available) return { ok: false, error: NO_COLLECTION };
     const source = target.origin !== null ? all.pages.find((entry) => entry.builtin && entry.path === target.origin) : all.pages.find((entry) => !entry.builtin && entry.recordId === target.id);
-    if (!source) return { ok: false, error: "Bu sayfa artık yok: başka bir yerden silinmiş olabilir." };
+    if (!source) return { ok: false, error: T.pageGone };
     const path = copyPath(source.path, new Set([...all.pages.map((entry) => entry.path), ...all.strays.map((entry) => normalizePath(entry.path) ?? "")]));
-    if (!path) return { ok: false, error: "Kopya için boş bir adres bulunamadı. Önce eski kopyaları silin ya da adreslerini değiştirin." };
-    const title = `${source.settings.title || source.name} (kopya)`.slice(0, PAGE_LIMITS.title);
+    if (!path) return { ok: false, error: T.noCopyPath };
+    const title = T.copyTitle(source.settings.title || source.name).slice(0, PAGE_LIMITS.title);
     const doc: PageDoc = { v: 1, blocks: source.doc.blocks.map((block) => clone(block, newId)) };
     // Kopya arama motorlarına kapalı açılır: aynı içerik iki adreste dizine girmesin
     const record = await pages(perafly).create(createFields(path, { ...source.settings, title, path, noindex: true }, doc), all.drafts ? { publish: false } : undefined);
@@ -399,27 +460,27 @@ export async function managePage(op: PageOp, target: string): Promise<ManageAnsw
       // Yalnız gerçekten sayfası olmayan kayıt bu yolla silinir
       const stray = read.records.find((record) => record.id === target);
       const path = stray ? normalizePath(stray.path) : null;
-      if (!stray || (path !== null && recordAt(read.records, path)?.id === stray.id && (BUILTIN.has(path) || pathProblem(path) === null))) return { ok: false, error: "Bu kayıt artık yok." };
+      if (!stray || (path !== null && recordAt(read.records, path)?.id === stray.id && (BUILTIN.has(path) || pathProblem(path) === null))) return { ok: false, error: T.recordGone };
       await records.delete(stray.id);
-      notice = "Kayıt silindi.";
+      notice = T.recordDeleted;
     } else {
       const path = normalizePath(target);
       const record = path === null ? null : recordAt(read.records, path);
-      if (path === null || !record) return { ok: false, error: "Bu sayfanın kaydı artık yok." };
+      if (path === null || !record) return { ok: false, error: T.pageRecordGone };
       const builtin = BUILTIN.has(path);
       if (op === "publish") {
         await records.publish(record.id);
-        notice = "Sayfa yayında.";
+        notice = T.live;
       } else if (op === "unpublish") {
         await records.unpublish(record.id);
-        notice = builtin ? "Yayından kaldırıldı: sitede sayfanın varsayılan hâli görünüyor. Taslağınız duruyor." : "Yayından kaldırıldı. Taslak duruyor.";
+        notice = builtin ? T.unpublishedBuiltin : T.unpublished;
       } else if (op === "delete") {
         await records.delete(record.id);
-        notice = builtin ? "Sayfa varsayılan hâline döndü." : "Sayfa silindi.";
+        notice = builtin ? T.reset : T.deleted;
         // Silinen sayfanın menüdeki satırı da kalkar
         if (!builtin) await followPath(perafly, path, null);
       } else {
-        return { ok: false, error: "Bilinmeyen işlem." };
+        return { ok: false, error: T.unknownOp };
       }
     }
     updateTag(collectionTag(PAGES));

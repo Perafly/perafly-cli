@@ -10,13 +10,13 @@ kurulduğunu, kurumsal site ile mağazanın aynı paneli nasıl kullandığını
 | # | Karar | Gerekçe |
 | --- | --- | --- |
 | K1 | Panel sitenin kendi `/admin`'inde çalışır; veri, oturum, medya ve yayın Perafly'dandır | Site sahibi tek adreste çalışır; panel sitenin gerçek bileşenlerini çizer |
-| K2 | Panelin tasarımı sabittir: yapı, yerleşim ve davranış başvuru panelle birebir; ad, simge, metin ve kod bizim; arayüz Türkçe | Her sitede aynı deneyim; bir kez yazılır, her sitede kullanılır |
+| K2 | Panelin tasarımı sabittir: yapı, yerleşim ve davranış başvuru panelle birebir; ad, simge, metin ve kod bizim; arayüz Türkçe ve İngilizce (`ADMIN.lang`; varsayılan Türkçe) | Her sitede aynı deneyim; bir kez yazılır, her sitede kullanılır |
 | K3 | Paket npm paketidir ve TypeScript kaynağı olarak dağıtılır; site onu `transpilePackages` ile derler | Paket sitenin modüllerini (`@site/*`) içe aktarır: önceden derlenemez. Next 16.3.1'de geliştirme ve üretim derlemesinde doğrulandı (panel, Server Action, düzenleyici) |
 | K4 | Site ile paket arasındaki sınır sekiz `@site/*` modülü ve tek satırlık rota dosyalarıdır | Paket sitenin başka hiçbir dosyasını bilmez; sözleşme derleme anında denetlenir |
 | K5 | Kenar çubuğu veridir: sabit bölümler pakettedir, aradakileri site tarif eder (`NAV`, `VIEWS`) | Kurumsal site de mağaza da aynı ekranları kullanır; fark şemada ve tarifte durur |
 | K6 | Menüde yalnız çalışan şey görünür | Analitik, finans, kampanya gibi platformda karşılığı olmayan bölüm çizilmez |
 | K7 | Kurulum bir komuttur: `npx @perafly/admin init`; denetim `doctor`, sürüm yükseltince `routes` | Rotalar, bağdaştırıcı iskeleti ve yapılandırma elle yazılmaz |
-| K8 | npm'de yayınlanana dek paket `npm pack` çıktısıyla kurulur (sitede `file:` bağımlılığı) | Site paketi şimdiden npm'den kurulmuş gibi kullanır; yayın ürün sahibinin onayını bekler |
+| K8 | Paket npm'dedir (`@perafly/admin`) ve siteler oradan kurar; yayınlanmamış bir değişiklik sitede `npm pack` çıktısıyla denenir (geçici `file:` bağımlılığı, §6) | Sitenin kurulumu ve barındırıcıdaki derleme aynı kaynaktan gelir; deneme yolu bir değişikliği yayından önce gerçek sitede sınamayı sağlar. Her yayın ürün sahibinin onayıyla yapılır |
 | K9 | Sayfa düzenleyicisi isteğe bağlıdır; panel onsuz da çalışır. Kapatan iki şey: ortamdaki `SITE_BUILDER=off` ve sitenin `@site/config`'teki `BUILDER = false` bayrağı (rotaları hiç kurulmamış site) | Düzenleyiciyi istemeyen site yalnız içerik panelini kullanır; boş bir siteye kurulum blok kataloğu yazmayı beklemez |
 | K10 | Paketin bağlantıları ön yükleme yapmaz (`editor/shell/Link.tsx`; `next/link` doğrudan kullanılmaz, test denetler) | Panelin sayfaları oturuma bağlıdır ve istek anında çizilir. Next.js üretimde görünen her bağlantıyı önceden yükler: ölçümde tek sayfa görüntülemesi 12–25 istek doğurdu, her biri sunucuda oturumu ve çerçevenin verisini yeniden okuttu (projenin aylık istek hakkı ve hız sınırı) |
 | K11 | `/admin` başvuran olarak yalnız sitenin kökünü gönderir (`Referrer-Policy: strict-origin`), `no-referrer` değil | `no-referrer` ile tarayıcı JavaScript'siz gönderilen formda `Origin: null` yollar ve Next.js Server Action'ı reddeder: sayfa yüklenmesini bitirmeden gönderilen giriş formu 500 verirdi. `strict-origin` adresin yolunu ve sorgusunu (parola belirleme belirteci) hiçbir isteğe koymaz |
@@ -56,10 +56,12 @@ Kenar çubuğu, yukarıdan aşağı:
 | İçerik | tarifte geçmeyen liste koleksiyonları | şema | varsa |
 | — 22 px boşluk — | | | |
 | Sitenin `audience` grubundaki bölümleri (gelen kutuları) | koleksiyonları, bekleyen sayısıyla | `NAV`, `pending` | rol okuyabiliyor |
+| Ölçüm | | paket (trafik özeti) | rol `analytics` iznini taşıyor |
 | Altta: hesap, yardım, ayarlar | | paket | her zaman |
 
 Tek ögeli bölüm alt öge açmaz: doğrudan listesine gider. Ayarlar: **Web sitesi** (hiçbir bölüme konmamış tekil
-koleksiyonlar: "Site ayarları"; site durumu), **Kullanıcılar ve izinler**, **Hesabım**.
+koleksiyonlar: "Site ayarları"; site durumu), **Mağaza** (projede mağaza varsa), **Kullanıcılar ve izinler**,
+**Hesabım**.
 
 Adresler:
 
@@ -73,7 +75,8 @@ Adresler:
 | `/admin/sections/<bölüm>` | Bölümün açılış sayfası |
 | `/admin/content/<koleksiyon>` | Liste |
 | `/admin/content/<koleksiyon>/<kayıt>` | Kayıt düzenleyicisi (`new`, `single`, `rec_…`) |
-| `/admin/settings`, `/admin/settings/…` | Ayarlar |
+| `/admin/analytics` | Ölçüm (`?range=7d\|30d\|90d`) |
+| `/admin/settings`, `/admin/settings/…` | Ayarlar (`/admin/settings/store`: Mağaza) |
 | `/admin/login`, `/admin/forgot-password`, `/admin/set-password` | Giriş |
 
 ## 4. Sitenin tarifi: `NAV` ve `VIEWS`
@@ -173,13 +176,22 @@ npx @perafly/admin doctor        # eksikleri söyler
 
 Ayrıntısı ve her seçenek: [install.md](install.md).
 
-### Yayın öncesi dağıtım
+### Yayın ve yerel deneme
 
-Paketin kaynağı `perafly-cli/packages/admin`'dedir. `npm run admin:pack -- --to <site> --install` paketi sınar, `.tgz`
-üretir, onu ve site SDK'sını (`@perafly/site`) sitenin `vendor/` klasörüne koyar ve sitede kurar (`package.json`'da
-`file:` bağımlılığı; kilit dosyasındaki özet yenilenir). Barındırıcıdaki derleme aynı dosyalardan kurar. npm'de
-yayınlanınca yalnız bağımlılık satırı değişir. Geliştirirken `npm run admin:dev -- --site <site>` kaynağı sitenin
-`node_modules`'una kopyalar ve değiştikçe eşitler.
+Paketin kaynağı `perafly-cli/packages/admin`'dedir; siteler onu npm'den kurar.
+
+- **Yayın.** Sürüm `package.json`'da artırılır. `admin-v<sürüm>` etiketi (sürüm `package.json`'dakiyle aynı olmalıdır)
+  `packages.yml` iş akışını çalıştırır: paketi sınar ve belirteçsiz olarak npm'de onaya düşürür (güvenilir yayıncı ve
+  aşamalı yayın; kurulumu deponun README'sinde §8.3). Sürüm ürün sahibi npmjs.com'da onaylayınca açılır; kaynak
+  doğrulaması kendiliğinden eklenir. Sürüm npm'de zaten varsa adım atlanır. Elle yayın paketin klasöründen yapılır
+  (`npm publish`; testler `prepublishOnly` ile önce koşar).
+- **Yayınlanmamış değişikliği denemek.** `npm run admin:pack -- --to <site> --install` paketi sınar, `.tgz` üretir, onu
+  ve site SDK'sını (`@perafly/site`) sitenin `vendor/` klasörüne koyar ve sitede kurar (`package.json`'da geçici `file:`
+  bağımlılığı; kilit dosyasındaki özet yenilenir). Barındırıcıdaki derleme de aynı dosyalardan kurar: değişiklik bir
+  önizleme sürümünde denenebilir. Deneme bitince site npm sürümüne döner
+  (`npm install @perafly/admin@<sürüm> @perafly/site@<sürüm>`) ve `vendor/` kalkar.
+- **Geliştirirken.** `npm run admin:dev -- --site <site>` kaynağı sitenin `node_modules`'una kopyalar ve değiştikçe
+  eşitler.
 
 ## 7. Kurumsal site ve mağaza
 
@@ -190,16 +202,14 @@ Aynı panel, iki tarif:
 | Web sitesi | sayfalar, stiller, dosyalar, SEO | aynısı; ürün ve sepet blokları sitenin kataloğunda |
 | Bölümler | İçerik (hizmetler, yazılar), Talepler | Mağaza (ürünler, siparişler, indirimler), İçerik, Talepler |
 | Gelen kutusu | form talepleri | siparişler |
-| Ayarlar | site ayarları, kullanıcılar | + satış ayarları (işletme bilgisi, kargo, vergi) |
+| Ayarlar | site ayarları, kullanıcılar | + Mağaza (para birimi, kargo, sipariş bildirimi, dönüş yolları; ödeme bağlantısının durumu) |
 
-Mağazanın panelde gerektirdikleri bu turda vardır: bölüm tarifi, sekmeli liste, kartlı kayıt düzenleyicisi, gelen
-kutusu. Mağazanın **platformda** gerektirdikleri sonraki fazdır ve önce sözleşmeye girer (`docs/API.md`):
-
-1. Mağaza şeması hazır ayarı: `products`, `orders`, `discounts`, `customers` koleksiyonları (`perafly data apply`).
-2. Sipariş oluşturma: stok denetimiyle tek işlemde (bugünkü kayıt yazma ucu stok yarışını önlemez).
-3. Ödeme: Efespay üzerinden ödeme oturumu ve kanca; sipariş durumu kancayla ilerler.
-4. Site tarafı: sepet ve ödeme için `@perafly/site` yardımcıları, ürün ve sepet blokları.
-5. Müşteriye e-posta: sipariş onayı ve kargo bildirimi.
+Mağazanın panelde gerektirdikleri vardır: bölüm tarifi, sekmeli liste, kartlı kayıt düzenleyicisi, gelen kutusu.
+Platform tarafı backend `docs/API.md` §24'tedir (12 Aralık 2026): koleksiyonların hazır ayarı (`perafly store setup`),
+site sahibinin Efespay hesabıyla ödeme, fiyatı sunucuda hesaplayan ve stoğu yarışsız ayıran sipariş ucu, ödeme olayı,
+zaman aşımı, kargo ve müşteri e-postaları; sitenin tarafı `@perafly/site` 0.2.0'dadır (sepet, sipariş, teşekkür
+sayfası). Panel 0.3.0 bunlara siparişin özet kartını, "Kargoya ver"i, Ayarlar → Mağaza'yı ve fiyat alanlarının para
+gösterimini ekler. Sitenin ve panelin tarafı adım adım: [store.md](store.md).
 
 ## 8. Yol haritası
 
@@ -211,10 +221,12 @@ kutusu. Mağazanın **platformda** gerektirdikleri sonraki fazdır ve önce söz
 | 13.4 | Panelin başvuruyla birebir yeniden kurulması: kabuk, ana sayfa, web sitesi, bölümler, liste, kayıt düzenleyicisi, dosyalar, SEO, ayarlar, giriş | Bitti (10 Aralık 2026; europcarmanlift'te v7 yayında). Sapmalar: [reference.md](reference.md) |
 | 13.5 | Paketleme: `package.json`, `withPeraflyAdmin`, `init` · `routes` · `doctor`, `routes.json`, başlangıç bağdaştırıcıları | Bitti |
 | 13.6 | Paketin `perafly-cli/packages/admin`'e alınması; europcarmanlift'in paketi `.tgz`'den kurması | Bitti (barındırıcı aynı dosyalardan kurup derliyor) |
-| 13.7 | Kurulumun boş bir sitede sınanması; örnek temanın (`examples/content-site`) pakete geçmesi | Boş site: bitti (`init` → `doctor` → `tsc` → derleme, panel yerel deneme projesinde iki rolle dolaşıldı). Örnek tema: sırada; İngilizcedir, önce arayüz dili (`editor/lang.ts` bugün yalnız `tr`) çevrilebilir olmalı |
-| 13.8 | npm'de yayın (`@perafly/site` ile birlikte) | Bekliyor: ürün sahibi |
-| 13.9 | Mağaza: şema hazır ayarı, sipariş ve ödeme uçları, sepet yardımcıları, bloklar | Sırada (önce sözleşme) |
-| 13.10 | Analitik: site oturumuna açık ölçüm ucu ve ekranı | Sırada (önce sözleşme) |
+| 13.7 | Kurulumun boş bir sitede sınanması; örnek temanın (`examples/content-site`) pakete geçmesi | Bitti (12 Aralık 2026). Boş site: `init` → `doctor` → `tsc` → derleme, panel yerel deneme projesinde iki rolle dolaşıldı. Örnek tema: kendi paneli kalktı; `@perafly/admin` yalnız panel olarak, İngilizce arayüzle (`ADMIN.lang: "en"`); iki paket npm'den |
+| 13.8 | npm'de yayın (`@perafly/site` ile birlikte) | Bitti (10 Aralık 2026): `@perafly/admin` ve `@perafly/site` npm'de; europcarmanlift npm'den kurar |
+| 13.9 | Mağaza: şema hazır ayarı, sipariş ve ödeme uçları, sepet yardımcıları, bloklar | Bitti (12 Aralık 2026): platform, `@perafly/site` 0.2.0, panel 0.3.0 (sipariş kartı, "Kargoya ver", Ayarlar → Mağaza, para gösterimi). Bloklar sitenindir: yazılışı [store.md](store.md) §3 |
+| 13.10 | Analitik: site oturumuna açık ölçüm ucu ve ekranı | Bitti (12 Aralık 2026): uç (backend §23.10), `@perafly/site` `analytics()`, panelin **Ölçüm** ekranı ve rol düzenleyicisinde "Ölçümü görür" (0.3.0) |
+| 13.11 | Panel içeriğin tek arayüzü (K12): kayıt düzenleyicisi şemanın bütün alan türlerini düzenler, Stüdyo bağlantıları kalktı | Bitti (0.2.0) |
+| 13.12 | Panelin dili ve değişiklik izleme: arayüz Türkçe ya da İngilizce (`ADMIN.lang`), tarihler sitenin saat diliminde (`ADMIN.timeZone`); kayıt düzenleyicisi değişikliği izler | Bitti (12 Aralık 2026, 0.3.0) |
 
 Paketin içinde açık duran işler:
 
@@ -225,5 +237,13 @@ Paketin içinde açık duran işler:
   tipiyle yazar; elle yazan site de öyle yazmalıdır.
 - **Çerçevenin sayfa listesi.** Kenar çubuklu düzen arama penceresi için sayfaları her tam yüklemede okur (üç istek);
   pencere ilk açıldığında okunabilir.
-- **Arayüz dili.** Metinler Türkçedir ve bileşenlerin içindedir; `en` için metinlerin toplanması gerekir.
-- **Değişiklik izleme.** Kayıt düzenleyicisinde "Kaydet" hep etkindir ve kaydedilmemiş değişiklikle çıkış sorulmaz.
+- **Rol düzenleyicisinde değişiklik izleme.** Kayıt düzenleyicisi değişikliği izler ("Kaydet" değişiklik olana dek
+  kapalı; kaydedilmemiş değişiklikle çıkış sorulur; `panel/components/changes.ts`, `LeaveGuard.tsx`). Rol düzenleyicisi
+  henüz izlemez.
+- **Sitenin verdiği metinler.** Arayüz İngilizce olsa da blok, alan, şablon adları ve `NAV`/`VIEWS` metinleri sitenin
+  yazdığı dildedir: İngilizce arayüzlü site onları İngilizce yazar.
+- **Seçim alanlarının değerleri.** Listede, süzgeçte, sekmelerde ve formun açılır kutusunda seçim değerleri ham görünür
+  (`pending_payment`, `active`); yalnız sipariş kartının durum rozeti dile çevrilir. Mağazanın seçim alanları için dile
+  göre etiket sıradaki iştir.
+- **Canlıda denenmemiş iki durum.** "Kargoya ver"in 409 `store_order_state` yanıtı (yalnız iletisi eşlendi) ve
+  Ayarlar → Mağaza'da "ödeme bağlı" görünümü: yerelde Efespay yok.

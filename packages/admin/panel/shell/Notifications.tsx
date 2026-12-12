@@ -10,7 +10,23 @@ import { useRef, useState } from "react";
 import { Icon } from "../../editor/icons";
 import { Empty, IconButton, Popover } from "../../editor/shell/ui";
 import { pendingText } from "../../core/admin";
+import { texts } from "../../i18n";
 import type { Waiting } from "./model";
+
+const T = texts({
+    tr: {
+        title: "Bildirimler",
+        waiting: "Bildirimler: bekleyen kayıt var",
+        empty: "Yeni bir şey yok",
+        emptyText: "Bekleyen bir kayıt olduğunda burada görünür.",
+    },
+    en: {
+        title: "Notifications",
+        waiting: "Notifications: records are waiting",
+        empty: "Nothing new",
+        emptyText: "Records waiting for you will show up here.",
+    },
+});
 
 export function Notifications({ waiting, onNavigate }: { waiting: readonly Waiting[]; onNavigate: () => void }) {
     const [open, setOpen] = useState(false);
@@ -22,14 +38,14 @@ export function Notifications({ waiting, onNavigate }: { waiting: readonly Waiti
             <IconButton
                 ref={anchor}
                 icon="bell"
-                label={any ? "Bildirimler: bekleyen kayıt var" : "Bildirimler"}
+                label={any ? T.waiting : T.title}
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 onClick={() => setOpen((value) => !value)}
             />
             {any ? <span className="pfa-bell-dot" aria-hidden="true" /> : null}
-            <Popover open={open} onClose={close} anchor={anchor} label="Bildirimler" width={370}>
-                <h2 className="pfa-pop-title">Bildirimler</h2>
+            <Popover open={open} onClose={close} anchor={anchor} label={T.title} width={370}>
+                <h2 className="pfa-pop-title">{T.title}</h2>
                 {any ? (
                     <ul className="pfa-notes">
                         {waiting.map((entry) => (
@@ -53,7 +69,7 @@ export function Notifications({ waiting, onNavigate }: { waiting: readonly Waiti
                     </ul>
                 ) : (
                     <div className="pfa-notes-empty">
-                        <Empty icon="check" title="Yeni bir şey yok" text="Bekleyen bir kayıt olduğunda burada görünür." />
+                        <Empty icon="check" title={T.empty} text={T.emptyText} />
                     </div>
                 )}
             </Popover>

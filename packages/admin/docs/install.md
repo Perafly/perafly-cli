@@ -10,19 +10,9 @@ Perafly projesi.
 npm install @perafly/admin @perafly/site
 ```
 
-Paket npm'de yayınlanana dek `.tgz` dosyasından kurulur: dosya sitenin içinde durur (barındırıcıdaki derleme de oradan
-kurar). Paketin deposunda `npm run admin:pack -- --to <site> --install` iki dosyayı sitenin `vendor/` klasörüne koyar ve
-kurar; elle kurmak için dosyaları adlarıyla verin (`npm install ./vendor/perafly-admin-0.1.0.tgz
-./vendor/perafly-site-0.1.0.tgz`). `package.json`'da şöyle görünürler:
-
-```json
-{
-  "dependencies": {
-    "@perafly/admin": "file:vendor/perafly-admin-0.1.0.tgz",
-    "@perafly/site": "file:vendor/perafly-site-0.1.0.tgz"
-  }
-}
-```
+İkisi de npm'dedir. `@perafly/site` sitenin Perafly'dan içerik okuduğu SDK'dır ve paketin eş bağımlılığıdır: site onu
+zaten kullanıyorsa yalnız `@perafly/admin` kurulur. Paketin yayınlanmamış bir değişikliğini bir sitede denemek:
+[architecture.md](architecture.md) §6.
 
 ## 2. Rotaları, bağdaştırıcıları ve yolu kurun
 
@@ -96,6 +86,8 @@ boştur, kodda sayfa yoktur, üst ve alt bilgi çizilmez, Perafly'dan hiçbir ş
 ve kare işaret verilmez: giriş ekranı sitenin adını, kenar çubuğu adın baş harfini gösterir; eklemek `config.ts`'teki
 yorumdadır.
 
+- Panelin dili Türkçedir; İngilizce için `config.ts`'teki `ADMIN`'e `lang: "en"` yazın (saat dilimi `timeZone`,
+  varsayılan `Europe/Istanbul`). Sitenin kendi dili ayrıdır.
 - Kenar çubuğuna bölüm eklemek ve koleksiyonların sunumunu belirlemek için `config.ts`'e `NAV` ve `VIEWS` yazın
   ([architecture.md](architecture.md) §4). Yazmazsanız panel koleksiyonları şemadan öğrendiği kadarıyla gösterir.
 - Kaydın sitedeki sayfası ("Sitede gör"), kayıt sayfasının kısa yolları ve ana sayfada sayılan bekleyenler:

@@ -9,9 +9,34 @@
  * üzerine gelince efektin küçük bir önizlemesi oynar (hareket azaltma isteyende oynamaz).
  */
 import type { ReactNode } from "react";
-import { EFFECTS, SHAPES, SHAPE_RATIOS, type ImageProps } from "../../core/image";
+import { SHAPE_RATIOS, effects, shapes, type ImageProps } from "../../core/image";
 import { Icon } from "../icons";
 import { Row, Tabs, Toggle, Tooltip, cx } from "./ui";
+import { UI_LANG } from "../lang";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    effect: "Görsel efekti",
+    effectLead: "Ziyaretçi görselin üzerine gelince oynar. Hareket azaltmayı seçen ziyaretçide görsel olduğu gibi durur.",
+    shape: "Şekil",
+    ratio: "Şeklin oranı",
+    stretch: "Uzat",
+    stretchInfo: "Şekil kendi oranını bırakır, bloğun kutusuna gerilir.",
+  },
+  en: {
+    effect: "Image effect",
+    effectLead: "Plays when a visitor hovers over the image. For visitors who prefer reduced motion, the image stays as it is.",
+    shape: "Shape",
+    ratio: "Shape ratio",
+    stretch: "Stretch",
+    stretchInfo: "The shape drops its own ratio and stretches to fill the block's box.",
+  },
+});
+
+/** Efektler ve şekiller, adları arayüzün dilinde */
+const EFFECTS = effects(UI_LANG);
+const SHAPES = shapes(UI_LANG);
 
 /** Alt görünüme girince odak geri düğmesine geçer */
 const focusNode = (node: HTMLElement | null) => {
@@ -42,9 +67,9 @@ export function ShapeGlyph({ path, ratio, size }: { path: string; ratio: number;
 export function EffectView({ src, value, onPick, onBack }: { src: string; value: ImageProps["effect"]; onPick: (effect: ImageProps["effect"]) => void; onBack: () => void }): ReactNode {
   return (
     <div className="pfn-img pfn-img-sub">
-      <SubHead label="Görsel efekti" onBack={onBack} />
-      <p className="pfn-img-lead">Ziyaretçi görselin üzerine gelince oynar. Hareket azaltmayı seçen ziyaretçide görsel olduğu gibi durur.</p>
-      <div className="pfn-img-tiles" role="group" aria-label="Görsel efekti">
+      <SubHead label={T.effect} onBack={onBack} />
+      <p className="pfn-img-lead">{T.effectLead}</p>
+      <div className="pfn-img-tiles" role="group" aria-label={T.effect}>
         {EFFECTS.map((effect) =>
           effect.value === "none" ? (
             <button key={effect.value} type="button" className="pfn-img-tile is-none" aria-pressed={value === "none"} onClick={() => onPick("none")}>
@@ -89,11 +114,11 @@ export function ShapeView({
   const stretchId = `${idPrefix}-img-stretch-sub`;
   return (
     <div className="pfn-img pfn-img-sub">
-      <SubHead label="Şekil" onBack={onBack} />
+      <SubHead label={T.shape} onBack={onBack} />
       <div className="pfn-img-ratios">
-        <Tabs label="Şeklin oranı" stretch value={ratio} onChange={(next) => onProps({ shapeRatio: next })} tabs={SHAPE_RATIOS.map((item) => ({ id: item.value, label: item.label }))} />
+        <Tabs label={T.ratio} stretch value={ratio} onChange={(next) => onProps({ shapeRatio: next })} tabs={SHAPE_RATIOS.map((item) => ({ id: item.value, label: item.label }))} />
       </div>
-      <div className="pfn-img-shapes" role="group" aria-label="Şekil">
+      <div className="pfn-img-shapes" role="group" aria-label={T.shape}>
         {SHAPES.map((item) => (
           <Tooltip key={item.value} label={item.label}>
             <button type="button" className="pfn-img-shape" aria-pressed={item.value === shape} aria-label={item.label} onClick={() => onProps({ fit: "shape", shape: item.value })}>
@@ -102,8 +127,8 @@ export function ShapeView({
           </Tooltip>
         ))}
       </div>
-      <Row label="Uzat" htmlFor={stretchId} info="Şekil kendi oranını bırakır, bloğun kutusuna gerilir.">
-        <Toggle id={stretchId} label="Uzat" checked={stretch} onChange={(next) => onProps({ stretch: next })} />
+      <Row label={T.stretch} htmlFor={stretchId} info={T.stretchInfo}>
+        <Toggle id={stretchId} label={T.stretch} checked={stretch} onChange={(next) => onProps({ stretch: next })} />
       </Row>
     </div>
   );

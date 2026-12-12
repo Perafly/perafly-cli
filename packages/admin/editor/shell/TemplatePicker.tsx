@@ -23,6 +23,40 @@ import type { IconName } from "../icons";
 import { Thumb, ThumbTheme } from "./Thumb";
 import { Button, Empty, Modal, Segmented, Spinner, Tabs, cx } from "./ui";
 import "./picker.css";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    introduce: "Tanıt",
+    sell: "Sat",
+    show: "Göster",
+    build: "Kur",
+    other: "Diğer",
+    small: "Küçük önizleme",
+    medium: "Orta önizleme",
+    single: "Büyük önizleme",
+    none: "Hazır şablon yok",
+    noneText: "Boş başlayıp kendiniz kurabilirsiniz.",
+    size: "Önizleme boyu",
+    removeOf: (label: string) => `Sil: ${label}`,
+    remove: "Sil",
+  },
+  en: {
+    introduce: "Introduce",
+    sell: "Sell",
+    show: "Show",
+    build: "Build",
+    other: "Other",
+    small: "Small previews",
+    medium: "Medium previews",
+    single: "Large previews",
+    none: "No templates",
+    noneText: "Start blank and build it yourself.",
+    size: "Preview size",
+    removeOf: (label: string) => `Delete: ${label}`,
+    remove: "Delete",
+  },
+});
 
 export interface PickerItem {
   id: string;
@@ -55,33 +89,36 @@ export interface TemplatePickerProps {
   busy?: boolean;
 }
 
-/** Sol sütunun başlıkları, sırayla. Örnek düzenleyicideki gibi fiillerdir; basit başlangıç bölümleri "Kur"dadır */
-const SHELVES = ["Tanıt", "Sat", "Göster", "Kur"] as const;
+/** Sol sütunun başlıkları, sırayla. Örnek düzenleyicideki gibi fiillerdir ("Tanıt", "Sat"…); basit başlangıç bölümleri "Kur"dadır */
+const SHELVES = ["introduce", "sell", "show", "build"] as const;
 
 export type Shelf = (typeof SHELVES)[number];
 
 /** Başlığı belirtilmemiş kategori (çağıranın başka bir kimliği) en sonda bunun altında durur: hiçbiri kaybolmaz */
-const OTHER = "Diğer";
+const OTHER = "other" as const;
+
+/** Başlıkların adları, arayüzün dilinde */
+const SHELF_LABELS: Readonly<Record<Shelf | typeof OTHER, string>> = { introduce: T.introduce, sell: T.sell, show: T.show, build: T.build, other: T.other };
 
 /** "Bölüm ekle"nin kategorileri hangi başlığın altında. Türün her kimliği anahtardır: her kategori tam bir kez durur */
 export const SECTION_SHELVES: Readonly<Record<SectionCategory, Shelf>> = {
-  intro: "Tanıt",
-  about: "Tanıt",
-  contact: "Tanıt",
-  services: "Sat",
-  trust: "Sat",
-  media: "Göster",
-  blank: "Kur",
+  intro: "introduce",
+  about: "introduce",
+  contact: "introduce",
+  services: "sell",
+  trust: "sell",
+  media: "show",
+  blank: "build",
 };
 
 /** "Sayfa ekle"nin kategorileri hangi başlığın altında */
 export const PAGE_SHELVES: Readonly<Record<PageCategory, Shelf>> = {
-  general: "Tanıt",
-  about: "Tanıt",
-  contact: "Tanıt",
-  legal: "Tanıt",
-  services: "Sat",
-  campaign: "Sat",
+  general: "introduce",
+  about: "introduce",
+  contact: "introduce",
+  legal: "introduce",
+  services: "sell",
+  campaign: "sell",
 };
 
 /** Kategorilerin üstünde, simgeli bir satır olarak duran ayrı görünüm: "Kaydedilenler", alt bilgide "Alt bilgi" */
@@ -113,9 +150,9 @@ export interface PickerWindowProps extends TemplatePickerProps {
 type Size = "small" | "medium" | "single";
 
 const SIZES: readonly { value: Size; label: string; icon: "grid-small" | "grid-medium" | "grid-single" }[] = [
-  { value: "small", label: "Küçük önizleme", icon: "grid-small" },
-  { value: "medium", label: "Orta önizleme", icon: "grid-medium" },
-  { value: "single", label: "Büyük önizleme", icon: "grid-single" },
+  { value: "small", label: T.small, icon: "grid-small" },
+  { value: "medium", label: T.medium, icon: "grid-medium" },
+  { value: "single", label: T.single, icon: "grid-single" },
 ];
 
 const COLUMNS: Record<Size, number> = { small: 3, medium: 2, single: 1 };
@@ -138,15 +175,15 @@ const RATIO = 0.56;
 const NO_VIEWS: readonly PickerView[] = [];
 
 /** Kategorisi olmayan pencerenin boş durumu */
-const NO_TEMPLATES = { title: "Hazır şablon yok", text: "Boş başlayıp kendiniz kurabilirsiniz." };
+const NO_TEMPLATES = { title: T.none, text: T.noneText };
 
 /** Kilitlenen pencerede odak, kilit katmanına geçer: tıklanan kart etkisizleşince odak pencerenin dışına düşmesin */
 const hold = (node: HTMLDivElement | null) => node?.focus({ preventScroll: true });
 
 /** Kategoriler başlıklarının altında: başlıklar `SHELVES` sırasıyla, her başlıkta kategoriler çağıranın sırasıyla */
-const shelve = (groups: readonly PickerGroup[], shelves: PickerWindowProps["shelves"]): { label: string; groups: PickerGroup[] }[] =>
+const shelve = (groups: readonly PickerGroup[], shelves: PickerWindowProps["shelves"]): { key: string; label: string; groups: PickerGroup[] }[] =>
   [...SHELVES, OTHER]
-    .map((label) => ({ label, groups: groups.filter((group) => (shelves[group.id] ?? OTHER) === label) }))
+    .map((key) => ({ key, label: SHELF_LABELS[key], groups: groups.filter((group) => (shelves[group.id] ?? OTHER) === key) }))
     .filter((shelf) => shelf.groups.length > 0);
 
 /**
@@ -192,7 +229,7 @@ export function PickerWindow({ title, groups, blankLabel, onBlank, onPick, onClo
             </Button>
           ))}
           {shelve(shown, shelves).map((shelf) => (
-            <div key={shelf.label} className="pft-shelf">
+            <div key={shelf.key} className="pft-shelf">
               <h3 className="pft-shelf-title">{shelf.label}</h3>
               <div className="pft-cats">
                 <Tabs label={shelf.label} tabs={shelf.groups.map((group) => ({ id: group.id, label: group.label }))} value={current?.id ?? ""} onChange={choose} />
@@ -214,7 +251,7 @@ export function PickerWindow({ title, groups, blankLabel, onBlank, onPick, onClo
         <div inert={busy}>
           {items.length > 0 ? (
             <div className="pft-bar">
-              <Segmented iconOnly label="Önizleme boyu" value={size} onChange={setSize} options={SIZES} />
+              <Segmented iconOnly label={T.size} value={size} onChange={setSize} options={SIZES} />
             </div>
           ) : null}
           {notice ? <div className="pft-notice">{notice}</div> : null}
@@ -337,7 +374,7 @@ function Card({ item, column, width, maxHeight, data, onPick, onRemove }: { item
             size="sm"
             icon="trash"
             busy={removing}
-            aria-label={armed ? undefined : `Sil: ${item.label}`}
+            aria-label={armed ? undefined : T.removeOf(item.label)}
             onClick={() => void remove()}
             onBlur={disarm}
             onKeyDown={(event) => {
@@ -347,7 +384,7 @@ function Card({ item, column, width, maxHeight, data, onPick, onRemove }: { item
               setArmed(false);
             }}
           >
-            {armed ? "Sil" : null}
+            {armed ? T.remove : null}
           </Button>
         </div>
       ) : null}

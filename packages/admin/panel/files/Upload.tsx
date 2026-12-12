@@ -15,9 +15,41 @@ import { Link } from "../../editor/shell/Link";
 import { useRouter } from "next/navigation";
 import { uploadImage } from "../../actions/actions";
 import { Button, Notice, Tooltip } from "../../editor/shell/ui";
+import { formatNumber, texts } from "../../i18n";
 import { shrink } from "../components/ImageInput";
 import { ACCEPTED_IMAGES, MAX_UPLOAD_BYTES } from "../lib/upload";
 import { ACCEPTS, filesHref, folderOfAddress } from "./library";
+
+const T = texts({
+    tr: {
+        tooBig: (limit: string, size: string) => `Görsel en çok ${limit} MB olabilir; bu dosya ${size} MB.`,
+        failed: "Görsel yüklenemedi. Yeniden deneyin.",
+        offline: "Görsel yüklenemedi. Bağlantınızı denetleyip yeniden deneyin.",
+        upload: "Yükle",
+        uploadFiles: "Dosya yükle",
+        files: "Dosyalar",
+        drop: "Bırakın, görseller yüklensin",
+        progress: (current: number, total: number) => `${current} / ${total} yükleniyor…`,
+        uploaded: (count: number) => (count === 1 ? "Görsel yüklendi." : `${count} görsel yüklendi.`),
+        elsewhere: (folder: string) => `Yüklenen görseller “${folder}” klasöründe durur.`,
+        openFolder: "Klasörü aç",
+        failures: (count: number) => (count === 1 ? "Bir dosya yüklenemedi:" : `${count} dosya yüklenemedi:`),
+    },
+    en: {
+        tooBig: (limit: string, size: string) => `Images can be at most ${limit} MB; this file is ${size} MB.`,
+        failed: "The image couldn't be uploaded. Try again.",
+        offline: "The image couldn't be uploaded. Check your connection and try again.",
+        upload: "Upload",
+        uploadFiles: "Upload files",
+        files: "Files",
+        drop: "Drop to upload the images",
+        progress: (current: number, total: number) => `Uploading ${current} of ${total}…`,
+        uploaded: (count: number) => (count === 1 ? "Image uploaded." : `${count} images uploaded.`),
+        elsewhere: (folder: string) => `The uploaded images are in the “${folder}” folder.`,
+        openFolder: "Open folder",
+        failures: (count: number) => (count === 1 ? "One file couldn't be uploaded:" : `${count} files couldn't be uploaded:`),
+    },
+});
 
 interface Failure {
     name: string;
@@ -50,19 +82,19 @@ const useUploads = (): Uploads => {
     return uploads;
 };
 
-const megabytes = (bytes: number): string => (bytes / (1024 * 1024)).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
+const megabytes = (bytes: number): string => formatNumber(bytes / (1024 * 1024), { maximumFractionDigits: 1 });
 
 /** Bir dosyayı gönderir; cevap ya görselin sitedeki adresidir ya da kişiye gösterilecek hata */
 const send = async (file: File): Promise<{ src: string } | { error: string }> => {
     try {
         const body = await shrink(file);
-        if (body.size > MAX_UPLOAD_BYTES) return { error: `Görsel en çok ${megabytes(MAX_UPLOAD_BYTES)} MB olabilir; bu dosya ${megabytes(body.size)} MB.` };
+        if (body.size > MAX_UPLOAD_BYTES) return { error: T.tooBig(megabytes(MAX_UPLOAD_BYTES), megabytes(body.size)) };
         const form = new FormData();
         form.set("file", body, file.name);
         const answer = await uploadImage(form);
-        return answer.src ? { src: answer.src } : { error: answer.error ?? "Görsel yüklenemedi. Yeniden deneyin." };
+        return answer.src ? { src: answer.src } : { error: answer.error ?? T.failed };
     } catch {
-        return { error: "Görsel yüklenemedi. Bağlantınızı denetleyip yeniden deneyin." };
+        return { error: T.offline };
     }
 };
 
@@ -138,7 +170,7 @@ export function UploadButton() {
     return (
         <Tooltip label={ACCEPTS} side="bottom">
             <Button variant="ghost" icon="upload" busy={uploads.progress !== null} onClick={uploads.pick}>
-                Yükle
+                {T.upload}
             </Button>
         </Tooltip>
     );
@@ -149,7 +181,7 @@ export function EmptyUploadButton() {
     const uploads = useUploads();
     return (
         <Button variant="ghost" upper busy={uploads.progress !== null} onClick={uploads.pick}>
-            Dosya yükle
+            {T.uploadFiles}
         </Button>
     );
 }
@@ -195,13 +227,13 @@ export function DropZone({ head, children }: { head: ReactNode; children: ReactN
         : {};
 
     return (
-        <section className="pff-main" aria-label="Dosyalar" {...drop}>
+        <section className="pff-main" aria-label={T.files} {...drop}>
             {head}
             <UploadStatus />
             {children}
             {dragging ? (
                 <div className="pff-drop" aria-hidden="true">
-                    <p className="pff-drop-title">Bırakın, görseller yüklensin</p>
+                    <p className="pff-drop-title">{T.drop}</p>
                     <p className="pff-drop-text">{ACCEPTS}</p>
                 </div>
             ) : null}
@@ -215,9 +247,7 @@ function UploadStatus() {
     if (progress) {
         return (
             <div className="pff-status">
-                <Notice kind="info">
-                    {progress.current} / {progress.total} yükleniyor…
-                </Notice>
+                <Notice kind="info">{T.progress(progress.current, progress.total)}</Notice>
             </div>
         );
     }
@@ -227,18 +257,18 @@ function UploadStatus() {
         <div className="pff-status">
             {outcome.uploaded ? (
                 <Notice kind="ok" onClose={dismiss}>
-                    {outcome.uploaded === 1 ? "Görsel yüklendi." : `${outcome.uploaded} görsel yüklendi.`}
+                    {T.uploaded(outcome.uploaded)}
                     {elsewhere !== null ? (
                         <>
                             {" "}
-                            Yüklenen görseller “{elsewhere}” klasöründe durur. <Link href={filesHref(elsewhere)}>Klasörü aç</Link>
+                            {T.elsewhere(elsewhere)} <Link href={filesHref(elsewhere)}>{T.openFolder}</Link>
                         </>
                     ) : null}
                 </Notice>
             ) : null}
             {outcome.failures.length ? (
                 <Notice kind="error" onClose={dismiss}>
-                    {outcome.failures.length === 1 ? "Bir dosya yüklenemedi:" : `${outcome.failures.length} dosya yüklenemedi:`}
+                    {T.failures(outcome.failures.length)}
                     <ul className="pff-failures">
                         {outcome.failures.map((failure, index) => (
                             <li key={`${index}-${failure.name}`}>

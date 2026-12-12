@@ -6,6 +6,9 @@ import { getSiteChrome, withFooterSource } from "../../pages/site";
 import { getTheme } from "../../pages/theme";
 import { SiteContentProvider } from "@site/client";
 import { getClientData, getSiteSource } from "@site/server";
+import { texts } from "../../i18n";
+
+const T = texts({ tr: { missing: "Sayfa bulunamadı" }, en: { missing: "Page not found" } });
 
 type Props = { searchParams: Promise<PageQuery> };
 
@@ -18,7 +21,7 @@ const openPage = async (searchParams: Props["searchParams"]) => {
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
     const { page } = await openPage(searchParams);
-    return { title: page?.name ?? "Sayfa bulunamadı" };
+    return { title: page?.name ?? T.missing };
 }
 
 /*

@@ -9,8 +9,12 @@
  * Liste de bir `json` alanıdır: Perafly'daki sınırı `LIMITS.bytes`'tır (32 KB). Sığmayan bölüm kaydedilmez.
  */
 import { ID } from "./ids";
+import type { UiLang } from "./lang";
 import { normalizeDoc } from "./normalize";
 import { LIMITS, type Block, type Catalog } from "./types";
+
+/** Adı boş kalan bölümün adı, arayüzün dilinde */
+export const SAVED_FALLBACK: Readonly<Record<UiLang, string>> = { tr: "Kaydedilen bölüm", en: "Saved section" };
 
 export const SAVED_LIMITS = {
   /** En çok kaydedilen bölüm */
@@ -49,9 +53,9 @@ export const savedBlock = (raw: unknown, catalog: Catalog): Block | null => {
 
 /**
  * Güvenilmeyen girdiden (kayıt, tarayıcı) liste: `{ v: 1, items: [...] }` ya da düz dizi. Geçersiz öge atılır, aynı
- * kimliği taşıyanlardan ilki kalır, sınırı aşanlar atılır.
+ * kimliği taşıyanlardan ilki kalır, sınırı aşanlar atılır. Adı olmayan bölüm `lang` dilindeki varsayılan adı alır.
  */
-export const normalizeSaved = (raw: unknown, catalog: Catalog): SavedSection[] => {
+export const normalizeSaved = (raw: unknown, catalog: Catalog, lang: UiLang = "tr"): SavedSection[] => {
   const list = Array.isArray(raw) ? raw : isObject(raw) && Array.isArray(raw.items) ? raw.items : [];
   const seen = new Set<string>();
   const out: SavedSection[] = [];
@@ -62,7 +66,7 @@ export const normalizeSaved = (raw: unknown, catalog: Catalog): SavedSection[] =
     if (!block) continue;
     seen.add(entry.id);
     const at = typeof entry.at === "string" && !Number.isNaN(Date.parse(entry.at)) ? new Date(entry.at).toISOString() : new Date(0).toISOString();
-    out.push({ id: entry.id, label: savedLabel(entry.label, "Kaydedilen bölüm"), at, block });
+    out.push({ id: entry.id, label: savedLabel(entry.label, SAVED_FALLBACK[lang]), at, block });
   }
   return out;
 };

@@ -15,7 +15,50 @@
  */
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { Button, IconButton, cx } from "../../editor/shell/ui";
+import { UI_LANG, formatNumber, texts } from "../../i18n";
+import { useSignalChange } from "./changes";
 import "../styles/fields.css";
+
+const T = texts({
+    tr: {
+        toolbar: "Biçim",
+        paragraph: "Paragraf",
+        heading: "Başlık",
+        subheading: "Alt başlık",
+        bold: "Kalın",
+        italic: "İtalik",
+        bullets: "Madde listesi",
+        numbers: "Numaralı liste",
+        link: "Bağlantı ekle ya da değiştir",
+        unlink: "Bağlantıyı kaldır",
+        address: "Adres",
+        addressHint: "/teklif-al ya da https://…",
+        apply: "Uygula",
+        cancel: "Vazgeç",
+        badLink: "Sitedeki bir sayfa (/teklif-al), bir web adresi, e-posta ya da telefon yazın.",
+        placeholder: "Metni buraya yazın…",
+        count: (length: number, limit: number) => `${formatNumber(length)} / ${formatNumber(limit)} karakter`,
+    },
+    en: {
+        toolbar: "Formatting",
+        paragraph: "Paragraph",
+        heading: "Heading",
+        subheading: "Subheading",
+        bold: "Bold",
+        italic: "Italic",
+        bullets: "Bulleted list",
+        numbers: "Numbered list",
+        link: "Add or change link",
+        unlink: "Remove link",
+        address: "URL",
+        addressHint: "/contact or https://…",
+        apply: "Apply",
+        cancel: "Cancel",
+        badLink: "Enter a page on the site (/contact), a web address, an email address or a phone number.",
+        placeholder: "Type your text here…",
+        count: (length: number, limit: number) => `${formatNumber(length)} / ${formatNumber(limit)} characters`,
+    },
+});
 
 interface Props {
     id: string;
@@ -270,6 +313,9 @@ export function RichTextEditor({ id, name, onChange, value, disabled, invalid, l
     // İlk içerik bileşenin ömrü boyunca aynı nesnedir: React düzenlenen metnin üzerine yeniden yazmaz
     const [initial] = useState(() => ({ __html: value }));
     const [html, setHtml] = useState(value);
+    const hidden = useRef<HTMLInputElement>(null);
+    // Gizli girdi araç düğmeleriyle de değişir (olay doğurmadan): formun değişiklik izlemesine söylenir
+    useSignalChange(hidden, html);
     const [active, setActive] = useState<Active>(INACTIVE);
     const [linking, setLinking] = useState(false);
     const [href, setHref] = useState("");
@@ -414,27 +460,27 @@ export function RichTextEditor({ id, name, onChange, value, disabled, invalid, l
 
     return (
         <div className="pfc-rich" data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
-            {name ? <input type="hidden" name={name} value={html} disabled={disabled} /> : null}
+            {name ? <input ref={hidden} type="hidden" name={name} value={html} disabled={disabled} /> : null}
             {disabled ? null : (
-                <div className="pfc-rich-tools" role="toolbar" aria-label="Biçim">
-                    <BlockTool label="Paragraf" pressed={active.block === "p"} onRun={() => setBlock("p")} />
-                    <BlockTool label="Başlık" pressed={active.block === "h2"} onRun={() => setBlock("h2")} />
-                    <BlockTool label="Alt başlık" pressed={active.block === "h3"} onRun={() => setBlock("h3")} />
+                <div className="pfc-rich-tools" role="toolbar" aria-label={T.toolbar}>
+                    <BlockTool label={T.paragraph} pressed={active.block === "p"} onRun={() => setBlock("p")} />
+                    <BlockTool label={T.heading} pressed={active.block === "h2"} onRun={() => setBlock("h2")} />
+                    <BlockTool label={T.subheading} pressed={active.block === "h3"} onRun={() => setBlock("h3")} />
                     <span className="pfc-rich-sep" aria-hidden="true" />
-                    <IconButton icon="bold" size="sm" label="Kalın" active={active.bold} onMouseDown={keepSelection} onClick={() => run("bold")} />
-                    <IconButton icon="italic" size="sm" label="İtalik" active={active.italic} onMouseDown={keepSelection} onClick={() => run("italic")} />
+                    <IconButton icon="bold" size="sm" label={T.bold} active={active.bold} onMouseDown={keepSelection} onClick={() => run("bold")} />
+                    <IconButton icon="italic" size="sm" label={T.italic} active={active.italic} onMouseDown={keepSelection} onClick={() => run("italic")} />
                     <span className="pfc-rich-sep" aria-hidden="true" />
-                    <IconButton icon="list" size="sm" label="Madde listesi" active={active.bullets} onMouseDown={keepSelection} onClick={() => run("insertUnorderedList")} />
-                    <IconButton icon="list-ordered" size="sm" label="Numaralı liste" active={active.numbers} onMouseDown={keepSelection} onClick={() => run("insertOrderedList")} />
+                    <IconButton icon="list" size="sm" label={T.bullets} active={active.bullets} onMouseDown={keepSelection} onClick={() => run("insertUnorderedList")} />
+                    <IconButton icon="list-ordered" size="sm" label={T.numbers} active={active.numbers} onMouseDown={keepSelection} onClick={() => run("insertOrderedList")} />
                     <span className="pfc-rich-sep" aria-hidden="true" />
-                    <IconButton icon="link" size="sm" label="Bağlantı ekle ya da değiştir" keys={["⌘", "K"]} active={active.link || linking} onMouseDown={keepSelection} onClick={openLink} />
-                    {active.link ? <IconButton icon="unlink" size="sm" label="Bağlantıyı kaldır" onMouseDown={keepSelection} onClick={() => run("unlink")} /> : null}
+                    <IconButton icon="link" size="sm" label={T.link} keys={["⌘", "K"]} active={active.link || linking} onMouseDown={keepSelection} onClick={openLink} />
+                    {active.link ? <IconButton icon="unlink" size="sm" label={T.unlink} onMouseDown={keepSelection} onClick={() => run("unlink")} /> : null}
                 </div>
             )}
             {linking ? (
                 <div className="pfc-rich-link">
                     <label className="pfc-sublabel" htmlFor={`${id}-link`}>
-                        Adres
+                        {T.address}
                     </label>
                     <div className={cx("pfs-field", "pfs-field-sm", linkError && "is-invalid")}>
                         <input
@@ -444,7 +490,7 @@ export function RichTextEditor({ id, name, onChange, value, disabled, invalid, l
                             type="text"
                             inputMode="url"
                             value={href}
-                            placeholder="/teklif-al ya da https://…"
+                            placeholder={T.addressHint}
                             aria-invalid={linkError || undefined}
                             aria-describedby={linkError ? `${id}-link-error` : undefined}
                             onChange={(event) => {
@@ -464,14 +510,14 @@ export function RichTextEditor({ id, name, onChange, value, disabled, invalid, l
                         />
                     </div>
                     <Button size="sm" upper onClick={applyLink}>
-                        Uygula
+                        {T.apply}
                     </Button>
                     <Button variant="outline" size="sm" upper onClick={closeLink}>
-                        Vazgeç
+                        {T.cancel}
                     </Button>
                     {linkError ? (
                         <p className="pfc-error" id={`${id}-link-error`}>
-                            Sitedeki bir sayfa (/teklif-al), bir web adresi, e-posta ya da telefon yazın.
+                            {T.badLink}
                         </p>
                     ) : null}
                 </div>
@@ -489,8 +535,8 @@ export function RichTextEditor({ id, name, onChange, value, disabled, invalid, l
                 contentEditable={!disabled}
                 suppressContentEditableWarning
                 spellCheck
-                lang="tr"
-                data-placeholder="Metni buraya yazın…"
+                lang={UI_LANG}
+                data-placeholder={T.placeholder}
                 dangerouslySetInnerHTML={initial}
                 onInput={sync}
                 onFocus={() => {
@@ -505,7 +551,7 @@ export function RichTextEditor({ id, name, onChange, value, disabled, invalid, l
             />
             {nearLimit ? (
                 <p className={cx("pfc-rich-count", length > (maxLength ?? Infinity) && "pfc-rich-count-over")} aria-live="polite">
-                    {length.toLocaleString("tr-TR")} / {(maxLength ?? 0).toLocaleString("tr-TR")} karakter
+                    {T.count(length, maxLength ?? 0)}
                 </p>
             ) : null}
         </div>

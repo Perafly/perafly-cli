@@ -14,13 +14,102 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { SINGLE, canMedia, isPeraflyError, type Field, type Fields } from "@perafly/site";
 import { collectionTag } from "@perafly/site/next";
+import { texts } from "../i18n";
 import { failure } from "../panel/lib/errors";
 import { pathLabel, recordBody, submittedValues, topLevelField, type FormValues } from "../panel/lib/fields";
 import { grantsFromForm } from "../panel/lib/grants";
+import { isSitePath, isStoreCurrency, isWebUrl, minorFromMajor } from "../panel/lib/store";
 import { ADMIN, LOGIN, endSession, getSession, requireSession, startSession, visitor } from "../panel/lib/session";
 import type { FormState } from "../panel/lib/state";
 import { IMAGE_EXTENSIONS, MAX_UPLOAD_BYTES, fileStem, sitePath, sniffImage } from "../panel/lib/upload";
 import { validationMessage } from "../panel/lib/validation";
+
+/* ─── Metinler ─── */
+
+const T = texts({
+    tr: {
+        signInMissing: "E-posta adresinizi ve parolanızı yazın.",
+        emailMissing: "E-posta adresinizi yazın.",
+        resetSent: "Bu adres bir kullanıcıya aitse, parola belirleme bağlantısı e-postayla gönderildi.",
+        passwordShort: (min: number) => `Parola en az ${min} karakter olmalı.`,
+        passwordMismatch: "İki parola aynı değil.",
+        unpublished: "Yayından kaldırıldı. Taslak duruyor.",
+        recordGone: "Bu kayıt artık yok.",
+        fillOne: "En az bir alanı doldurun.",
+        nothingToSave: "Kaydedilecek bir değişiklik yok.",
+        published: "Yayınlandı. Site birkaç saniye içinde güncellenir.",
+        draftSaved: "Taslak kaydedildi. Sitede görünmesi için yayınlayın.",
+        saved: "Kaydedildi. Site birkaç saniye içinde güncellenir.",
+        uploadDenied: "Rolünüz dosya yüklemeye izin vermiyor.",
+        pickImage: "Bir görsel seçin.",
+        imageTooBig: (limit: number) => `Görsel en çok ${limit} MB olabilir.`,
+        notImage: "Bu dosya bir görsel değil. JPEG, PNG, WebP, AVIF ya da GIF yükleyin.",
+        deleteDenied: "Rolünüz dosya silmeye izin vermiyor.",
+        badPath: "Dosya yolu geçersiz.",
+        refreshed: "Site tazelendi. Sayfalar bir sonraki açılışta güncel içerikle gelir.",
+        inviteMissing: "Bir e-posta adresi yazın ve bir rol seçin.",
+        invited: (email: string) => `Davet ${email} adresine gönderildi.`,
+        userDeleted: "Kullanıcı silindi.",
+        userDisabled: "Bu kişi artık oturum açamaz.",
+        userEnabled: "Bu kişi yeniden oturum açabilir.",
+        pickRole: "Bir rol seçin.",
+        roleChanged: "Rol değiştirildi.",
+        roleGone: "Bu rol artık yok.",
+        nameMissing: "Adınızı yazın.",
+        accountSaved: "Kaydedildi.",
+        wrongPassword: "Şimdiki parola doğru değil.",
+        passwordChanged: "Parola değiştirildi. Diğer oturumlarınız kapatıldı.",
+        storeCurrency: "Bir para birimi seçin.",
+        storeAmount: "Tutarı 49,90 gibi yazın: en çok iki ondalık basamak, binlik ayırıcı olmadan.",
+        storePath: "Sitede bir yol yazın: / ile başlar, boşluk içermez (ör. /siparis).",
+        storeSaved: "Mağaza ayarları kaydedildi.",
+        trackingUrl: "Takip adresi http:// ya da https:// ile başlamalı.",
+        shipped: "Sipariş kargoya verildi.",
+        shippedNotified: "Sipariş kargoya verildi ve müşteriye e-posta gönderildi.",
+        orderMissing: "Bu sipariş mağazanın siparişleri arasında bulunamadı; kargoya verilemedi.",
+    },
+    en: {
+        signInMissing: "Enter your email address and password.",
+        emailMissing: "Enter your email address.",
+        resetSent: "If this address belongs to a user, a link to set a password has been emailed.",
+        passwordShort: (min: number) => `The password must be at least ${min} characters.`,
+        passwordMismatch: "The two passwords don't match.",
+        unpublished: "Unpublished. The draft is kept.",
+        recordGone: "This record no longer exists.",
+        fillOne: "Fill in at least one field.",
+        nothingToSave: "There are no changes to save.",
+        published: "Published. The site updates within a few seconds.",
+        draftSaved: "Draft saved. Publish it to show it on the site.",
+        saved: "Saved. The site updates within a few seconds.",
+        uploadDenied: "Your role doesn't allow uploading files.",
+        pickImage: "Choose an image.",
+        imageTooBig: (limit: number) => `Images can be at most ${limit} MB.`,
+        notImage: "This file isn't an image. Upload a JPEG, PNG, WebP, AVIF or GIF.",
+        deleteDenied: "Your role doesn't allow deleting files.",
+        badPath: "The file path isn't valid.",
+        refreshed: "Site refreshed. Pages show the latest content the next time they're opened.",
+        inviteMissing: "Enter an email address and choose a role.",
+        invited: (email: string) => `Invitation sent to ${email}.`,
+        userDeleted: "User deleted.",
+        userDisabled: "This person can no longer sign in.",
+        userEnabled: "This person can sign in again.",
+        pickRole: "Choose a role.",
+        roleChanged: "Role changed.",
+        roleGone: "This role no longer exists.",
+        nameMissing: "Enter your name.",
+        accountSaved: "Saved.",
+        wrongPassword: "The current password isn't correct.",
+        passwordChanged: "Password changed. Your other sessions were signed out.",
+        storeCurrency: "Choose a currency.",
+        storeAmount: "Enter the amount like 49.90: at most two decimal places, no thousands separator.",
+        storePath: "Enter a path on the site: it starts with / and has no spaces (e.g. /order).",
+        storeSaved: "Store settings saved.",
+        trackingUrl: "The tracking URL must start with http:// or https://.",
+        shipped: "Order marked as shipped.",
+        shippedNotified: "Order marked as shipped. The customer was emailed.",
+        orderMissing: "This order wasn't found among the store's orders, so it couldn't be marked as shipped.",
+    },
+});
 
 /* ─── Yardımcılar ─── */
 
@@ -63,7 +152,7 @@ const MIN_PASSWORD = 8;
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
     const email = text(form, "email");
     const secret = password(form, "password");
-    if (!email || !secret) return { error: "E-posta adresinizi ve parolanızı yazın.", values: { email } };
+    if (!email || !secret) return { error: T.signInMissing, values: { email } };
     let session;
     try {
         session = await visitor().auth.login(email, secret);
@@ -84,22 +173,22 @@ export async function signOut(): Promise<void> {
 
 export async function requestPasswordReset(_: FormState, form: FormData): Promise<FormState> {
     const email = text(form, "email");
-    if (!email) return { error: "E-posta adresinizi yazın." };
+    if (!email) return { error: T.emailMissing };
     try {
         await visitor().auth.forgotPassword(email);
     } catch (error) {
         return fail(error, { email });
     }
     // Adres bir kullanıcıya ait olsa da olmasa da aynı cevap: sayfa kimin hesabı olduğunu belli etmemelidir
-    return { notice: "Bu adres bir kullanıcıya aitse, parola belirleme bağlantısı e-postayla gönderildi." };
+    return { notice: T.resetSent };
 }
 
 /** Daveti ya da parola sıfırlamayı tamamlar: bağlantıdaki belirteç (`pfi_…`) ve yeni parola bir oturum açar */
 export async function setPassword(_: FormState, form: FormData): Promise<FormState> {
     const name = text(form, "name");
     const secret = password(form, "password");
-    if (secret.length < MIN_PASSWORD) return { error: `Parola en az ${MIN_PASSWORD} karakter olmalı.`, field: "password", values: { name } };
-    if (secret !== password(form, "confirm")) return { error: "İki parola aynı değil.", field: "confirm", values: { name } };
+    if (secret.length < MIN_PASSWORD) return { error: T.passwordShort(MIN_PASSWORD), field: "password", values: { name } };
+    if (secret !== password(form, "confirm")) return { error: T.passwordMismatch, field: "confirm", values: { name } };
     let session;
     try {
         session = await visitor().auth.setPassword({ token: text(form, "token"), password: secret, ...(name ? { name } : {}) });
@@ -153,27 +242,27 @@ export async function submitRecord(_: FormState, form: FormData): Promise<FormSt
                 await records.unpublish(ref);
                 updateTag(collectionTag(name));
                 // Yayından kaldırmak hiçbir şey kaydetmez; form bırakıldığı gibi döner, yazılanlar kaybolmaz
-                answer = { notice: "Yayından kaldırıldı. Taslak duruyor.", values };
+                answer = { notice: T.unpublished, values };
             } else {
                 const current = ref === "new" ? null : await records.get(ref, { draft: collection.drafts });
-                if (!current && ref !== "new" && ref !== SINGLE) return { error: "Bu kayıt artık yok.", values };
+                if (!current && ref !== "new" && ref !== SINGLE) return { error: T.recordGone, values };
                 const result = recordBody(collection.fields, values, current);
                 if ("error" in result) return named({ error: result.error.message, field: topLevelField(result.error.field), path: result.error.field, values });
                 const changed = Object.keys(result.body).length > 0;
                 const goLive = collection.drafts && intent === "publish";
                 if (ref === "new") {
-                    if (!changed) return { error: "En az bir alanı doldurun.", values };
+                    if (!changed) return { error: T.fillOne, values };
                     next = `${list}/${encodeURIComponent((await records.create(result.body, { publish: goLive })).id)}`;
                 } else if (changed) {
                     await records.update(ref, result.body, { publish: goLive });
                 } else if (goLive && current) {
                     await records.publish(ref);
                 } else {
-                    return { notice: "Kaydedilecek bir değişiklik yok." };
+                    return { notice: T.nothingToSave };
                 }
                 // Ziyaretçinin gördüğü değişti: sitenin önbellekteki kopyası hemen düşer
                 if (!collection.drafts || goLive) updateTag(collectionTag(name));
-                answer = { notice: goLive ? "Yayınlandı. Site birkaç saniye içinde güncellenir." : collection.drafts ? "Taslak kaydedildi. Sitede görünmesi için yayınlayın." : "Kaydedildi. Site birkaç saniye içinde güncellenir." };
+                answer = { notice: goLive ? T.published : collection.drafts ? T.draftSaved : T.saved };
             }
         }
     } catch (error) {
@@ -197,13 +286,13 @@ export interface UploadAnswer {
  */
 export async function uploadImage(form: FormData): Promise<UploadAnswer> {
     const { perafly, session } = await requireSession();
-    if (!canMedia(session.grants, true)) return { error: "Rolünüz dosya yüklemeye izin vermiyor." };
+    if (!canMedia(session.grants, true)) return { error: T.uploadDenied };
     const file = form.get("file");
-    if (!(file instanceof File) || file.size === 0) return { error: "Bir görsel seçin." };
-    if (file.size > MAX_UPLOAD_BYTES) return { error: `Görsel en çok ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB olabilir.` };
+    if (!(file instanceof File) || file.size === 0) return { error: T.pickImage };
+    if (file.size > MAX_UPLOAD_BYTES) return { error: T.imageTooBig(MAX_UPLOAD_BYTES / (1024 * 1024)) };
     const bytes = new Uint8Array(await file.arrayBuffer());
     const type = sniffImage(bytes);
-    if (!type) return { error: "Bu dosya bir görsel değil. JPEG, PNG, WebP, AVIF ya da GIF yükleyin." };
+    if (!type) return { error: T.notImage };
     // Ad tahmin edilemez bir parça taşır: aynı adlı iki dosya birbirinin üzerine yazılmaz
     const path = `public/uploads/${new Date().getUTCFullYear()}/${fileStem(file.name)}-${randomBytes(4).toString("hex")}.${IMAGE_EXTENSIONS[type]}`;
     try {
@@ -239,8 +328,8 @@ const isPublicFile = (path: unknown): path is string =>
  */
 export async function deleteFile(path: string): Promise<FileAnswer> {
     const { perafly, session } = await requireSession();
-    if (!canMedia(session.grants, true)) return { error: "Rolünüz dosya silmeye izin vermiyor." };
-    if (!isPublicFile(path)) return { error: "Dosya yolu geçersiz." };
+    if (!canMedia(session.grants, true)) return { error: T.deleteDenied };
+    if (!isPublicFile(path)) return { error: T.badPath };
     try {
         await perafly.media.delete({ path });
     } catch (error) {
@@ -257,7 +346,7 @@ export async function deleteFile(path: string): Promise<FileAnswer> {
 export async function refreshSite(): Promise<FormState> {
     await requireSession();
     updateTag("perafly");
-    return { notice: "Site tazelendi. Sayfalar bir sonraki açılışta güncel içerikle gelir." };
+    return { notice: T.refreshed };
 }
 
 /* ─── Kullanıcılar ─── */
@@ -267,7 +356,7 @@ export async function inviteUser(_: FormState, form: FormData): Promise<FormStat
     const email = text(form, "email");
     const name = text(form, "name");
     const role = text(form, "role");
-    if (!email || !role) return { error: "Bir e-posta adresi yazın ve bir rol seçin.", values: typed(form) };
+    if (!email || !role) return { error: T.inviteMissing, values: typed(form) };
     try {
         // Parola gönderilmez: API kişiye kendi parolasını belirleyeceği bir bağlantı e-postalar. O bağlantı cevapta da
         // gelir (`setPasswordUrl`). Tek kullanımlık bir kimlik bilgisidir; panel onu ne gösterir ne de kaydeder.
@@ -276,7 +365,7 @@ export async function inviteUser(_: FormState, form: FormData): Promise<FormStat
         return fail(error, typed(form));
     }
     refresh();
-    return { notice: `Davet ${email} adresine gönderildi.` };
+    return { notice: T.invited(email) };
 }
 
 /**
@@ -291,15 +380,15 @@ export async function updateUser(_: FormState, form: FormData): Promise<FormStat
     try {
         if (intent === "delete") {
             await perafly.users.delete(user);
-            notice = "Kullanıcı silindi.";
+            notice = T.userDeleted;
         } else if (intent === "disable" || intent === "enable") {
             await perafly.users.update(user, { disabled: intent === "disable" });
-            notice = intent === "disable" ? "Bu kişi artık oturum açamaz." : "Bu kişi yeniden oturum açabilir.";
+            notice = intent === "disable" ? T.userDisabled : T.userEnabled;
         } else {
             const role = text(form, "role");
-            if (!role) return { error: "Bir rol seçin.", field: "role" };
+            if (!role) return { error: T.pickRole, field: "role" };
             await perafly.users.update(user, { role });
-            notice = "Rol değiştirildi.";
+            notice = T.roleChanged;
         }
     } catch (error) {
         return fail(error, typed(form));
@@ -318,7 +407,7 @@ export async function saveRole(_: FormState, form: FormData): Promise<FormState>
     try {
         if (existing) {
             const current = (await perafly.roles.list()).find((role) => role.name === existing);
-            if (!current) return { error: "Bu rol artık yok.", values: typed(form) };
+            if (!current) return { error: T.roleGone, values: typed(form) };
             await perafly.roles.update(current.name, { label: label || current.name, grants: grantsFromForm(form, current.grants) });
         } else {
             await perafly.roles.create({ name: text(form, "name"), ...(label ? { label } : {}), grants: grantsFromForm(form, null) });
@@ -345,26 +434,84 @@ export async function deleteRole(_: FormState, form: FormData): Promise<FormStat
 export async function updateAccount(_: FormState, form: FormData): Promise<FormState> {
     const { perafly } = await requireSession();
     const name = text(form, "name");
-    if (!name) return { error: "Adınızı yazın.", field: "name" };
+    if (!name) return { error: T.nameMissing, field: "name" };
     try {
         await perafly.auth.update({ name });
     } catch (error) {
         return fail(error, { name });
     }
     refresh();
-    return { notice: "Kaydedildi." };
+    return { notice: T.accountSaved };
 }
 
 export async function changePassword(_: FormState, form: FormData): Promise<FormState> {
     const { perafly } = await requireSession();
     const next = password(form, "newPassword");
-    if (next.length < MIN_PASSWORD) return { error: `Parola en az ${MIN_PASSWORD} karakter olmalı.`, field: "newPassword" };
-    if (next !== password(form, "confirm")) return { error: "İki parola aynı değil.", field: "confirm" };
+    if (next.length < MIN_PASSWORD) return { error: T.passwordShort(MIN_PASSWORD), field: "newPassword" };
+    if (next !== password(form, "confirm")) return { error: T.passwordMismatch, field: "confirm" };
     try {
         await perafly.auth.update({ currentPassword: password(form, "currentPassword"), newPassword: next });
     } catch (error) {
-        const answer = fail(error, undefined, { invalid_credentials: "Şimdiki parola doğru değil." });
+        const answer = fail(error, undefined, { invalid_credentials: T.wrongPassword });
         return isPeraflyError(error, "invalid_credentials") ? { ...answer, field: "currentPassword" } : answer;
     }
-    return { notice: "Parola değiştirildi. Diğer oturumlarınız kapatıldı." };
+    return { notice: T.passwordChanged };
+}
+
+/* ─── Mağaza ─── */
+
+/** API'nin mağaza ayarlarında adlandırdığı alan → formdaki girdi */
+const STORE_INPUTS: Readonly<Record<string, string>> = { "shipping.flatMinor": "shippingFlat", "shipping.freeAboveMinor": "shippingFreeAbove" };
+
+/**
+ * Ayarlar'daki "Mağaza": para birimi, kargo, sipariş bildirimi ve dönüş yolları. Tutarlar formda ana birimle yazılır
+ * (49,90), API'ye kuruş gider. Ödeme anahtarı burada yoktur: onu takım Perafly'dan bağlar. Değiştirebilen rolü API
+ * belirler (kullanıcıları yönetebilen site oturumu).
+ */
+export async function saveStoreSettings(_: FormState, form: FormData): Promise<FormState> {
+    const { perafly } = await requireSession();
+    const values = typed(form);
+    const currency = text(form, "currency");
+    if (!isStoreCurrency(currency)) return { error: T.storeCurrency, field: "currency", values };
+    const flat = minorFromMajor(text(form, "shippingFlat"));
+    if (flat === undefined) return { error: T.storeAmount, field: "shippingFlat", values };
+    const freeAbove = minorFromMajor(text(form, "shippingFreeAbove"));
+    if (freeAbove === undefined) return { error: T.storeAmount, field: "shippingFreeAbove", values };
+    const successPath = text(form, "successPath");
+    if (!isSitePath(successPath)) return { error: T.storePath, field: "successPath", values };
+    const cancelPath = text(form, "cancelPath");
+    if (!isSitePath(cancelPath)) return { error: T.storePath, field: "cancelPath", values };
+    const orderEmail = text(form, "orderEmail");
+    try {
+        await perafly.store.updateSettings({ currency, shipping: { flatMinor: flat ?? 0, freeAboveMinor: freeAbove }, orderEmail: orderEmail || null, successPath, cancelPath });
+    } catch (error) {
+        const answer = fail(error, values);
+        const input = answer.path ? STORE_INPUTS[answer.path] : undefined;
+        return input ? { ...answer, field: input } : answer;
+    }
+    refresh();
+    return { notice: T.storeSaved };
+}
+
+/**
+ * Siparişin "Kargoya ver"i: ödenmiş siparişi kargoya verilmiş yapar, kargo şirketini ve takip bilgisini yazar; istenirse
+ * müşteriye kargo e-postası gider (`notify`). Yalnız ödenmiş sipariş kargoya verilir (409 `store_order_state`).
+ */
+export async function fulfillOrder(_: FormState, form: FormData): Promise<FormState> {
+    const { perafly } = await requireSession();
+    const values = typed(form);
+    const order = text(form, "order");
+    const carrier = text(form, "carrier");
+    const trackingNumber = text(form, "trackingNumber");
+    const trackingUrl = text(form, "trackingUrl");
+    const notify = form.get("notify") === "on";
+    if (trackingUrl && !isWebUrl(trackingUrl)) return { error: T.trackingUrl, field: "trackingUrl", values };
+    try {
+        await perafly.store.fulfill(order, { ...(carrier ? { carrier } : {}), ...(trackingNumber ? { trackingNumber } : {}), ...(trackingUrl ? { trackingUrl } : {}), notify });
+    } catch (error) {
+        // Ödeme sayfasından gelmeyen (elle açılmış) sipariş kaydının mağazada karşılığı yoktur: API "bulunamadı" der
+        return fail(error, values, { not_found: T.orderMissing });
+    }
+    refresh();
+    return { notice: notify ? T.shippedNotified : T.shipped };
 }

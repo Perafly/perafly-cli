@@ -9,7 +9,29 @@
  * components/admin/FieldInput.tsx'tedir.
  */
 import type { Collection, Field, FieldItem, Fields } from "@perafly/site";
+import { UI_LANG, dateFormat, texts } from "../../i18n";
 import { pathLabel as structuredPathLabel, prune, readStructured, structuredText } from "./structured";
+
+const T = texts({
+    tr: {
+        number: "Bir sayı girin.",
+        json: "Geçerli bir JSON yazın.",
+        list: "Liste okunamadı. Sayfayı yenileyip yeniden deneyin.",
+        structured: "Alanın değeri okunamadı. Sayfayı yenileyip yeniden deneyin.",
+        yes: "Evet",
+        no: "Hayır",
+        untitled: "Adsız",
+    },
+    en: {
+        number: "Enter a number.",
+        json: "Enter valid JSON.",
+        list: "The list couldn't be read. Reload the page and try again.",
+        structured: "The field's value couldn't be read. Reload the page and try again.",
+        yes: "Yes",
+        no: "No",
+        untitled: "Untitled",
+    },
+});
 
 /* ─── Panelin düzenlediği alanlar ─── */
 
@@ -199,7 +221,7 @@ const scalarValue = (type: string, raw: string, field: string): unknown | FieldE
             if (raw.trim() === "") return undefined;
             // Türkçe klavyede ondalık virgülle yazılır: "12,5"
             const number = Number(raw.trim().replace(",", "."));
-            return Number.isFinite(number) ? number : fieldError(field, "Bir sayı girin.");
+            return Number.isFinite(number) ? number : fieldError(field, T.number);
         }
         case "text":
         case "richtext":
@@ -209,7 +231,7 @@ const scalarValue = (type: string, raw: string, field: string): unknown | FieldE
             try {
                 return JSON.parse(raw);
             } catch {
-                return fieldError(field, "Geçerli bir JSON yazın.");
+                return fieldError(field, T.json);
             }
         }
         default:
@@ -222,7 +244,7 @@ const isFieldError = (value: unknown): value is FieldError => isObject(value) &&
 /** Liste alanının değeri. Bütünüyle boş bırakılan öge ("Ekle"ye basılıp doldurulmamış satır) atlanır */
 const listValue = (field: Field, shape: ListShape, raw: string): unknown | FieldError => {
     const items = parseList(field, raw);
-    if (!items) return fieldError(field.name, "Liste okunamadı. Sayfayı yenileyip yeniden deneyin.");
+    if (!items) return fieldError(field.name, T.list);
     const out: unknown[] = [];
     for (const [index, entry] of items.entries()) {
         const where = `${field.name}[${index}]`;
@@ -256,7 +278,7 @@ const fieldValue = (field: Field, values: FormValues, current: unknown): unknown
     if (shape) return listValue(field, shape, raw);
     if (isStructured(field)) {
         const read = readStructured(field, raw);
-        return "error" in read ? fieldError(field.name, "Alanın değeri okunamadı. Sayfayı yenileyip yeniden deneyin.") : read.value;
+        return "error" in read ? fieldError(field.name, T.structured) : read.value;
     }
     switch (field.type) {
         case "image": {
@@ -321,7 +343,7 @@ export const listPosition = (path: string | undefined): { index: number; sub?: s
 };
 
 /** `faq[2].answer` → "Sık sorulan sorular, 3. öge, Cevap": hatanın yeri, insanlar için (iç içe yollar da: ./structured.ts) */
-export const pathLabel = (fields: readonly Field[], path: string | undefined): string | undefined => structuredPathLabel(fields, path);
+export const pathLabel = (fields: readonly Field[], path: string | undefined): string | undefined => structuredPathLabel(fields, path, UI_LANG);
 
 /**
  * Tarih alanı bir gün (`2026-03-04`) ya da bir an (`2026-03-04T10:30:00Z`) tutar. Gün tarayıcının tarih seçicisiyle,
@@ -336,10 +358,11 @@ const COLUMN_TYPES: readonly string[] = ["text", "select", "date", "number", "bo
 /** Kayıt listesinin sütunları: ilk birkaç kısa alan */
 export const listColumns = (collection: Pick<Collection, "fields">, max = 4): Field[] => collection.fields.filter((field) => COLUMN_TYPES.includes(field.type)).slice(0, max);
 
-const DAY = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: "UTC" });
-const MOMENT = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Istanbul" });
+/** Gün UTC gece yarısı olarak saklanır: saat dilimi kaydırmasın diye UTC'de okunur */
+const DAY = dateFormat({ dateStyle: "medium", timeZone: "UTC" });
+const MOMENT = dateFormat({ dateStyle: "medium", timeStyle: "short" });
 
-/** Tarih, okuyan kişi için: gün olarak yazılmışsa gün, an ise İstanbul saatiyle gün ve saat */
+/** Tarih, okuyan kişi için: gün olarak yazılmışsa gün, an ise arayüzün saat dilimiyle (varsayılan İstanbul) gün ve saat */
 export const dateLabel = (value: unknown): string => {
     const text = dateText(value);
     if (!text) return "";
@@ -350,7 +373,7 @@ export const dateLabel = (value: unknown): string => {
 
 export const cellText = (field: Field, value: unknown, max = 80): string => {
     if (value === undefined || value === null) return "";
-    if (field.type === "boolean") return value === true ? "Evet" : "Hayır";
+    if (field.type === "boolean") return value === true ? T.yes : T.no;
     if (field.type === "date") return dateLabel(value);
     const text = asText(value).replace(/\s+/g, " ").trim();
     return text.length > max ? `${text.slice(0, max - 1)}…` : text;
@@ -363,7 +386,7 @@ export const recordTitle = (collection: Pick<Collection, "fields">, record: Fiel
         const value = record?.[field.name];
         if (typeof value === "string" && value.trim()) return cellText(field, value, 60);
     }
-    return typeof record?.id === "string" ? record.id : "Adsız";
+    return typeof record?.id === "string" ? record.id : T.untitled;
 };
 
 /** Alanın insanlar için adı: etiketi, yoksa adı */

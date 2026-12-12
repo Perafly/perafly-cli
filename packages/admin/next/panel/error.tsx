@@ -2,7 +2,23 @@
 
 import { Icon } from "../../editor/icons";
 import { Button, LinkButton } from "../../editor/shell/ui";
+import { texts } from "../../i18n";
 import "../../panel/styles/fields.css";
+
+const T = texts({
+    tr: {
+        title: "Bu sayfa yüklenemedi",
+        text: "İçerik hizmeti yanıt vermedi. Hiçbir şey değiştirilmedi.",
+        retry: "Yeniden dene",
+        home: "Ana sayfaya dön",
+    },
+    en: {
+        title: "This page couldn't be loaded",
+        text: "The content service didn't respond. Nothing was changed.",
+        retry: "Try again",
+        home: "Back to home",
+    },
+});
 
 /*
  * Panelin bir sayfası yüklenemediğinde görünür (örneğin API'ye ulaşılamadığında): çerçevenin içinde, arayüz takımının
@@ -18,14 +34,14 @@ export default function PanelError({ retry, reset }: { error: Error & { digest?:
                 <span className="pfs-empty-icon">
                     <Icon name="warn" size={18} />
                 </span>
-                <h1 className="pfs-empty-title">Bu sayfa yüklenemedi</h1>
-                <p className="pfs-empty-text">İçerik hizmeti yanıt vermedi. Hiçbir şey değiştirilmedi.</p>
+                <h1 className="pfs-empty-title">{T.title}</h1>
+                <p className="pfs-empty-text">{T.text}</p>
                 <div className="pfs-empty-action pfc-state-actions">
                     <Button variant="dark" upper onClick={again}>
-                        Yeniden dene
+                        {T.retry}
                     </Button>
                     <LinkButton href="/admin" variant="outline" upper>
-                        Ana sayfaya dön
+                        {T.home}
                     </LinkButton>
                 </div>
             </div>

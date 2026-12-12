@@ -11,14 +11,43 @@ import { DropZone, FilesUpload, UploadButton } from "../../panel/files/Upload";
 import { requireSession } from "../../panel/lib/session";
 import { sitePath } from "../../panel/lib/upload";
 import { PageHeader } from "../../panel/shell/PageHeader";
+import { dateFormat, texts } from "../../i18n";
 import "../../panel/styles/files.css";
 
-export const metadata: Metadata = { title: "Dosyalar" };
+const T = texts({
+    tr: {
+        title: "Dosyalar",
+        what: "sitenin dosyalarını görebilir",
+        permission: "dosyaları görme",
+        folders: "Klasörler",
+        storage: "Depolama",
+        crumbs: "Konum",
+        count: (count: number, more: boolean) => `${count}${more ? "+" : ""} dosya`,
+        pages: "Sayfalar",
+        first: "İlk sayfa",
+        more: "Daha fazla",
+    },
+    en: {
+        title: "Files",
+        what: "see the site's files",
+        permission: "view files",
+        folders: "Folders",
+        storage: "Storage",
+        crumbs: "Breadcrumb",
+        count: (count: number, more: boolean) => `${count}${more ? "+" : ""} ${count === 1 && !more ? "file" : "files"}`,
+        pages: "Pages",
+        first: "First page",
+        more: "Load more",
+    },
+});
+
+export const metadata: Metadata = { title: T.title };
 
 /** Bir sayfada en çok bu kadar dosya; fazlası "Daha fazla" ile */
 const PAGE_SIZE = 100;
 
-const DAY = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: "Europe/Istanbul" });
+/** Dosyanın günü, arayüzün saat dilimiyle */
+const DAY = dateFormat({ dateStyle: "medium" });
 
 type Query = Readonly<Record<string, string | string[] | undefined>>;
 
@@ -51,7 +80,7 @@ const open = async (perafly: PeraflyClient, folder: string, cursor: string | und
  */
 export default async function FilesPage({ searchParams }: { searchParams: Promise<Query> }) {
     const { perafly, session } = await requireSession();
-    if (!canMedia(session.grants)) return <NoAccess what="sitenin dosyalarını görebilir" permission="dosyaları görme" />;
+    if (!canMedia(session.grants)) return <NoAccess what={T.what} permission={T.permission} />;
     const write = canMedia(session.grants, true);
     const query = await searchParams;
     const { folder, cursor, page } = await open(perafly, folderParam(query.folder), cursorParam(query.cursor));
@@ -81,10 +110,10 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
     return (
         // Klasör değişince yüklemenin durumu ve açık pencereler sıfırlanır
         <FilesUpload key={folder} folder={folder} enabled={write}>
-            <PageHeader title="Dosyalar" actions={write ? <UploadButton /> : undefined} />
+            <PageHeader title={T.title} actions={write ? <UploadButton /> : undefined} />
             <div className="pff-layout">
                 <aside className="pff-side">
-                    <nav aria-label="Klasörler" className="pff-tree">
+                    <nav aria-label={T.folders} className="pff-tree">
                         <ul>
                             {tree.map((row) => (
                                 <li key={row.folder || "/"}>
@@ -103,7 +132,7 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
                     </nav>
                     <div className="pff-meter">
                         <p className="pff-meter-label" id="pff-meter-label">
-                            Depolama
+                            {T.storage}
                         </p>
                         <p className="pff-meter-value">{limit === null ? formatBytes(bytes) : `${formatBytes(bytes)} / ${formatBytes(limit)}`}</p>
                         {limit !== null && limit > 0 ? (
@@ -124,7 +153,7 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
                 <DropZone
                     head={
                         <div className="pff-bar">
-                            <nav aria-label="Konum" className="pff-crumbs">
+                            <nav aria-label={T.crumbs} className="pff-crumbs">
                                 <ol>
                                     {chain.map((level, index) => (
                                         <li key={level || "/"}>
@@ -137,24 +166,21 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
                                     ))}
                                 </ol>
                             </nav>
-                            <p className="pff-count">
-                                {files.length}
-                                {page.nextCursor ? "+" : ""} dosya
-                            </p>
+                            <p className="pff-count">{T.count(files.length, Boolean(page.nextCursor))}</p>
                         </div>
                     }
                 >
                     <FileGrid folders={subfolders} files={files} write={write} />
                     {page.nextCursor || cursor !== undefined ? (
-                        <nav aria-label="Sayfalar" className="pff-pages">
+                        <nav aria-label={T.pages} className="pff-pages">
                             {cursor !== undefined ? (
                                 <LinkButton variant="ghost" upper href={filesHref(folder)}>
-                                    İlk sayfa
+                                    {T.first}
                                 </LinkButton>
                             ) : null}
                             {page.nextCursor ? (
                                 <LinkButton variant="outline" upper href={filesHref(folder, page.nextCursor)}>
-                                    Daha fazla
+                                    {T.more}
                                 </LinkButton>
                             ) : null}
                         </nav>

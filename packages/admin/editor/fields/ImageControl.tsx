@@ -14,6 +14,38 @@ import { Icon } from "../icons";
 import { Button } from "../shell/ui";
 import { Box, Shell, Warning, asText, describedBy, isRecord, useQuietWarning, type ControlProps } from "./shared";
 import { phaseText, useImageUpload } from "./upload";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    none: "Görsel yok",
+    unusable: "Bu adres kullanılamıyor",
+    broken: "Önizleme açılamadı",
+    replace: "Değiştir",
+    upload: "Görsel yükle",
+    remove: "Kaldır",
+    url: "Adres",
+    urlPlaceholder: "/images/… ya da https://…",
+    invalid: "Bu adresteki görsel sitede görünmez.",
+    invalidHint: "Geçerli: /images/vinc.jpg gibi bir yol ya da https://…",
+    alt: "Alternatif metin",
+    altPlaceholder: "Görseli kısaca anlatın",
+  },
+  en: {
+    none: "No image",
+    unusable: "This URL can't be used",
+    broken: "The preview couldn't be loaded",
+    replace: "Replace",
+    upload: "Upload image",
+    remove: "Remove",
+    url: "URL",
+    urlPlaceholder: "/images/… or https://…",
+    invalid: "An image at this URL won't show on the site.",
+    invalidHint: "Valid: a path like /images/photo.jpg, or https://…",
+    alt: "Alt text",
+    altPlaceholder: "Briefly describe the image",
+  },
+});
 
 export function ImageControl({ field, value, onChange, id }: ControlProps<ImageField>) {
   const image = isRecord(value) ? value : {};
@@ -29,7 +61,7 @@ export function ImageControl({ field, value, onChange, id }: ControlProps<ImageF
   });
 
   const shown = usable !== "" && broken !== usable;
-  const empty = src.trim() === "" ? "Görsel yok" : usable === "" ? "Bu adres kullanılamıyor" : "Önizleme açılamadı";
+  const empty = src.trim() === "" ? T.none : usable === "" ? T.unusable : T.broken;
   const warnId = `${id}-warn`;
   const altId = `${id}-alt`;
 
@@ -51,7 +83,7 @@ export function ImageControl({ field, value, onChange, id }: ControlProps<ImageF
       <div className="pfe-image-actions">
         {upload.input}
         <Button variant="light" size="sm" icon="upload" onClick={upload.open} busy={upload.busy}>
-          {src.trim() ? "Değiştir" : "Görsel yükle"}
+          {src.trim() ? T.replace : T.upload}
         </Button>
         {src !== "" ? (
           <Button
@@ -64,7 +96,7 @@ export function ImageControl({ field, value, onChange, id }: ControlProps<ImageF
               onChange({ src: "", alt });
             }}
           >
-            Kaldır
+            {T.remove}
           </Button>
         ) : null}
       </div>
@@ -78,7 +110,7 @@ export function ImageControl({ field, value, onChange, id }: ControlProps<ImageF
       ) : null}
       <div className="pfe-part">
         <label className="pfe-sublabel" htmlFor={id}>
-          Adres
+          {T.url}
         </label>
         <Box>
           <input
@@ -87,7 +119,7 @@ export function ImageControl({ field, value, onChange, id }: ControlProps<ImageF
             inputMode="url"
             className="pfe-input"
             value={src}
-            placeholder="/images/… ya da https://…"
+            placeholder={T.urlPlaceholder}
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -99,14 +131,14 @@ export function ImageControl({ field, value, onChange, id }: ControlProps<ImageF
             aria-describedby={describedBy(warning.visible && warnId)}
           />
         </Box>
-        {warning.visible ? <Warning id={warnId} title="Bu adresteki görsel sitede görünmez." hint="Geçerli: /images/vinc.jpg gibi bir yol ya da https://…" /> : null}
+        {warning.visible ? <Warning id={warnId} title={T.invalid} hint={T.invalidHint} /> : null}
       </div>
       <div className="pfe-part">
         <label className="pfe-sublabel" htmlFor={altId}>
-          Alternatif metin
+          {T.alt}
         </label>
         <Box>
-          <input id={altId} type="text" className="pfe-input" value={alt} maxLength={LIMITS.line} placeholder="Görseli kısaca anlatın" onChange={(event) => onChange({ src, alt: event.target.value })} />
+          <input id={altId} type="text" className="pfe-input" value={alt} maxLength={LIMITS.line} placeholder={T.altPlaceholder} onChange={(event) => onChange({ src, alt: event.target.value })} />
         </Box>
       </div>
     </Shell>

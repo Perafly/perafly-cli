@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { UI_FONT_CSS } from "../../editor/font";
+import { texts } from "../../i18n";
 import { builderEnabled } from "../../pages/enabled";
 
-export const metadata: Metadata = { title: { default: "Sayfa düzenleyicisi", template: "%s · Sayfa düzenleyicisi" }, robots: { index: false, follow: false } };
+const T = texts({ tr: { editor: "Sayfa düzenleyicisi" }, en: { editor: "Page editor" } });
+
+export const metadata: Metadata = { title: { default: T.editor, template: `%s · ${T.editor}` }, robots: { index: false, follow: false } };
 
 /*
  * Sayfalar ekranının ve sayfa düzenleyicisinin düzeni. Panelin çerçevesini (kenar çubuğu) ve stillerini kullanmaz:

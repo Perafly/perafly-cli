@@ -11,6 +11,13 @@ import { FONT_STACKS } from "../../react/fonts";
 import { Icon } from "../icons";
 import { cx } from "./ui";
 import { fontLabel, SHAPE_RADIUS } from "./StylesData";
+import { texts } from "../../i18n";
+
+/** Örneklerin metinleri */
+const T = texts({
+  tr: { heading: "Başlık", body: "Paragraf metni böyle görünür.", button: "Teklif al", field: "Ad soyad", placeholder: "Adınızı yazın" },
+  en: { heading: "Heading", body: "Paragraph text looks like this.", button: "Get a quote", field: "Full name", placeholder: "Enter your name" },
+});
 
 /** Paletin beş rengi yan yana (süs: renklerin adları yanlarındaki denetimlerdedir) */
 export function Swatches({ palette, height = 28, className }: { palette: Palette; height?: number; className?: string }) {
@@ -86,10 +93,10 @@ export function TypeSample({ theme, scaled, caption }: { theme: SiteTheme; scale
   return (
     <span className="pfy-type" aria-hidden="true">
       <span className="pfy-type-heading" style={headingStyle(theme, heading)}>
-        Başlık
+        {T.heading}
       </span>
       <span className="pfy-type-body" style={bodyStyle(theme, body)}>
-        Paragraf metni böyle görünür.
+        {T.body}
       </span>
       {caption ? (
         // Yazı tiplerinin adları İngilizcedir: büyük harfe Türkçe kuralıyla çevrilmesin ("DİSPLAY")
@@ -115,7 +122,7 @@ export function Stage({ palette, large, children }: { palette: Palette; large?: 
  * Sitenin birincil düğmesi: vurgu zemininde en koyu yazı. Kalınlık "sitenin kendi değeri"nde yarı kalın, harf aralığı
  * sıfırda sitenin dar aralığıdır (components/ui/Button.tsx); büyük harf ayarı yoksa paragrafınkini izler.
  */
-export function ButtonSample({ theme, label = "Teklif al" }: { theme: SiteTheme; label?: string }) {
+export function ButtonSample({ theme, label = T.button }: { theme: SiteTheme; label?: string }) {
   const { button } = theme;
   const style: CSSProperties = {
     fontFamily: FONT_STACKS[theme.body.font],
@@ -137,9 +144,9 @@ export function FieldSample({ theme }: { theme: SiteTheme }) {
   const font = { fontFamily: FONT_STACKS[theme.body.font] };
   return (
     <span className="pfy-sform" style={font}>
-      <span className="pfy-sform-label">Ad soyad</span>
+      <span className="pfy-sform-label">{T.field}</span>
       <span className="pfy-sfield" style={{ borderRadius: SHAPE_RADIUS[theme.form.shape] }}>
-        Adınızı yazın
+        {T.placeholder}
       </span>
     </span>
   );

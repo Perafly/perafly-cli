@@ -1,0 +1,285 @@
+/*
+ * Mağazanın panel parçaları: sipariş özeti ve "Kargoya ver" (../store/), Ayarlar'daki Mağaza sayfası
+ * (../../next/settings/store.tsx). Kart, çip, alan ve düğmeler var olanlardır (`pfc-card`, `pfc-status`, `pfc-field`,
+ * arayüz takımı); burada yalnız yerleşim ve durumların renkleri vardır.
+ */
+
+/* ─── Sipariş özeti ─── */
+
+/*
+ * Kaydın formunun dışında, formun kartlarının üstünde durur: aradaki boşluk kartlar arasındaki boşluktur (45 px; formun
+ * üst boşluğu 10 px). Konumlu: içindeki gizli metinler kayan alanda kalır.
+ */
+.pfc-card.pfo-order {
+  position: relative;
+  margin: 10px 0 35px;
+}
+
+.pfo-order-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 16px;
+}
+
+.pfs .pfo-order-head .pfc-card-title {
+  margin: 0;
+}
+
+.pfo-status-paid {
+  background: var(--pfs-blue-tint);
+  color: var(--pfs-blue-2);
+}
+
+.pfo-status-fulfilled {
+  background: var(--pfs-green-tint);
+  color: var(--pfs-green-ink);
+}
+
+.pfo-status-refunded {
+  background: var(--pfs-red-tint);
+  color: var(--pfs-red);
+}
+
+.pfo-status-cancelled,
+.pfo-status-expired {
+  color: var(--pfs-muted);
+}
+
+.pfo-lines {
+  width: 100%;
+  margin-top: 22px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfo-lines th,
+.pfo-lines td {
+  padding: 10px 0 10px 12px;
+  border-bottom: 1px solid var(--pfs-line);
+  color: var(--pfs-ink-2);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.pfo-lines thead th {
+  padding-top: 0;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pfo-lines :is(th, td):first-child {
+  padding-left: 0;
+}
+
+.pfo-lines .is-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pfo-line-title {
+  display: block;
+  color: var(--pfs-ink);
+  overflow-wrap: anywhere;
+}
+
+.pfo-line-sku {
+  display: block;
+  margin-top: 2px;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfo-empty,
+.pfo-muted {
+  margin: 0;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfo-empty {
+  margin-top: 22px;
+}
+
+/* Toplamlar sağda, sayılar alt alta hizalı; toplam koyu ve üstünde çizgi */
+.pfo-totals {
+  width: min(100%, 300px);
+  margin: 12px 0 0 auto;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfo-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+}
+
+.pfo-totals dt {
+  color: rgb(102 102 102);
+}
+
+.pfo-totals dd {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pfo-totals .pfo-total {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfo-totals .pfo-total :is(dt, dd) {
+  color: var(--pfs-ink);
+  font-weight: 600;
+}
+
+.pfo-parties {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 22px;
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfs .pfo-h3 {
+  margin: 0 0 6px;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.pfo-lines-plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.pfo-lines-plain a,
+.pfo-tracking a {
+  color: var(--pfs-ink);
+}
+
+.pfo-tracking {
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfo-tracking dd {
+  overflow-wrap: anywhere;
+}
+
+/* "Kargoya ver" kartın başında, sağda; sonucunun iletisi (düğme artık yokken) başın altında boydan boya */
+.pfo-ship {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.pfo-ship:has(.pfs-notice) {
+  flex-basis: 100%;
+  margin-left: 0;
+}
+
+.pfo-ship-action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pfo-ship-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pfo-ship-form > .pfc-form-msg {
+  margin: 0;
+}
+
+.pfo-ship-text {
+  margin: 0;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ─── Ayarlar: Mağaza ─── */
+
+/* Formun iletisi bölümlerin üstünde, onlarla aynı aralıkta */
+.pft-store-form > .pfc-form-msg {
+  margin: 36px 0 0;
+}
+
+.pft-store-form > .pft-form-foot {
+  margin-top: 28px;
+}
+
+.pft-amount {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+}
+
+.pft-pay-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pft-pay-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pfs-faint);
+}
+
+.pft-pay-dot.is-on {
+  background: var(--pfs-green);
+}
+
+.pft-code {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .pfc-card.pfo-order {
+    margin: 0 -24px 24px;
+  }
+
+  .pfo-parties,
+  .pft-amount {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

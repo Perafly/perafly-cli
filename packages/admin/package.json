@@ -1,6 +1,6 @@
 {
   "name": "@perafly/admin",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The admin panel and page editor for Next.js sites published with Perafly: one fixed /admin for every site.",
   "license": "UNLICENSED",
   "repository": {
@@ -26,6 +26,7 @@
     "panel",
     "react",
     "starter",
+    "i18n.ts",
     "contract.ts",
     "templates.ts",
     "plugin.js",
@@ -46,7 +47,7 @@
     "server-only": "^0.0.1"
   },
   "peerDependencies": {
-    "@perafly/site": ">=0.1.0",
+    "@perafly/site": ">=0.2.0",
     "next": ">=16.0.0",
     "react": ">=19.0.0",
     "react-dom": ">=19.0.0"

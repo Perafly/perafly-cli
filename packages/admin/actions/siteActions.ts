@@ -16,20 +16,53 @@ import { isDefaultHeader, normalizeHeader, sameHeader } from "../core/header";
 import { newId } from "../core/ids";
 import { normalizeNav, type SiteNav } from "../core/nav";
 import { docBytes } from "../core/normalize";
-import { SAVED_LIMITS, normalizeSaved, savedBlock, savedBytes, savedLabel, savedRecord, type SavedSection } from "../core/saved";
+import { SAVED_FALLBACK, SAVED_LIMITS, normalizeSaved, savedBlock, savedBytes, savedLabel, savedRecord, type SavedSection } from "../core/saved";
 import { LIMITS } from "../core/types";
 import { SETTINGS } from "../pages/admin";
 import { builderEnabled } from "../pages/enabled";
 import { defaultFooter, footerOf, isDefaultFooter } from "../pages/footer";
 import { failure } from "../panel/lib/errors";
 import { getSession } from "../panel/lib/session";
+import { UI_LANG, texts } from "../i18n";
 
-const OFF = "Sayfa düzenleyicisi bu sitede kapalı.";
-const SIGNED_OUT = "Oturumunuz sona erdi. Yaptıklarınız bu sekmede duruyor: yeni bir sekmede oturum açın, sonra burada yeniden deneyin.";
+const T = texts({
+  tr: {
+    off: "Sayfa düzenleyicisi bu sitede kapalı.",
+    signedOut: "Oturumunuz sona erdi. Yaptıklarınız bu sekmede duruyor: yeni bir sekmede oturum açın, sonra burada yeniden deneyin.",
+    noField: (what: string, field: string) =>
+      `${what} bu projede henüz saklanamıyor: ayarlar koleksiyonunda \`${field}\` alanı yok. Proje klasöründe \`perafly data apply content/schema.json\` çalıştırılmalı.`,
+    header: "Üst bilgi",
+    footer: "Alt bilgi",
+    nav: "Menü",
+    sections: "Kaydedilen bölümler",
+    footerTooBig: (limit: number) => `Alt bilgi çok büyük: belge en çok ${limit} KB olabilir.`,
+    navUnreadable: "Menü okunamadı. Sayfayı yenileyip yeniden deneyin.",
+    sectionsTooBig: "Kaydedilen bölümler çok büyüdü. Önce eskilerden birini silin.",
+    notSavable: "Bu bölüm kaydedilemez.",
+    tooMany: (count: number) => `En çok ${count} bölüm kaydedilebilir. Önce eskilerden birini silin.`,
+  },
+  en: {
+    off: "The page editor is turned off on this site.",
+    signedOut: "Your session has ended. Your work is still in this tab: sign in in a new tab, then try again here.",
+    noField: (what: string, field: string) =>
+      `${what} can't be saved in this project yet: the settings collection has no \`${field}\` field. Run \`perafly data apply content/schema.json\` in the project folder.`,
+    header: "The header",
+    footer: "The footer",
+    nav: "The menu",
+    sections: "Saved sections",
+    footerTooBig: (limit: number) => `The footer is too large: the document can be at most ${limit} KB.`,
+    navUnreadable: "The menu couldn't be read. Reload the page and try again.",
+    sectionsTooBig: "The saved sections have grown too large. Delete an older one first.",
+    notSavable: "This section can't be saved.",
+    tooMany: (count: number) => `At most ${count} sections can be saved. Delete an older one first.`,
+  },
+});
+
+const OFF = T.off;
+const SIGNED_OUT = T.signedOut;
 
 /** Alan projenin şemasında yoksa API onu yok sayabilir: kaydedildi sanılmasın */
-const noField = (what: string, field: string): string =>
-  `${what} bu projede henüz saklanamıyor: ayarlar koleksiyonunda \`${field}\` alanı yok. Proje klasöründe \`perafly data apply content/schema.json\` çalıştırılmalı.`;
+const noField = (what: string, field: string): string => T.noField(what, field);
 
 interface ChromeRecord {
   nav?: unknown;
@@ -71,19 +104,19 @@ export async function saveChrome(input: ChromeInput): Promise<ChromeAnswer> {
   if (header) patch.header = isDefaultHeader(header) ? null : header;
   if (input?.footer !== undefined) {
     const doc = footerOf(input.footer) ?? defaultFooter();
-    if (docBytes(doc) > LIMITS.bytes) return { ok: false, error: `Alt bilgi çok büyük: belge en çok ${LIMITS.bytes / 1024} KB olabilir.` };
+    if (docBytes(doc) > LIMITS.bytes) return { ok: false, error: T.footerTooBig(LIMITS.bytes / 1024) };
     patch.footer = isDefaultFooter(doc) ? null : doc;
   }
   if (!Object.keys(patch).length) return { ok: true };
   try {
     const record = await settings(perafly).save(patch);
-    if (header && patch.header !== null && !sameHeader(normalizeHeader(record.header), header)) return { ok: false, error: noField("Üst bilgi", "header") };
-    if (patch.footer !== undefined && patch.footer !== null && (record.footer === undefined || record.footer === null)) return { ok: false, error: noField("Alt bilgi", "footer") };
+    if (header && patch.header !== null && !sameHeader(normalizeHeader(record.header), header)) return { ok: false, error: noField(T.header, "header") };
+    if (patch.footer !== undefined && patch.footer !== null && (record.footer === undefined || record.footer === null)) return { ok: false, error: noField(T.footer, "footer") };
     updateTag(collectionTag(SETTINGS));
     return { ok: true };
   } catch (error) {
     const { message, field } = failure(error);
-    return { ok: false, error: field === "header" || field === "footer" ? `${message} ${noField(field === "header" ? "Üst bilgi" : "Alt bilgi", field)}` : message };
+    return { ok: false, error: field === "header" || field === "footer" ? `${message} ${noField(field === "header" ? T.header : T.footer, field)}` : message };
   }
 }
 
@@ -95,30 +128,30 @@ export async function saveNav(input: unknown): Promise<NavAnswer> {
   if ("ok" in started) return started;
   const { perafly } = started;
   const nav = normalizeNav(input);
-  if (!nav) return { ok: false, error: "Menü okunamadı. Sayfayı yenileyip yeniden deneyin." };
+  if (!nav) return { ok: false, error: T.navUnreadable };
   try {
     const record = await settings(perafly).save({ nav });
-    if (!normalizeNav(record.nav)) return { ok: false, error: noField("Menü", "nav") };
+    if (!normalizeNav(record.nav)) return { ok: false, error: noField(T.nav, "nav") };
     updateTag(collectionTag(SETTINGS));
     refresh();
     return { ok: true, nav };
   } catch (error) {
     const { message, field } = failure(error);
-    return { ok: false, error: field === "nav" ? `${message} ${noField("Menü", "nav")}` : message };
+    return { ok: false, error: field === "nav" ? `${message} ${noField(T.nav, "nav")}` : message };
   }
 }
 
 export type SectionsAnswer = { ok: true; items: SavedSection[] } | { ok: false; error: string };
 
 const writeSections = async (perafly: PeraflyClient, items: SavedSection[]): Promise<SectionsAnswer> => {
-  if (savedBytes(items) > SAVED_LIMITS.bytes) return { ok: false, error: "Kaydedilen bölümler çok büyüdü. Önce eskilerden birini silin." };
+  if (savedBytes(items) > SAVED_LIMITS.bytes) return { ok: false, error: T.sectionsTooBig };
   const record = await settings(perafly).save({ sections: savedRecord(items) });
-  if (normalizeSaved(record.sections, BLOCKS).length !== items.length) return { ok: false, error: noField("Kaydedilen bölümler", "sections") };
+  if (normalizeSaved(record.sections, BLOCKS, UI_LANG).length !== items.length) return { ok: false, error: noField(T.sections, "sections") };
   return { ok: true, items };
 };
 
 /** Kaydedilen bölümler, en yeni başta */
-const readSections = async (perafly: PeraflyClient): Promise<SavedSection[]> => normalizeSaved((await settings(perafly).get())?.sections, BLOCKS);
+const readSections = async (perafly: PeraflyClient): Promise<SavedSection[]> => normalizeSaved((await settings(perafly).get())?.sections, BLOCKS, UI_LANG);
 
 /** "Bölümü kaydet": bölüm bir adla "Kaydedilenler"in başına yazılır */
 export async function saveSection(input: { label: unknown; block: unknown }): Promise<SectionsAnswer> {
@@ -126,11 +159,11 @@ export async function saveSection(input: { label: unknown; block: unknown }): Pr
   if ("ok" in started) return started;
   const { perafly } = started;
   const block = savedBlock(input?.block, BLOCKS);
-  if (!block) return { ok: false, error: "Bu bölüm kaydedilemez." };
+  if (!block) return { ok: false, error: T.notSavable };
   try {
     const items = await readSections(perafly);
-    if (items.length >= SAVED_LIMITS.items) return { ok: false, error: `En çok ${SAVED_LIMITS.items} bölüm kaydedilebilir. Önce eskilerden birini silin.` };
-    const entry: SavedSection = { id: newId(), label: savedLabel(input?.label, "Kaydedilen bölüm"), at: new Date().toISOString(), block };
+    if (items.length >= SAVED_LIMITS.items) return { ok: false, error: T.tooMany(SAVED_LIMITS.items) };
+    const entry: SavedSection = { id: newId(), label: savedLabel(input?.label, SAVED_FALLBACK[UI_LANG]), at: new Date().toISOString(), block };
     return await writeSections(perafly, [entry, ...items]);
   } catch (error) {
     return { ok: false, error: failure(error).message };

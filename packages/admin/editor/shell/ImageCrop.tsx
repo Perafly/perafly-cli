@@ -13,6 +13,38 @@
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { Crop } from "../../core/image";
 import { Button, Group, Modal, Segmented, Slider, cx } from "./ui";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    free: "Serbest",
+    ratio: "Oran",
+    cropRatio: "Kırpma oranı",
+    zoom: "Yakınlaştır",
+    zoomLabel: "Yakınlaştırma",
+    note: "Alanı sürükleyerek taşıyın, köşelerinden boyutlandırın; ok tuşları da taşır. Dosya değişmez: sitede yalnız bu bölüm görünür.",
+    whole: "Görselin tamamı",
+    title: "Görseli düzenle",
+    cancel: "Vazgeç",
+    apply: "Uygula",
+    broken: "Görsel açılamadı. Adresini İçerik sekmesinden denetleyin.",
+    area: "Kırpma alanı",
+  },
+  en: {
+    free: "Free",
+    ratio: "Ratio",
+    cropRatio: "Crop ratio",
+    zoom: "Zoom",
+    zoomLabel: "Zoom",
+    note: "Drag the area to move it and resize it from its corners; the arrow keys move it too. The file doesn't change: only this part shows on the site.",
+    whole: "Whole image",
+    title: "Edit image",
+    cancel: "Cancel",
+    apply: "Apply",
+    broken: "The image couldn't be opened. Check its URL in the Content tab.",
+    area: "Crop area",
+  },
+});
 
 /** Görselin yüzdesiyle alan */
 interface Rect {
@@ -31,7 +63,7 @@ const MIN = 5;
 const MAX_ZOOM = 4;
 
 const ASPECTS = [
-  { value: "free", label: "Serbest", ratio: 0 },
+  { value: "free", label: T.free, ratio: 0 },
   { value: "1-1", label: "1:1", ratio: 1 },
   { value: "4-3", label: "4:3", ratio: 4 / 3 },
   { value: "3-2", label: "3:2", ratio: 3 / 2 },
@@ -202,18 +234,18 @@ export function ImageCrop({ src, crop, onApply, onClose }: ImageCropProps): Reac
 
   const aside = (
     <div className="pfn-img-crop-side">
-      <Group title="Oran">
+      <Group title={T.ratio}>
         <div className="pfn-img-crop-aspects">
-          <Segmented block size="sm" label="Kırpma oranı" options={ASPECTS} value={aspect} onChange={pickAspect} />
+          <Segmented block size="sm" label={T.cropRatio} options={ASPECTS} value={aspect} onChange={pickAspect} />
         </div>
       </Group>
-      <Group title="Yakınlaştır">
+      <Group title={T.zoom}>
         <div className="pfn-img-crop-zoom">
-          <Slider label="Yakınlaştırma" min={1} max={Math.round(maxZoom * 100) / 100} step={0.05} unit="×" value={Math.round(zoom * 100) / 100} disabled={!size || maxZoom <= 1} onChange={(next) => setRect(resizeAround(rect, wide / next))} />
+          <Slider label={T.zoomLabel} min={1} max={Math.round(maxZoom * 100) / 100} step={0.05} unit="×" value={Math.round(zoom * 100) / 100} disabled={!size || maxZoom <= 1} onChange={(next) => setRect(resizeAround(rect, wide / next))} />
         </div>
       </Group>
       <p id={hintId} className="pfn-img-crop-note">
-        Alanı sürükleyerek taşıyın, köşelerinden boyutlandırın; ok tuşları da taşır. Dosya değişmez: sitede yalnız bu bölüm görünür.
+        {T.note}
       </p>
       <div className="pfn-img-crop-reset">
         <Button
@@ -226,7 +258,7 @@ export function ImageCrop({ src, crop, onApply, onClose }: ImageCropProps): Reac
             setRect(FULL);
           }}
         >
-          Görselin tamamı
+          {T.whole}
         </Button>
       </div>
     </div>
@@ -234,24 +266,24 @@ export function ImageCrop({ src, crop, onApply, onClose }: ImageCropProps): Reac
 
   return (
     <Modal
-      title="Görseli düzenle"
+      title={T.title}
       onClose={onClose}
       size="medium"
       aside={aside}
       footer={
         <>
           <Button variant="light" onClick={onClose}>
-            Vazgeç
+            {T.cancel}
           </Button>
           <Button variant="dark" disabled={!size} onClick={apply}>
-            Uygula
+            {T.apply}
           </Button>
         </>
       }
     >
       <div className="pfn-img-crop-stage">
         {failed ? (
-          <p className="pfn-img-crop-broken">Görsel açılamadı. Adresini İçerik sekmesinden denetleyin.</p>
+          <p className="pfn-img-crop-broken">{T.broken}</p>
         ) : (
           <div className="pfn-img-crop-frame">
             {/* Düz `<img>`: herhangi bir https adresi olabilir, Next.js'in görsel işleyicisi yalnız tanımlı kaynakları açar */}
@@ -270,7 +302,7 @@ export function ImageCrop({ src, crop, onApply, onClose }: ImageCropProps): Reac
                   className="pfn-img-crop-rect"
                   style={place(rect)}
                   role="group"
-                  aria-label="Kırpma alanı"
+                  aria-label={T.area}
                   aria-describedby={hintId}
                   tabIndex={0}
                   data-handle="move"

@@ -17,6 +17,40 @@ import { LIMITS, type TextField } from "../../core/types";
 import { IconButton, Menu, Popover } from "../shell/ui";
 import { insertText, makeLink, toggleMark, type Edit } from "./markupEdit";
 import { Box, Shell, asText, describedBy, helpId, type ControlProps } from "./shared";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    linkText: "bağlantı",
+    linkAddress: "/adres",
+    emphasisText: "vurgu",
+    strongText: "kalın",
+    parasHelp:
+      "Paragrafın başında: # … #### başlık, #p1 büyük, #p3 küçük, #mono eş aralıklı paragraf, > alıntı, - madde, #1 numaralı madde; maddenin önündeki iki boşluk bir girinti.",
+    tooLong: (max: number) => `Sığmıyor: en çok ${max} karakter`,
+    tools: (label: string) => `${label}: biçim`,
+    emphasis: "Vurgu: *metin*",
+    strong: "Kalın: **metin**",
+    link: "Bağlantı: [metin](/adres)",
+    variable: "Değişken: site ayarlarından bir değer",
+    variables: "Değişkenler",
+  },
+  en: {
+    linkText: "link",
+    linkAddress: "/page",
+    emphasisText: "accent",
+    strongText: "bold",
+    parasHelp:
+      "At the start of a paragraph: # … #### heading, #p1 large, #p3 small, #mono monospace paragraph, > quote, - bullet, #1 numbered item; two spaces before a bullet indent it one level.",
+    tooLong: (max: number) => `Doesn't fit: maximum ${max} characters`,
+    tools: (label: string) => `${label}: formatting`,
+    emphasis: "Accent: *text*",
+    strong: "Bold: **text**",
+    link: "Link: [text](/page)",
+    variable: "Variable: a value from site settings",
+    variables: "Variables",
+  },
+});
 
 /** Sayaç, sınırın bu oranı aşılınca görünür */
 const COUNT_FROM = 0.8;
@@ -26,11 +60,11 @@ const MIN_ROWS = 3;
 const MAX_ROWS = 12;
 
 /** "Bağlantı" düğmesinin yazdığı yer tutucular: adres seçili kalır, kişi üstüne yazar */
-const LINK_TEXT = "bağlantı";
-const LINK_ADDRESS = "/adres";
+const LINK_TEXT = T.linkText;
+const LINK_ADDRESS = T.linkAddress;
 
 /** Paragraf biçimlerinin işaretleri: paragrafın başına yazılır */
-const PARAS_HELP = "Paragrafın başında: # … #### başlık, #p1 büyük, #p3 küçük, #mono eş aralıklı paragraf, > alıntı, - madde, #1 numaralı madde; maddenin önündeki iki boşluk bir girinti.";
+const PARAS_HELP = T.parasHelp;
 
 /** Kısayolun değiştirici tuşu, ipucunda. İpucu yalnız tarayıcıda çizilir: sunucu çiziminde okunmaz */
 const modKey = (): string => (typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl");
@@ -113,7 +147,7 @@ export function TextControl({ field, value, onChange, id }: ControlProps<TextFie
     const end = input.selectionEnd ?? start;
     const edit = make(current, start, end);
     if (edit.value.length > max) {
-      setNote({ text: `Sığmıyor: en çok ${max} karakter`, value: text });
+      setNote({ text: T.tooLong(max), value: text });
       input.focus();
       return;
     }
@@ -127,8 +161,8 @@ export function TextControl({ field, value, onChange, id }: ControlProps<TextFie
     onChange(edit.value);
   };
 
-  const emphasis = () => apply((current, start, end) => toggleMark(current, start, end, 1, "vurgu"));
-  const strong = () => apply((current, start, end) => toggleMark(current, start, end, 2, "kalın"));
+  const emphasis = () => apply((current, start, end) => toggleMark(current, start, end, 1, T.emphasisText));
+  const strong = () => apply((current, start, end) => toggleMark(current, start, end, 2, T.strongText));
   const link = () => apply((current, start, end) => makeLink(current, start, end, LINK_TEXT, LINK_ADDRESS));
   const variable = (name: string) => {
     setVarsOpen(false);
@@ -161,14 +195,14 @@ export function TextControl({ field, value, onChange, id }: ControlProps<TextFie
     ) : null;
 
   const tools = field.markup ? (
-    <div className="pfe-tools" role="group" aria-label={`${field.label}: biçim`}>
-      <IconButton icon="sparkle" label="Vurgu: *metin*" keys={[modKey(), "I"]} size="sm" tip="top" onMouseDown={keepFocus} onClick={emphasis} aria-keyshortcuts="Control+I Meta+I" aria-controls={id} />
-      <IconButton icon="bold" label="Kalın: **metin**" keys={[modKey(), "B"]} size="sm" tip="top" onMouseDown={keepFocus} onClick={strong} aria-keyshortcuts="Control+B Meta+B" aria-controls={id} />
-      <IconButton icon="link" label="Bağlantı: [metin](/adres)" size="sm" tip="top" onMouseDown={keepFocus} onClick={link} aria-controls={id} />
+    <div className="pfe-tools" role="group" aria-label={T.tools(field.label)}>
+      <IconButton icon="sparkle" label={T.emphasis} keys={[modKey(), "I"]} size="sm" tip="top" onMouseDown={keepFocus} onClick={emphasis} aria-keyshortcuts="Control+I Meta+I" aria-controls={id} />
+      <IconButton icon="bold" label={T.strong} keys={[modKey(), "B"]} size="sm" tip="top" onMouseDown={keepFocus} onClick={strong} aria-keyshortcuts="Control+B Meta+B" aria-controls={id} />
+      <IconButton icon="link" label={T.link} size="sm" tip="top" onMouseDown={keepFocus} onClick={link} aria-controls={id} />
       <IconButton
         ref={varsButton}
         icon="variable"
-        label="Değişken: site ayarlarından bir değer"
+        label={T.variable}
         size="sm"
         tip="top"
         active={varsOpen}
@@ -220,8 +254,8 @@ export function TextControl({ field, value, onChange, id }: ControlProps<TextFie
         </p>
       ) : null}
       {field.markup ? (
-        <Popover open={varsOpen} onClose={() => setVarsOpen(false)} anchor={varsButton} label="Değişkenler" side="bottom" align="end">
-          <Menu label="Değişkenler" onSelect={variable} items={VARIABLES.map((entry) => ({ id: entry.name, label: entry.label, keys: [`{${entry.name}}`] }))} />
+        <Popover open={varsOpen} onClose={() => setVarsOpen(false)} anchor={varsButton} label={T.variables} side="bottom" align="end">
+          <Menu label={T.variables} onSelect={variable} items={VARIABLES.map((entry) => ({ id: entry.name, label: entry.label, keys: [`{${entry.name}}`] }))} />
         </Popover>
       ) : null}
     </Shell>

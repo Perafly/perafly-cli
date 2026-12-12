@@ -16,6 +16,22 @@ import { useStore } from "../useStore";
 import { Thumb, ThumbTheme } from "./Thumb";
 import { Chip, Empty, FloatingPanel, cx } from "./ui";
 import "./picker.css";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    title: "Yerleşimler",
+    current: "Geçerli",
+    none: "Bu bölümün hazır yerleşimi yok",
+    noneText: "Görünümünü “Bölümü düzenle” panelinden değiştirebilirsiniz.",
+  },
+  en: {
+    title: "Layouts",
+    current: "Current",
+    none: "This section has no preset layouts",
+    noneText: "You can change its look in the “Edit section” panel.",
+  },
+});
 
 export interface LayoutsPanelProps {
   shell: Shell;
@@ -58,7 +74,7 @@ export function LayoutsPanel({ shell, id, at, onClose }: LayoutsPanelProps): Rea
   if (!block) return null;
 
   return (
-    <FloatingPanel label="Yerleşimler" initial={at} onClose={onClose}>
+    <FloatingPanel label={T.title} initial={at} onClose={onClose}>
       <ThumbTheme theme={theme} />
       {cards.length ? (
         <ul className="pft-layouts">
@@ -71,13 +87,13 @@ export function LayoutsPanel({ shell, id, at, onClose }: LayoutsPanelProps): Rea
                 <button type="button" className="pft-pick" aria-pressed={current} onClick={() => store.dispatch({ type: "props", id, patch: variant.props, at: Date.now() })}>
                   {variant.label}
                 </button>
-                {current ? <Chip>Geçerli</Chip> : null}
+                {current ? <Chip>{T.current}</Chip> : null}
               </div>
             </li>
           ))}
         </ul>
       ) : (
-        <Empty icon="grid" title="Bu bölümün hazır yerleşimi yok" text="Görünümünü “Bölümü düzenle” panelinden değiştirebilirsiniz." />
+        <Empty icon="grid" title={T.none} text={T.noneText} />
       )}
     </FloatingPanel>
   );

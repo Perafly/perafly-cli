@@ -13,9 +13,44 @@ import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import type { Field } from "@perafly/site";
 import { uploadImage } from "../../actions/actions";
 import { Button, cx } from "../../editor/shell/ui";
+import { formatNumber, texts } from "../../i18n";
 import { inputName } from "../lib/fields";
 import { ACCEPTED_IMAGES, MAX_UPLOAD_BYTES } from "../lib/upload";
+import { useSignalChange } from "./changes";
 import "../styles/fields.css";
+
+const T = texts({
+    tr: {
+        tooBig: (limit: string, size: string) => `Görsel en çok ${limit} MB olabilir; bu dosya ${size} MB.`,
+        uploaded: "Görsel yüklendi. Sitede görünmesi için kaydı kaydedin.",
+        failed: "Görsel yüklenemedi. Yeniden deneyin.",
+        offline: "Görsel yüklenemedi. Bağlantınızı denetleyip yeniden deneyin.",
+        broken: "Önizleme açılamadı",
+        none: "Görsel yok",
+        address: "Adres",
+        addressHint: "/_files/… ya da https://…",
+        alt: "Alternatif metin",
+        altHint: "Görseli göremeyenler için kısaca anlatın",
+        uploadAnother: "Başka görsel yükle",
+        upload: "Görsel yükle",
+        accepts: "JPEG, PNG, WebP, AVIF ya da GIF. Büyük fotoğraflar yüklenmeden önce küçültülür.",
+    },
+    en: {
+        tooBig: (limit: string, size: string) => `Images can be at most ${limit} MB; this file is ${size} MB.`,
+        uploaded: "Image uploaded. Save the record to show it on the site.",
+        failed: "The image couldn't be uploaded. Try again.",
+        offline: "The image couldn't be uploaded. Check your connection and try again.",
+        broken: "Preview unavailable",
+        none: "No image",
+        address: "URL",
+        addressHint: "/_files/… or https://…",
+        alt: "Alt text",
+        altHint: "Briefly describe the image for people who can't see it",
+        uploadAnother: "Upload another image",
+        upload: "Upload image",
+        accepts: "JPEG, PNG, WebP, AVIF or GIF. Large photos are scaled down before uploading.",
+    },
+});
 
 interface Props {
     id: string;
@@ -71,7 +106,7 @@ export const shrink = async (file: File): Promise<Blob> => {
     }
 };
 
-const megabytes = (bytes: number): string => (bytes / (1024 * 1024)).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
+const megabytes = (bytes: number): string => formatNumber(bytes / (1024 * 1024), { maximumFractionDigits: 1 });
 
 /**
  * Kayıt listesinin satır başındaki 40 × 40 görsel. Adresi olmayan ya da açılamayan görselin yerinde boş bir kutu
@@ -95,6 +130,9 @@ export function ImageInput({ id, field, src: initialSrc, alt: initialAlt, disabl
     const [broken, setBroken] = useState<string | null>(null);
     const [busy, startUpload] = useTransition();
     const picker = useRef<HTMLInputElement>(null);
+    const address = useRef<HTMLInputElement>(null);
+    // Yükleme adresi kendisi yazar (olay doğurmadan): formun değişiklik izlemesine söylenir
+    useSignalChange(address, `${src}\n${alt}`);
 
     const onPick = (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -105,7 +143,7 @@ export function ImageInput({ id, field, src: initialSrc, alt: initialAlt, disabl
         startUpload(async () => {
             const body = await shrink(file);
             if (body.size > MAX_UPLOAD_BYTES) {
-                setMessage({ kind: "error", text: `Görsel en çok ${megabytes(MAX_UPLOAD_BYTES)} MB olabilir; bu dosya ${megabytes(body.size)} MB.` });
+                setMessage({ kind: "error", text: T.tooBig(megabytes(MAX_UPLOAD_BYTES), megabytes(body.size)) });
                 return;
             }
             const form = new FormData();
@@ -115,12 +153,12 @@ export function ImageInput({ id, field, src: initialSrc, alt: initialAlt, disabl
                 if (answer.src) {
                     setSrc(answer.src);
                     setBroken(null);
-                    setMessage({ kind: "notice", text: "Görsel yüklendi. Sitede görünmesi için kaydı kaydedin." });
+                    setMessage({ kind: "notice", text: T.uploaded });
                 } else {
-                    setMessage({ kind: "error", text: answer.error ?? "Görsel yüklenemedi. Yeniden deneyin." });
+                    setMessage({ kind: "error", text: answer.error ?? T.failed });
                 }
             } catch {
-                setMessage({ kind: "error", text: "Görsel yüklenemedi. Bağlantınızı denetleyip yeniden deneyin." });
+                setMessage({ kind: "error", text: T.offline });
             }
         });
     };
@@ -134,23 +172,24 @@ export function ImageInput({ id, field, src: initialSrc, alt: initialAlt, disabl
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={shown} alt="" onError={() => setBroken(shown)} />
                 ) : (
-                    <span>{shown ? "Önizleme açılamadı" : "Görsel yok"}</span>
+                    <span>{shown ? T.broken : T.none}</span>
                 )}
             </div>
             <div className="pfc-image-fields">
                 <div className="pfc-sub">
                     <label className="pfc-sublabel" htmlFor={id}>
-                        Adres
+                        {T.address}
                     </label>
                     <div className={cx("pfs-field", "pfs-field-sm", invalid && "is-invalid", disabled && "is-disabled")}>
                         <input
+                            ref={address}
                             id={id}
                             className="pfs-input"
                             name={inputName(field.name, "src")}
                             type="text"
                             value={src}
                             onChange={(event) => setSrc(event.target.value)}
-                            placeholder="/_files/… ya da https://…"
+                            placeholder={T.addressHint}
                             disabled={disabled}
                             required={required}
                             aria-invalid={invalid || undefined}
@@ -160,7 +199,7 @@ export function ImageInput({ id, field, src: initialSrc, alt: initialAlt, disabl
                 </div>
                 <div className="pfc-sub">
                     <label className="pfc-sublabel" htmlFor={`${id}-alt`}>
-                        Alternatif metin
+                        {T.alt}
                     </label>
                     <div className={cx("pfs-field", "pfs-field-sm", disabled && "is-disabled")}>
                         <input
@@ -170,7 +209,7 @@ export function ImageInput({ id, field, src: initialSrc, alt: initialAlt, disabl
                             type="text"
                             value={alt}
                             onChange={(event) => setAlt(event.target.value)}
-                            placeholder="Görseli göremeyenler için kısaca anlatın"
+                            placeholder={T.altHint}
                             disabled={disabled}
                         />
                     </div>
@@ -179,9 +218,9 @@ export function ImageInput({ id, field, src: initialSrc, alt: initialAlt, disabl
                     <div className="pfc-image-upload">
                         <input ref={picker} type="file" accept={ACCEPTED_IMAGES.join(",")} onChange={onPick} hidden tabIndex={-1} aria-hidden="true" />
                         <Button variant="outline" upper icon="upload" busy={busy} onClick={() => picker.current?.click()}>
-                            {shown ? "Başka görsel yükle" : "Görsel yükle"}
+                            {shown ? T.uploadAnother : T.upload}
                         </Button>
-                        <span className="pfc-help">JPEG, PNG, WebP, AVIF ya da GIF. Büyük fotoğraflar yüklenmeden önce küçültülür.</span>
+                        <span className="pfc-help">{T.accepts}</span>
                     </div>
                 )}
                 {message ? (

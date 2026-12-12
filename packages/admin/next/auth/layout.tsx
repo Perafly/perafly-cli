@@ -8,8 +8,24 @@ import { UI_FONT_CSS } from "../../editor/font";
 import "../../panel/shell/base.css";
 import "../../panel/styles/auth.css";
 import { UI_LANG } from "../../editor/lang";
+import { texts } from "../../i18n";
 
-export const metadata: Metadata = { title: { default: "Yönetim paneli", template: "%s · Yönetim paneli" }, robots: { index: false, follow: false } };
+const T = texts({
+    tr: {
+        panel: "Yönetim paneli",
+        notConnected: "Bu site henüz bir Perafly projesine bağlı değil: ortamında ",
+        notConnectedEnd: " tanımlı olmalı.",
+        back: "Siteye dön",
+    },
+    en: {
+        panel: "Admin panel",
+        notConnected: "This site isn't connected to a Perafly project yet: its environment must define ",
+        notConnectedEnd: ".",
+        back: "Back to site",
+    },
+});
+
+export const metadata: Metadata = { title: { default: T.panel, template: `%s · ${T.panel}` }, robots: { index: false, follow: false } };
 
 /*
  * Giriş yapmadan görülen sayfalar: giriş, parolamı unuttum ve davet bağlantısının açtığı sayfa. Panel gibi açıktır:
@@ -33,18 +49,20 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
                     ) : (
                         <p className="pfu-brand">{ADMIN.name}</p>
                     )}
-                    <p className="pfu-eyebrow">Yönetim paneli</p>
+                    <p className="pfu-eyebrow">{T.panel}</p>
                     {isConfigured() ? (
                         children
                     ) : (
                         <p className="pfu-text">
-                            Bu site henüz bir Perafly projesine bağlı değil: ortamında <code>PERAFLY_PROJECT_ID</code> tanımlı olmalı.
+                            {T.notConnected}
+                            <code>PERAFLY_PROJECT_ID</code>
+                            {T.notConnectedEnd}
                         </p>
                     )}
                     <p className="pfu-foot">
                         {/* Genel sayfalara düz <a> ile gidilir: iki yanın başlıkları ancak yeni bir belgede geçerli olur (next.config.ts) */}
                         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                        <a href="/">Siteye dön</a>
+                        <a href="/">{T.back}</a>
                     </p>
                 </div>
             </main>

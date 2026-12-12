@@ -6,10 +6,28 @@
  * ../../react/frame.css uygular). "-2" temaları (canlılar dışında) başlıkları vurgu rengiyle yazar: "Aa" da öyle.
  */
 import type { CSSProperties } from "react";
-import { THEMES, THEME_PAINT, type ThemeKey } from "../../core/look";
+import { THEME_PAINT, themes, type ThemeKey } from "../../core/look";
 import type { Palette } from "../../core/theme";
 import { Icon } from "../icons";
 import { ActionRow, cx } from "./ui";
+import { UI_LANG } from "../lang";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    lead: "Bu bölümün renk temasını seçin. Temaların renkleri Site Stilleri'ndeki paletten gelir: palet değişince bölüm de değişir.",
+    themes: "Renk temaları",
+    remove: "Temayı kaldır",
+  },
+  en: {
+    lead: "Pick a color theme for this section. Theme colors come from the palette in Site Styles: when the palette changes, the section changes too.",
+    themes: "Color themes",
+    remove: "Remove theme",
+  },
+});
+
+/** Renk temaları, adları arayüzün dilinde */
+const THEMES = themes(UI_LANG);
 
 export interface SectionColorsProps {
   value: ThemeKey | undefined;
@@ -22,8 +40,8 @@ export interface SectionColorsProps {
 export function SectionColors({ value, palette, onTheme }: SectionColorsProps) {
   return (
     <div className="pfn-colors">
-      <p className="pfn-lead">Bu bölümün renk temasını seçin. Temaların renkleri Site Stilleri&apos;ndeki paletten gelir: palet değişince bölüm de değişir.</p>
-      <div className="pfn-themes" role="group" aria-label="Renk temaları">
+      <p className="pfn-lead">{T.lead}</p>
+      <div className="pfn-themes" role="group" aria-label={T.themes}>
         {THEMES.map((theme) => {
           const paint = THEME_PAINT[theme.key];
           const on = value === theme.key;
@@ -41,7 +59,7 @@ export function SectionColors({ value, palette, onTheme }: SectionColorsProps) {
           );
         })}
       </div>
-      {value ? <ActionRow label="Temayı kaldır" icon="close" onClick={() => onTheme(undefined)} /> : null}
+      {value ? <ActionRow label={T.remove} icon="close" onClick={() => onTheme(undefined)} /> : null}
     </div>
   );
 }

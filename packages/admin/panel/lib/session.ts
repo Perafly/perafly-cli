@@ -16,6 +16,12 @@ import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient, isPeraflyError, type PeraflyClient, type Session } from "@perafly/site";
+import { UI_LANG, texts } from "../../i18n";
+
+const T = texts({
+    tr: { noProject: "PERAFLY_PROJECT_ID tanımlı değil: site bir Perafly projesine bağlı olmalı (node_modules/@perafly/admin/docs/install.md, adım 5)." },
+    en: { noProject: "PERAFLY_PROJECT_ID isn't set: the site must be connected to a Perafly project (node_modules/@perafly/admin/docs/install.md, step 5)." },
+});
 
 export const ADMIN = "/admin";
 export const LOGIN = "/admin/login";
@@ -25,9 +31,10 @@ const TOKEN = /^pfu_[0-9A-Za-z]{40}$/;
 
 const client = (token?: string): PeraflyClient => {
     const project = process.env.PERAFLY_PROJECT_ID;
-    if (!project) throw new Error("PERAFLY_PROJECT_ID tanımlı değil: site bir Perafly projesine bağlı olmalı (node_modules/@perafly/admin/docs/install.md, adım 5).");
-    // Oturumlar, kullanıcılar ve düzenlenen içerik hiçbir zaman önbellekten gelmez. API hata açıklamalarını Türkçe yazar
-    return createClient({ project, baseUrl: process.env.PERAFLY_API_URL || undefined, token, init: { cache: "no-store", headers: { "Accept-Language": "tr" } } });
+    if (!project) throw new Error(T.noProject);
+    // Oturumlar, kullanıcılar ve düzenlenen içerik hiçbir zaman önbellekten gelmez. API hata açıklamalarını arayüzün
+    // dilinde yazar
+    return createClient({ project, baseUrl: process.env.PERAFLY_API_URL || undefined, token, init: { cache: "no-store", headers: { "Accept-Language": UI_LANG } } });
 };
 
 /** Kimlik bilgisi taşımayan istemci: yalnız oturum açma ve parola bağlantıları onunla çalışır */

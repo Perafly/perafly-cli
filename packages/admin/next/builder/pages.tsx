@@ -5,8 +5,11 @@ import { getTheme } from "../../pages/theme";
 import { SiteContentProvider } from "@site/client";
 import { getClientData, getSiteSource } from "@site/server";
 import { ADMIN } from "@site/config";
+import { texts } from "../../i18n";
 
-export const metadata: Metadata = { title: "Sayfalar" };
+const T = texts({ tr: { title: "Sayfalar" }, en: { title: "Pages" } });
+
+export const metadata: Metadata = { title: T.title };
 
 /*
  * Sitenin sayfaları ve sayfa düzenleyicisine giriş.

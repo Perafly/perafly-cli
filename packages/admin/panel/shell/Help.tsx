@@ -6,12 +6,34 @@
  */
 import { useRef, useState } from "react";
 import { IconButton, Kbd, Popover } from "../../editor/shell/ui";
+import { texts } from "../../i18n";
+
+const T = texts({
+    tr: {
+        search: "Aramayı açar (bir alana yazarken değil)",
+        move: "Arama sonuçlarında gezinir",
+        open: "Seçili sonucu açar",
+        close: "Pencereyi ya da açılır kutuyu kapatır",
+        help: "Yardım",
+        title: "Klavye kısayolları",
+        note: "Bu panel sitenizin bir parçasıdır; içerik, dosyalar ve kullanıcılar Perafly'da saklanır.",
+    },
+    en: {
+        search: "Opens search (not while typing in a field)",
+        move: "Moves through search results",
+        open: "Opens the selected result",
+        close: "Closes the dialog or popover",
+        help: "Help",
+        title: "Keyboard shortcuts",
+        note: "This panel is part of your site; content, files and users are stored in Perafly.",
+    },
+});
 
 const SHORTCUTS: readonly { keys: readonly string[]; text: string }[] = [
-    { keys: ["/"], text: "Aramayı açar (bir alana yazarken değil)" },
-    { keys: ["↑", "↓"], text: "Arama sonuçlarında gezinir" },
-    { keys: ["Enter"], text: "Seçili sonucu açar" },
-    { keys: ["Esc"], text: "Pencereyi ya da açılır kutuyu kapatır" },
+    { keys: ["/"], text: T.search },
+    { keys: ["↑", "↓"], text: T.move },
+    { keys: ["Enter"], text: T.open },
+    { keys: ["Esc"], text: T.close },
 ];
 
 export function Help() {
@@ -19,9 +41,9 @@ export function Help() {
     const anchor = useRef<HTMLButtonElement>(null);
     return (
         <>
-            <IconButton ref={anchor} icon="help" label="Yardım" tip="top" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((value) => !value)} />
-            <Popover open={open} onClose={() => setOpen(false)} anchor={anchor} side="top" label="Yardım" width={320}>
-                <h2 className="pfa-pop-title">Klavye kısayolları</h2>
+            <IconButton ref={anchor} icon="help" label={T.help} tip="top" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((value) => !value)} />
+            <Popover open={open} onClose={() => setOpen(false)} anchor={anchor} side="top" label={T.help} width={320}>
+                <h2 className="pfa-pop-title">{T.title}</h2>
                 <dl className="pfa-keys">
                     {SHORTCUTS.map((entry) => (
                         <div key={entry.text} className="pfa-keys-row">
@@ -34,7 +56,7 @@ export function Help() {
                         </div>
                     ))}
                 </dl>
-                <p className="pfa-help-note">Bu panel sitenizin bir parçasıdır; içerik, dosyalar ve kullanıcılar Perafly&apos;da saklanır.</p>
+                <p className="pfa-help-note">{T.note}</p>
             </Popover>
         </>
     );

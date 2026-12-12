@@ -77,6 +77,14 @@
       ]
     },
     {
+      "file": "admin/(panel)/analytics/page.tsx",
+      "from": "next/panel/analytics",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
       "file": "admin/(panel)/content/[collection]/page.tsx",
       "from": "next/panel/collection",
       "exports": [
@@ -229,6 +237,14 @@
     {
       "file": "admin/(sheet)/settings/site/page.tsx",
       "from": "next/settings/site",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/store/page.tsx",
+      "from": "next/settings/store",
       "exports": [
         "default",
         "metadata"

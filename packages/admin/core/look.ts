@@ -9,26 +9,38 @@
  * Renkler ya onaltılıktır (`#rrggbb`, `#rrggbbaa`) ya da sitenin beş renkli paletinden bir sıradır (`@1` … `@5`;
  * ./theme.ts): paletten seçilen renk, palet değişince onunla değişir.
  */
+import type { UiLang } from "./lang";
 import type { ImageValue } from "./types";
 import { safeSrc } from "./url";
+
+/**
+ * İki dildeki ad. Dışa açılan listeler (`THEMES`, `ARTS`, `FILTERS`) Türkçe adlarıyla bugünkü biçimindedir; düzenleyici
+ * aynı listeleri arayüzün dilinde alır: `themes(UI_LANG)`, `arts(UI_LANG)`, `filters(UI_LANG)`.
+ */
+type Label = Readonly<Record<UiLang, string>>;
 
 /** Karışım kipleri (CSS `mix-blend-mode`) */
 export const BLENDS = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion"] as const;
 export type Blend = (typeof BLENDS)[number];
 
+const THEME_LIST = [
+  { key: "lightest-1", label: { tr: "En açık 1", en: "Lightest 1" } },
+  { key: "lightest-2", label: { tr: "En açık 2", en: "Lightest 2" } },
+  { key: "light-1", label: { tr: "Açık 1", en: "Light 1" } },
+  { key: "light-2", label: { tr: "Açık 2", en: "Light 2" } },
+  { key: "bright-1", label: { tr: "Canlı 1", en: "Bright 1" } },
+  { key: "bright-2", label: { tr: "Canlı 2", en: "Bright 2" } },
+  { key: "dark-1", label: { tr: "Koyu 1", en: "Dark 1" } },
+  { key: "dark-2", label: { tr: "Koyu 2", en: "Dark 2" } },
+  { key: "darkest-1", label: { tr: "En koyu 1", en: "Darkest 1" } },
+  { key: "darkest-2", label: { tr: "En koyu 2", en: "Darkest 2" } },
+] as const satisfies readonly { key: string; label: Label }[];
+
+/** Bölüm renk temaları `lang` dilinde */
+export const themes = (lang: UiLang) => THEME_LIST.map(({ key, label }) => ({ key, label: label[lang] }));
+
 /** Bölüm renk temaları: paletin en açık renginden en koyusuna. Görünümleri ../react/frame.css'tedir */
-export const THEMES = [
-  { key: "lightest-1", label: "En açık 1" },
-  { key: "lightest-2", label: "En açık 2" },
-  { key: "light-1", label: "Açık 1" },
-  { key: "light-2", label: "Açık 2" },
-  { key: "bright-1", label: "Canlı 1" },
-  { key: "bright-2", label: "Canlı 2" },
-  { key: "dark-1", label: "Koyu 1" },
-  { key: "dark-2", label: "Koyu 2" },
-  { key: "darkest-1", label: "En koyu 1" },
-  { key: "darkest-2", label: "En koyu 2" },
-] as const;
+export const THEMES = themes("tr");
 export type ThemeKey = (typeof THEMES)[number]["key"];
 
 /**
@@ -50,28 +62,38 @@ export const THEME_PAINT: Readonly<Record<ThemeKey, { bg: number; fg: number; ac
   "darkest-2": { bg: 4, fg: 0, ac: 2, heading: true },
 };
 
+const ART_LIST = [
+  { key: "aurora", label: { tr: "Kuzey ışığı", en: "Aurora" } },
+  { key: "waves", label: { tr: "Dalgalar", en: "Waves" } },
+  { key: "grid", label: { tr: "Izgara", en: "Grid" } },
+  { key: "dots", label: { tr: "Noktalar", en: "Dots" } },
+  { key: "rays", label: { tr: "Işınlar", en: "Rays" } },
+  { key: "mesh", label: { tr: "Renk geçişi", en: "Gradient" } },
+] as const satisfies readonly { key: string; label: Label }[];
+
+/** Sanat arka planları `lang` dilinde */
+export const arts = (lang: UiLang) => ART_LIST.map(({ key, label }) => ({ key, label: label[lang] }));
+
 /**
  * Bölümün sanat arka planları: kendi çizdiğimiz hareketli desenler (../react/backdrop.css). Sıra kalıcı değil,
  * anahtar kalıcıdır: belgede anahtar yazılır.
  */
-export const ARTS = [
-  { key: "aurora", label: "Kuzey ışığı" },
-  { key: "waves", label: "Dalgalar" },
-  { key: "grid", label: "Izgara" },
-  { key: "dots", label: "Noktalar" },
-  { key: "rays", label: "Işınlar" },
-  { key: "mesh", label: "Renk geçişi" },
-] as const;
+export const ARTS = arts("tr");
 export type ArtKey = (typeof ARTS)[number]["key"];
 
+const FILTER_LIST = [
+  { key: "grayscale", label: { tr: "Siyah beyaz", en: "Black and white" } },
+  { key: "sepia", label: { tr: "Sepya", en: "Sepia" } },
+  { key: "blur", label: { tr: "Bulanık", en: "Blur" } },
+  { key: "saturate", label: { tr: "Canlı", en: "Vivid" } },
+  { key: "contrast", label: { tr: "Kontrast", en: "Contrast" } },
+] as const satisfies readonly { key: string; label: Label }[];
+
+/** Süzgeçler `lang` dilinde */
+export const filters = (lang: UiLang) => FILTER_LIST.map(({ key, label }) => ({ key, label: label[lang] }));
+
 /** Arka plan görselinin ya da videosunun süzgeçleri (CSS `filter`) */
-export const FILTERS = [
-  { key: "grayscale", label: "Siyah beyaz" },
-  { key: "sepia", label: "Sepya" },
-  { key: "blur", label: "Bulanık" },
-  { key: "saturate", label: "Canlı" },
-  { key: "contrast", label: "Kontrast" },
-] as const;
+export const FILTERS = filters("tr");
 export type FilterKey = (typeof FILTERS)[number]["key"];
 
 /** Konum, ölçek ve eğim: hem görünümde hem animasyonda (./motion.ts) aynı alanlar */

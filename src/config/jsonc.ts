@@ -185,9 +185,42 @@ export const readPeraflyConfig = async (dir: string): Promise<PeraflyConfig | nu
     return parsePeraflyConfig(text);
 };
 
-export const defaultPeraflyConfig = () => `{
+/**
+ * Çatısı `package.json`'dan tanınan uygulama: barındırıcı derler, çıktı klasörü çatının varsayılanıdır (yazılmaz).
+ * Değerler Vercel'in çatı kimlikleridir. Tanınmayan klasör derlemesiz statik çıktıdır.
+ */
+const FRAMEWORKS: { slug: string; label: string; match: (deps: Set<string>) => boolean }[] = [
+    { slug: "nextjs", label: "Next.js", match: (d) => d.has("next") },
+    { slug: "nuxtjs", label: "Nuxt", match: (d) => d.has("nuxt") },
+    { slug: "sveltekit-1", label: "SvelteKit", match: (d) => d.has("@sveltejs/kit") },
+    { slug: "astro", label: "Astro", match: (d) => d.has("astro") },
+    { slug: "remix", label: "Remix", match: (d) => [...d].some((n) => n.startsWith("@remix-run/")) },
+    { slug: "vite", label: "Vite", match: (d) => d.has("vite") }
+];
+
+/** Klasörün `package.json`'ındaki bağımlılıklardan çatı; yoksa ya da okunamazsa null */
+export const detectFramework = async (cwd: string): Promise<{ slug: string; label: string } | null> => {
+    const text = await readFile(join(cwd, "package.json"), "utf8").catch(() => null);
+    if (!text) return null;
+    let pkg: any;
+    try { pkg = JSON.parse(text); } catch { return null; }
+    const deps = new Set<string>([...Object.keys(pkg?.dependencies ?? {}), ...Object.keys(pkg?.devDependencies ?? {})]);
+    const found = FRAMEWORKS.find((f) => f.match(deps));
+    return found ? { slug: found.slug, label: found.label } : null;
+};
+
+export const defaultPeraflyConfig = (framework: { slug: string; label: string } | null = null) => framework
+    ? `{
+  "$schema": "${SCHEMA_URL}",
+  // ${framework.label} app: the host builds it with the framework's defaults (no output directory needed)
+  "build": { "framework": "${framework.slug}" }
+  // "redirects": [{ "source": "/old", "destination": "/new", "permanent": true }]
+}
+`
+    : `{
   "$schema": "${SCHEMA_URL}"
-  // "build": { "outputDirectory": "dist" },
+  // A static site is published as it is. For a build step that writes static files:
+  // "build": { "buildCommand": "npm run build", "outputDirectory": "dist" },
   // "redirects": [{ "source": "/old", "destination": "/new", "permanent": true }],
   // "headers": [{ "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "max-age=31536000" }] }]
 }

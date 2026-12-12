@@ -11,19 +11,18 @@
  *            --on-accent     text on the accent
  *            --field-cool    a whole section's field: the quote (harbor water)
  *            --field-warm    a whole section's field: the call to action, the preview bar (oak)
- *            --danger        errors and destructive buttons (brick)
  *            --focus         the keyboard focus ring on light grounds
  *   Type     --font-display  headings (Libre Caslon Display, set in app/layout.tsx)
  *            --font-text     reading text (Libre Caslon Text)
- *            --font-ui       the admin panel's controls and tables (the system's sans)
  *   Space    --margin        the page's outer margin, both sides, at every width
  *            --max           the widest the content gets
  *            --gap           the gap between grid columns
  *            --section       the space between sections of a page
  *
- * app/site.css styles the public site, app/admin/admin.css the panel; the site's button and notices are at the end of
- * this file. Their selectors start from the site's own
- * classes (.page, .site-header, …) and the panel's (.admin, .auth), so neither leaks into the other.
+ * app/site.css styles the public site; the site's button and notices are at the end of this file. Their selectors
+ * start from the site's own classes (.page, .site-header, …), so they do not reach the admin panel. The panel
+ * (@perafly/admin) brings its own styles and sets its own type, colours and sizes inside its root: these variables
+ * do not theme it.
  */
 :root {
     --paper: #f2f0ea;
@@ -35,12 +34,10 @@
     --on-accent: #f2f0ea;
     --field-cool: #1f3944;
     --field-warm: #d2a86e;
-    --danger: #9e3a25;
     --focus: #1d5e86;
 
     --font-display: var(--font-caslon-display, "Libre Caslon Display"), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
     --font-text: var(--font-caslon-text, "Libre Caslon Text"), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-    --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-code: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
     --margin: clamp(1.25rem, 4.5vw, 4rem);

@@ -1,6 +1,7 @@
 import { PeraflyError, type Problem } from "./errors";
 import type {
-    Collection, ContentRecord, Fields, Filter, Grants, Invitation, ListQuery, Page, Revision, RevisionDetail, Role, Session, SiteUser, StorageObject, StoragePage
+    Analytics, AnalyticsRange, CheckoutInput, CheckoutResult, Collection, ContentRecord, Fields, Filter, Grants, Invitation, ListQuery, Page, Revision,
+    RevisionDetail, Role, Session, SiteUser, StorageObject, StoragePage, StoreOrder, StoreSettings
 } from "./types";
 
 export const DEFAULT_API_URL = "https://api.perafly.com";
@@ -133,6 +134,24 @@ export interface PeraflyClient {
         update(id: string, changes: { name?: string; role?: string; disabled?: boolean }): Promise<SiteUser>;
         delete(id: string): Promise<void>;
         passwordLink(id: string): Promise<{ setPasswordUrl: string; expiresAt: string }>;
+    };
+    /** The site's traffic summary: a session whose role has `analytics`, or a team key with `usage.read` */
+    analytics(options?: { range?: AnalyticsRange }): Promise<Analytics>;
+    /** The store (backend docs/API.md §24) */
+    readonly store: {
+        /**
+         * Places an order from the browser with the publishable key and returns the payment page. Prices, discount and
+         * shipping are worked out on the server; stock is held for 30 minutes
+         */
+        checkout(input: CheckoutInput): Promise<CheckoutResult>;
+        /** The order for the thank-you page; `token` is the view token from `checkout` (or the return address) */
+        order(id: string, token: string): Promise<StoreOrder>;
+        /** Store settings (never the payment key): a site session or a team key */
+        settings(): Promise<StoreSettings>;
+        /** Changes currency, shipping, the order email or the return paths: a team key, or a session with the `users` permission */
+        updateSettings(changes: { currency?: StoreSettings["currency"]; shipping?: StoreSettings["shipping"]; orderEmail?: string | null; successPath?: string; cancelPath?: string }): Promise<StoreSettings>;
+        /** Marks a paid order as shipped and emails the customer (unless `notify: false`) */
+        fulfill(id: string, input?: { carrier?: string; trackingNumber?: string; trackingUrl?: string; notify?: boolean }): Promise<StoreOrder>;
     };
     readonly roles: {
         list(): Promise<Role[]>;
@@ -376,6 +395,14 @@ export const createClient = (options: ClientOptions): PeraflyClient => {
             update: (id, changes) => call("PATCH", `/users/${segment(id, "user")}`, { body: changes, init: fresh }),
             delete: (id) => call("DELETE", `/users/${segment(id, "user")}`, { init: fresh }),
             passwordLink: (id) => call("POST", `/users/${segment(id, "user")}/password-link`, { init: fresh })
+        },
+        analytics: (o = {}) => call("GET", "/analytics", { query: o.range ? { range: o.range } : {}, init: fresh }),
+        store: {
+            checkout: (input) => call("POST", "/store/checkout", { body: input, init: fresh }),
+            order: (id, token) => call("GET", `/store/orders/${segment(id, "order")}`, { query: { token }, auth: false, init: fresh }),
+            settings: () => call("GET", "/store/settings", { init: fresh }),
+            updateSettings: (changes) => call("PATCH", "/store/settings", { body: changes, init: fresh }),
+            fulfill: (id, input = {}) => call("POST", `/store/orders/${segment(id, "order")}/fulfill`, { body: input, init: fresh })
         },
         roles: {
             list: async () => (await call<{ data: Role[] }>("GET", "/roles", { init: fresh })).data,

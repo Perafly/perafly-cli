@@ -7,6 +7,9 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button, Menu, Popover } from "../../editor/shell/ui";
+import { texts } from "../../i18n";
+
+const T = texts({ tr: { create: "Oluştur" }, en: { create: "Create" } });
 
 export function CreateMenu({ entries }: { entries: readonly { label: string; href: string }[] }) {
     const router = useRouter();
@@ -15,11 +18,11 @@ export function CreateMenu({ entries }: { entries: readonly { label: string; hre
     return (
         <>
             <Button ref={anchor} trailing="chevron-down" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-                Oluştur
+                {T.create}
             </Button>
-            <Popover open={open} onClose={() => setOpen(false)} anchor={anchor} align="end" label="Oluştur">
+            <Popover open={open} onClose={() => setOpen(false)} anchor={anchor} align="end" label={T.create}>
                 <Menu
-                    label="Oluştur"
+                    label={T.create}
                     items={entries.map((entry) => ({ id: entry.href, label: entry.label, icon: "plus" }))}
                     onSelect={(href) => {
                         setOpen(false);

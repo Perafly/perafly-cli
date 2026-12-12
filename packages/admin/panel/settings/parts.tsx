@@ -2,9 +2,15 @@ import { Link } from "../../editor/shell/Link";
 import type { ReactNode } from "react";
 import type { ResolvedItem } from "../../core/admin";
 import { Icon, type IconName } from "../../editor/icons";
+import { texts } from "../../i18n";
 import { viewOf } from "../lib/site";
 import type { Crumb } from "../shell/PageHeader";
 import "../styles/settings.css";
+
+const T = texts({
+    tr: { settings: "Ayarlar", single: "Sitenin genelinde kullanılan bilgiler.", crumbs: "Konum" },
+    en: { settings: "Settings", single: "Information used across the site.", crumbs: "Breadcrumb" },
+});
 
 /*
  * Ayarlar sayfalarının ortak parçaları (../../next/settings/*). Sunucuda çizilirler; etkileşimli hiçbir şey yoktur.
@@ -17,10 +23,10 @@ import "../styles/settings.css";
  */
 
 /** Ayarlar'ın ana sayfası: konum satırının ilk halkası */
-export const SETTINGS_HOME: Crumb = { label: "Ayarlar", href: "/admin/settings" };
+export const SETTINGS_HOME: Crumb = { label: T.settings, href: "/admin/settings" };
 
 /** Tekil koleksiyonun kartındaki açıklama, sitenin tarifi bir cümle vermediyse */
-const SINGLE_DESCRIPTION = "Sitenin genelinde kullanılan bilgiler.";
+const SINGLE_DESCRIPTION = T.single;
 
 /** Sayfanın orta sütunu: 560 px, kalan alanın ortasında (../shell/sheet.css `pfa-sheet-col`) */
 export function SettingsColumn({ children }: { children: ReactNode }) {
@@ -30,7 +36,7 @@ export function SettingsColumn({ children }: { children: ReactNode }) {
 /** Konum satırı; son halka geçerli sayfadır (bağlantı değildir) */
 export function SettingsCrumbs({ crumbs }: { crumbs: readonly Crumb[] }) {
     return (
-        <nav aria-label="Konum" className="pft-crumbs">
+        <nav aria-label={T.crumbs} className="pft-crumbs">
             <ol>
                 {crumbs.map((crumb, index) => (
                     <li key={`${index}-${crumb.label}`}>{crumb.href ? <Link href={crumb.href}>{crumb.label}</Link> : <span aria-current="page">{crumb.label}</span>}</li>

@@ -5,6 +5,58 @@
  */
 import { THEME_PAINT, type ThemeKey } from "../../core/look";
 import { DEFAULT_THEME, FONT_PACKS, FONTS, type FontKey, type Palette, type Shape, type SiteTheme, type TextCase, type TypeStyle } from "../../core/theme";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    santiye: "Şantiye",
+    gece: "Gece mavisi",
+    kum: "Kum",
+    orman: "Orman",
+    beton: "Beton",
+    kiraz: "Kiraz",
+    lavanta: "Lavanta",
+    deniz: "Deniz",
+    siteWeight: "Sitenin kendi değeri",
+    w300: "300 · İnce",
+    w400: "400 · Normal",
+    w500: "500 · Orta",
+    w600: "600 · Yarı kalın",
+    w700: "700 · Kalın",
+    w800: "800 · Çok kalın",
+    w900: "900 · Siyah",
+    none: "Yok",
+    upper: "BÜYÜK",
+    capitalize: "Baş Harf",
+    pill: "Hap",
+    rounded: "Yuvarlak",
+    square: "Köşeli",
+  },
+  en: {
+    santiye: "Construction",
+    gece: "Midnight blue",
+    kum: "Sand",
+    orman: "Forest",
+    beton: "Concrete",
+    kiraz: "Cherry",
+    lavanta: "Lavender",
+    deniz: "Sea",
+    siteWeight: "Site default",
+    w300: "300 · Light",
+    w400: "400 · Regular",
+    w500: "500 · Medium",
+    w600: "600 · Semibold",
+    w700: "700 · Bold",
+    w800: "800 · Extra bold",
+    w900: "900 · Black",
+    none: "None",
+    upper: "ALL CAPS",
+    capitalize: "Title Case",
+    pill: "Pill",
+    rounded: "Rounded",
+    square: "Square",
+  },
+});
 
 /** Paneli değiştiren tek yol: `key` aynı ayarın art arda değişimini (kaydırıcı sürüklemesi) tek geri alma adımı yapar */
 export type Edit = (key: string, change: (theme: SiteTheme) => SiteTheme) => void;
@@ -15,14 +67,14 @@ export type Edit = (key: string, change: (theme: SiteTheme) => SiteTheme) => voi
  * renginin üstüne en koyu rengi yazar: vurgu ile 5 arasındaki karşıtlık da hepsinde 6.5:1'in üstündedir.
  */
 export const PALETTES: readonly { key: string; name: string; colors: Palette }[] = [
-  { key: "santiye", name: "Şantiye", colors: DEFAULT_THEME.palette },
-  { key: "gece", name: "Gece mavisi", colors: ["#f3f6fc", "#dde5f3", "#4c94ff", "#111a2e", "#070b16"] },
-  { key: "kum", name: "Kum", colors: ["#faf6ef", "#ede4d3", "#e3a72f", "#2b2219", "#16110c"] },
-  { key: "orman", name: "Orman", colors: ["#f1f5f0", "#dbe5d8", "#5cc27a", "#15221a", "#0a120d"] },
-  { key: "beton", name: "Beton", colors: ["#f4f4f2", "#e3e3df", "#f2c418", "#1d1d1c", "#0e0e0d"] },
-  { key: "kiraz", name: "Kiraz", colors: ["#fbf4f3", "#f0dfdd", "#ff6b5e", "#2a1517", "#150a0b"] },
-  { key: "lavanta", name: "Lavanta", colors: ["#f6f4fc", "#e5e0f4", "#a58bff", "#1d1830", "#0e0b19"] },
-  { key: "deniz", name: "Deniz", colors: ["#f0f7f8", "#d9e9eb", "#2bbdc8", "#10232a", "#071317"] },
+  { key: "santiye", name: T.santiye, colors: DEFAULT_THEME.palette },
+  { key: "gece", name: T.gece, colors: ["#f3f6fc", "#dde5f3", "#4c94ff", "#111a2e", "#070b16"] },
+  { key: "kum", name: T.kum, colors: ["#faf6ef", "#ede4d3", "#e3a72f", "#2b2219", "#16110c"] },
+  { key: "orman", name: T.orman, colors: ["#f1f5f0", "#dbe5d8", "#5cc27a", "#15221a", "#0a120d"] },
+  { key: "beton", name: T.beton, colors: ["#f4f4f2", "#e3e3df", "#f2c418", "#1d1d1c", "#0e0e0d"] },
+  { key: "kiraz", name: T.kiraz, colors: ["#fbf4f3", "#f0dfdd", "#ff6b5e", "#2a1517", "#150a0b"] },
+  { key: "lavanta", name: T.lavanta, colors: ["#f6f4fc", "#e5e0f4", "#a58bff", "#1d1830", "#0e0b19"] },
+  { key: "deniz", name: T.deniz, colors: ["#f0f7f8", "#d9e9eb", "#2bbdc8", "#10232a", "#071317"] },
 ];
 
 export const samePalette = (a: Palette, b: Palette): boolean => a.every((color, index) => color.toLowerCase() === b[index].toLowerCase());
@@ -43,16 +95,16 @@ export interface Preset {
   pack: FontPack;
 }
 
-const packNamed = (name: string): FontPack => FONT_PACKS.find((pack) => pack.name === name) ?? FONT_PACKS[0];
+const packNamed = (key: string): FontPack => FONT_PACKS.find((pack) => pack.key === key) ?? FONT_PACKS[0];
 const paletteNamed = (key: string): Palette => PALETTES.find((palette) => palette.key === key)?.colors ?? DEFAULT_THEME.palette;
 
 export const PRESETS: readonly Preset[] = [
-  { key: "santiye", name: "Şantiye", palette: paletteNamed("santiye"), pack: packNamed("Endüstriyel") },
-  { key: "gece", name: "Gece mavisi", palette: paletteNamed("gece"), pack: packNamed("Teknik") },
-  { key: "kum", name: "Kum", palette: paletteNamed("kum"), pack: packNamed("Klasik") },
-  { key: "orman", name: "Orman", palette: paletteNamed("orman"), pack: packNamed("Geometrik") },
-  { key: "beton", name: "Beton", palette: paletteNamed("beton"), pack: packNamed("Afiş") },
-  { key: "kiraz", name: "Kiraz", palette: paletteNamed("kiraz"), pack: packNamed("Dergi") },
+  { key: "santiye", name: T.santiye, palette: paletteNamed("santiye"), pack: packNamed("industrial") },
+  { key: "gece", name: T.gece, palette: paletteNamed("gece"), pack: packNamed("technical") },
+  { key: "kum", name: T.kum, palette: paletteNamed("kum"), pack: packNamed("classic") },
+  { key: "orman", name: T.orman, palette: paletteNamed("orman"), pack: packNamed("geometric") },
+  { key: "beton", name: T.beton, palette: paletteNamed("beton"), pack: packNamed("poster") },
+  { key: "kiraz", name: T.kiraz, palette: paletteNamed("kiraz"), pack: packNamed("magazine") },
 ];
 
 export const presetApplied = (theme: SiteTheme, preset: Preset): boolean => samePalette(theme.palette, preset.palette) && packApplied(theme, preset.pack);
@@ -84,14 +136,14 @@ export const LINE_START: Readonly<Record<TypePart, number>> = { heading: 1.15, b
 
 /** Kalınlık seçenekleri. "0" sitenin kendi değeridir: her bileşen kendi kalınlığını kullanır */
 const WEIGHTS: readonly { value: string; label: string }[] = [
-  { value: "0", label: "Sitenin kendi değeri" },
-  { value: "300", label: "300 · İnce" },
-  { value: "400", label: "400 · Normal" },
-  { value: "500", label: "500 · Orta" },
-  { value: "600", label: "600 · Yarı kalın" },
-  { value: "700", label: "700 · Kalın" },
-  { value: "800", label: "800 · Çok kalın" },
-  { value: "900", label: "900 · Siyah" },
+  { value: "0", label: T.siteWeight },
+  { value: "300", label: T.w300 },
+  { value: "400", label: T.w400 },
+  { value: "500", label: T.w500 },
+  { value: "600", label: T.w600 },
+  { value: "700", label: T.w700 },
+  { value: "800", label: T.w800 },
+  { value: "900", label: T.w900 },
 ];
 
 /** Seçeneklerde olmayan bir kalınlık (kayıttan gelen 100, 200) da listede görünsün: yoksa seçim kutusu yanlış değer gösterir */
@@ -99,15 +151,15 @@ export const weightOptions = (weight: number): readonly { value: string; label: 
   WEIGHTS.some((option) => option.value === String(weight)) ? WEIGHTS : [...WEIGHTS, { value: String(weight), label: String(weight) }];
 
 export const CASE_OPTIONS: readonly { value: TextCase; label: string }[] = [
-  { value: "none", label: "Yok" },
-  { value: "uppercase", label: "BÜYÜK" },
-  { value: "capitalize", label: "Baş Harf" },
+  { value: "none", label: T.none },
+  { value: "uppercase", label: T.upper },
+  { value: "capitalize", label: T.capitalize },
 ];
 
 export const SHAPE_OPTIONS: readonly { value: Shape; label: string }[] = [
-  { value: "pill", label: "Hap" },
-  { value: "rounded", label: "Yuvarlak" },
-  { value: "square", label: "Köşeli" },
+  { value: "pill", label: T.pill },
+  { value: "rounded", label: T.rounded },
+  { value: "square", label: T.square },
 ];
 
 /** Örneklerdeki köşe yuvarlaklığı (piksel); site `rem` kullanır (../../core/theme.ts `RADIUS`), örnek 16 piksellik kökle çizilir */

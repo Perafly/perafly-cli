@@ -17,7 +17,7 @@ import type { BlockLook } from "../../core/look";
 import { MOTION_LIMIT, motionLabel, type MotionTrigger } from "../../core/motion";
 import { isGridPlace } from "../../core/normalize";
 import type { BlockTab } from "../../core/state";
-import { PALETTE_LABELS } from "../../core/theme";
+import { paletteLabels } from "../../core/theme";
 import { ROOT, find } from "../../core/tree";
 import type { Props } from "../../core/types";
 import type { PanelSpot, Shell } from "../env";
@@ -29,6 +29,32 @@ import { LookDesign } from "./LookDesign";
 import { MotionAdd, MotionEdit, MotionList, type MotionView } from "./MotionTab";
 import { Empty, FloatingPanel, Notice, Tabs } from "./ui";
 import "./panels.css";
+import { UI_LANG } from "../lang";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    content: "İçerik",
+    design: "Tasarım",
+    motion: "Animasyon",
+    noSettings: "Ayar yok",
+    noSettingsText: "Bu bölümün görünümü bölüm panelinden değişir.",
+    addTrigger: "Tetikleyici ekle",
+    settings: (name: string) => `${name} ayarları`,
+  },
+  en: {
+    content: "Content",
+    design: "Design",
+    motion: "Animation",
+    noSettings: "No settings",
+    noSettingsText: "This section's look is changed in the section panel.",
+    addTrigger: "Add trigger",
+    settings: (name: string) => `${name} settings`,
+  },
+});
+
+/** Paletin renklerinin adları, arayüzün dilinde */
+const PALETTE_NAMES = paletteLabels(UI_LANG);
 
 export interface BlockPanelProps {
   shell: Shell;
@@ -41,7 +67,7 @@ export interface BlockPanelProps {
   onClose: () => void;
 }
 
-const TAB_LABELS: Readonly<Record<BlockTab, string>> = { content: "İçerik", design: "Tasarım", motion: "Animasyon" };
+const TAB_LABELS: Readonly<Record<BlockTab, string>> = { content: T.content, design: T.design, motion: T.motion };
 
 const LIST: MotionView = { kind: "list" };
 const NO_MOTION: readonly MotionTrigger[] = [];
@@ -94,7 +120,7 @@ export function BlockPanel({ shell, id, tab, at, onClose }: BlockPanelProps): Re
   const onLook = (patch: Partial<BlockLook>) => store.dispatch({ type: "look", id, patch, at: Date.now() });
   const onMotion = (next: MotionTrigger[]) => store.dispatch({ type: "motion", id, motion: next, at: Date.now() });
   const preview = canvas ? (trigger: MotionTrigger) => canvas.preview(id, trigger) : null;
-  const palette = theme.palette.map((color, index) => ({ token: `@${index + 1}`, color, label: PALETTE_LABELS[index] }));
+  const palette = theme.palette.map((color, index) => ({ token: `@${index + 1}`, color, label: PALETTE_NAMES[index] }));
   // İçerik sekmesi yoksa blok notu ilk sekmenin üstündedir: içeriğin nereden geldiği yine söylenir
   const note = def.note && current === tabs[0] ? def.note : undefined;
 
@@ -114,7 +140,7 @@ export function BlockPanel({ shell, id, tab, at, onClose }: BlockPanelProps): Re
         {root ? (
           design.length || def.designPanel ? null : (
             <div className="pfn-empty">
-              <Empty icon="sliders" title="Ayar yok" text="Bu bölümün görünümü bölüm panelinden değişir." />
+              <Empty icon="sliders" title={T.noSettings} text={T.noSettingsText} />
             </div>
           )
         ) : (
@@ -131,17 +157,17 @@ export function BlockPanel({ shell, id, tab, at, onClose }: BlockPanelProps): Re
     body = <MotionList motion={motion} onView={setView} preview={preview} />;
   }
 
-  const back = current === "motion" && view.kind !== "list" ? { label: view.kind === "add" ? "Tetikleyici ekle" : motionLabel(view.on), onClick: () => setView(LIST) } : null;
+  const back = current === "motion" && view.kind !== "list" ? { label: view.kind === "add" ? T.addTrigger : motionLabel(view.on, UI_LANG), onClick: () => setView(LIST) } : null;
 
   return (
     <FloatingPanel
-      label={`${def.label} ayarları`}
+      label={T.settings(def.label)}
       initial={at}
       height={500}
       onClose={onClose}
       closable={false}
       back={back}
-      header={<Tabs label={`${def.label} ayarları`} value={current} onChange={(next) => setPicked({ id, from: tab, tab: next })} tabs={tabs.map((name) => ({ id: name, label: TAB_LABELS[name] }))} />}
+      header={<Tabs label={T.settings(def.label)} value={current} onChange={(next) => setPicked({ id, from: tab, tab: next })} tabs={tabs.map((name) => ({ id: name, label: TAB_LABELS[name] }))} />}
     >
       <div className="pfn-body" key={`${id}:${current}`}>
         {body}

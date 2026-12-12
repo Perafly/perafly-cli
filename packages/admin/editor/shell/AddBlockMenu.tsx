@@ -24,6 +24,36 @@ import type { PanelSpot, Shell } from "../env";
 import { Glyph } from "../icons";
 import { Chip, Empty, FloatingPanel, Notice, TextBox } from "./ui";
 import "./shell.css";
+import { lower, texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    essential: "Temel",
+    display: "Gösterim",
+    layout: "Düzen",
+    data: "Veri",
+    full: (max: number) => `Bir sayfa en çok ${max} blok taşır. Yeni blok eklemek için önce birkaçını silin.`,
+    noRoom: (label: string) => `"${label}" bu bölüme eklenemiyor: yer kalmadı ya da iç içe blok sınırına gelindi.`,
+    title: "Blok ekle",
+    search: "Blok ara",
+    searchPlaceholder: "Ara",
+    noMatch: "Eşleşen blok yok",
+    noMatchText: (query: string) => `"${query}" adında ya da açıklamasında geçen bir blok yok.`,
+  },
+  en: {
+    essential: "Basic",
+    display: "Display",
+    layout: "Layout",
+    data: "Data",
+    full: (max: number) => `A page can hold at most ${max} blocks. Delete a few before adding a new one.`,
+    noRoom: (label: string) => `"${label}" can't be added to this section: there's no room left, or the nesting limit has been reached.`,
+    title: "Add block",
+    search: "Search blocks",
+    searchPlaceholder: "Search",
+    noMatch: "No matching blocks",
+    noMatchText: (query: string) => `No block has "${query}" in its name or description.`,
+  },
+});
 
 export interface AddBlockMenuProps {
   shell: Shell;
@@ -34,10 +64,10 @@ export interface AddBlockMenuProps {
 }
 
 const CATEGORIES: readonly { id: BlockCategory; label: string }[] = [
-  { id: "essential", label: "Temel" },
-  { id: "display", label: "Gösterim" },
-  { id: "layout", label: "Düzen" },
-  { id: "data", label: "Veri" },
+  { id: "essential", label: T.essential },
+  { id: "display", label: T.display },
+  { id: "layout", label: T.layout },
+  { id: "data", label: T.data },
 ];
 
 /** Grubu verilmemiş türün menüdeki grubu. Kökte durmayan "hazır bölüm" türü yoktur; olursa gösterimdedir */
@@ -45,12 +75,10 @@ const FROM_GROUP: Record<BlockGroup, BlockCategory> = { element: "essential", la
 
 const categoryOf = (def: AnyDef): BlockCategory => def.category ?? FROM_GROUP[def.group];
 
-const lower = (text: string): string => text.toLocaleLowerCase("tr-TR");
-
 /** Sürükleme sayılması için imlecin basıldığı yerden uzaklaşması gereken mesafe */
 const THRESHOLD = 5;
 
-const FULL = `Bir sayfa en çok ${LIMITS.blocks} blok taşır. Yeni blok eklemek için önce birkaçını silin.`;
+const FULL = T.full(LIMITS.blocks);
 
 export function AddBlockMenu({ shell, section, at, onClose }: AddBlockMenuProps) {
   const { store } = shell.bridge;
@@ -116,7 +144,7 @@ export function AddBlockMenu({ shell, section, at, onClose }: AddBlockMenuProps)
     const { doc, selected } = store.getState();
     const drop = sectionDrop(doc, made.block, section, selected);
     if (!drop) {
-      setProblem(`"${made.label}" bu bölüme eklenemiyor: yer kalmadı ya da iç içe blok sınırına gelindi.`);
+      setProblem(T.noRoom(made.label));
       return;
     }
     put(made, drop);
@@ -225,9 +253,9 @@ export function AddBlockMenu({ shell, section, at, onClose }: AddBlockMenuProps)
   return (
     <>
       {dragging === null ? (
-        <FloatingPanel label="Blok ekle" initial={at} width={320} height={500} onClose={onClose} flush bare>
+        <FloatingPanel label={T.title} initial={at} width={320} height={500} onClose={onClose} flush bare>
           <div className="pfh-add">
-            <TextBox value={query} onChange={setQuery} label="Blok ara" placeholder="Ara" icon="search" type="search" native autoFocus />
+            <TextBox value={query} onChange={setQuery} label={T.search} placeholder={T.searchPlaceholder} icon="search" type="search" native autoFocus />
             {problem ? (
               <div className="pfh-add-problem">
                 <Notice kind="error" onClose={() => setProblem(null)}>
@@ -255,7 +283,7 @@ export function AddBlockMenu({ shell, section, at, onClose }: AddBlockMenuProps)
               ))
             ) : (
               <div className="pfh-add-empty">
-                <Empty icon="search" title="Eşleşen blok yok" text={`"${query.trim()}" adında ya da açıklamasında geçen bir blok yok.`} />
+                <Empty icon="search" title={T.noMatch} text={T.noMatchText(query.trim())} />
               </div>
             )}
           </div>

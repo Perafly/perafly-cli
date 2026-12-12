@@ -108,8 +108,20 @@ describe("release configuration", () => {
         expect([...targets].sort()).toEqual([...TARGETS].sort());
         // Eylemler sürümüyle sabitlenir (tam SHA)
         for (const m of workflow.matchAll(/uses: (\S+)/g)) expect(m[1]).toMatch(/@[0-9a-f]{40}$/);
-        // npm yayını yalnız etikette ve kaynak doğrulamasıyla
-        expect(workflow).toMatch(/npm publish --provenance/);
+        // npm yayını yalnız etikette, belirteçsiz (güvenilir yayıncı, OIDC) ve aşamalı: sürüm npm'de onaya düşer
+        expect(workflow).toMatch(/npm stage publish/);
+        expect(workflow).toMatch(/id-token: write/);
+        expect(workflow).not.toMatch(/NPM_TOKEN|NODE_AUTH_TOKEN/);
+    });
+
+    test("paket iş akışı: etiket sürümü denetlenir, npm'de olan sürüm atlanır, yayın belirteçsiz ve aşamalı", async () => {
+        const workflow = await read(".github/workflows/packages.yml");
+        for (const m of workflow.matchAll(/uses: (\S+)/g)) expect(m[1]).toMatch(/@[0-9a-f]{40}$/);
+        expect(workflow).toMatch(/does not match/);
+        expect(workflow).toMatch(/already on npm/);
+        expect(workflow).toMatch(/npm stage publish/);
+        expect(workflow).toMatch(/id-token: write/);
+        expect(workflow).not.toMatch(/NPM_TOKEN|NODE_AUTH_TOKEN/);
     });
 });
 

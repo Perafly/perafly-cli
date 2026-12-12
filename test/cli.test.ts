@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { run } from "../src/cli.js";
 import { setKeyringLoaderForTests } from "../src/auth/store.js";
 import { COMMAND_OPERATIONS, UNMAPPED_OPERATIONS } from "../src/commands/operations-map.js";
-import { parsePeraflyConfig, stripJsonc } from "../src/config/jsonc.js";
+import { defaultPeraflyConfig, detectFramework, parsePeraflyConfig, stripJsonc } from "../src/config/jsonc.js";
 import openapi from "../src/api/openapi.json" with { type: "json" };
 
 const API = "https://api.perafly.test";
@@ -287,6 +287,19 @@ describe("perafly.jsonc", () => {
         expect(() => parsePeraflyConfig('{ "redirects": [{ "source": "/a" }] }')).toThrowError(expect.objectContaining({ pointer: "/redirects/0/destination" }));
         expect(() => parsePeraflyConfig('{ "crons": [{ "path": "/x", "schedule": "* *" }] }')).toThrowError(expect.objectContaining({ pointer: "/crons/0/schedule" }));
         expect(parsePeraflyConfig('{ "$schema": "https://perafly.com/schemas/perafly.json", "access": "private" }').access).toBe("private");
+    });
+    test("init şablonu: package.json'daki çatı yazılır (çıktı klasörü yazılmaz); tanınmayan klasör statik ve geçerli", async () => {
+        await writeFile(join(dir, "package.json"), JSON.stringify({ dependencies: { next: "16.5.1", react: "19.3.1" } }));
+        const next = await detectFramework(dir);
+        expect(next).toEqual({ slug: "nextjs", label: "Next.js" });
+        const written = parsePeraflyConfig(defaultPeraflyConfig(next));
+        expect(written.build).toEqual({ framework: "nextjs" });
+        expect(defaultPeraflyConfig(next)).not.toContain("outputDirectory");
+        await writeFile(join(dir, "package.json"), JSON.stringify({ devDependencies: { vite: "7.0.0" } }));
+        expect((await detectFramework(dir))?.slug).toBe("vite");
+        await writeFile(join(dir, "package.json"), "{ not json");
+        expect(await detectFramework(dir)).toBeNull();
+        expect(parsePeraflyConfig(defaultPeraflyConfig(null)).build).toBeUndefined();
     });
     test("yayından önce doğrulanır: bozuk dosyada ağa gidilmez", async () => {
         await writeFile(join(dir, "perafly.jsonc"), '{ "name": "x" }');

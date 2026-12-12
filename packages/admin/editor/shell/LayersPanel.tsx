@@ -20,6 +20,46 @@ import { canDuplicate, duplicateBlock } from "../shortcuts";
 import { useStore } from "../useStore";
 import { FloatingPanel, IconButton, Menu, Popover, cx } from "./ui";
 import "./shell.css";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    editSection: "Bölümü düzenle",
+    edit: "Düzenle",
+    forward: "Öne getir",
+    up: "Yukarı taşı",
+    backward: "Arkaya gönder",
+    down: "Aşağı taşı",
+    duplicate: "Çoğalt",
+    remove: "Sil",
+    layers: "Katmanlar",
+    blocks: "Bölümün blokları",
+    emptySlot: " · boş",
+    hidden: " (gizli)",
+    show: "Göster",
+    hide: "Gizle",
+    actions: "Katman işlemleri",
+    none: "Bu bölümde henüz blok yok.",
+  },
+  en: {
+    editSection: "Edit section",
+    edit: "Edit",
+    forward: "Bring forward",
+    up: "Move up",
+    backward: "Send backward",
+    down: "Move down",
+    duplicate: "Duplicate",
+    remove: "Delete",
+    layers: "Layers",
+    blocks: "Section blocks",
+    emptySlot: " · empty",
+    hidden: " (hidden)",
+    show: "Show",
+    hide: "Hide",
+    actions: "Layer actions",
+    none: "This section has no blocks yet.",
+  },
+});
 
 export interface LayersPanelProps {
   shell: Shell;
@@ -149,30 +189,30 @@ export function LayersPanel({ shell, section, at, onClose }: LayersPanelProps) {
   };
 
   const menuItems = (row: BlockRow) => {
-    if (row.root) return [{ id: "edit", label: "Bölümü düzenle", icon: "pencil" as const }];
+    if (row.root) return [{ id: "edit", label: T.editSection, icon: "pencil" as const }];
     const first = row.index === 0;
     const last = row.index === row.count - 1;
     return [
-      { id: "edit", label: "Düzenle", icon: "pencil" as const },
+      { id: "edit", label: T.edit, icon: "pencil" as const },
       "divider" as const,
       // Serbest ızgarada sonraki blok öndedir; alt alta dizilen yuvada sıra yukarıdan aşağıyadır
-      row.grid ? { id: "forward", label: "Öne getir", icon: "bringFront" as const, disabled: last } : { id: "backward", label: "Yukarı taşı", icon: "arrowUp" as const, disabled: first },
-      row.grid ? { id: "backward", label: "Arkaya gönder", icon: "sendBack" as const, disabled: first } : { id: "forward", label: "Aşağı taşı", icon: "arrowDown" as const, disabled: last },
+      row.grid ? { id: "forward", label: T.forward, icon: "bringFront" as const, disabled: last } : { id: "backward", label: T.up, icon: "arrowUp" as const, disabled: first },
+      row.grid ? { id: "backward", label: T.backward, icon: "sendBack" as const, disabled: first } : { id: "forward", label: T.down, icon: "arrowDown" as const, disabled: last },
       "divider" as const,
-      { id: "duplicate", label: "Çoğalt", icon: "duplicate" as const, keys: ["⌘", "D"], disabled: !canDuplicate(store, row.block.id) },
-      { id: "remove", label: "Sil", icon: "trash" as const, tone: "danger" as const },
+      { id: "duplicate", label: T.duplicate, icon: "duplicate" as const, keys: ["⌘", "D"], disabled: !canDuplicate(store, row.block.id) },
+      { id: "remove", label: T.remove, icon: "trash" as const, tone: "danger" as const },
     ];
   };
 
   return (
-    <FloatingPanel label="Katmanlar" title="Katmanlar" initial={at} width={240} height={500} onClose={onClose} flush>
-      <ul className="pfh-layers" aria-label="Bölümün blokları" onPointerLeave={() => store.dispatch({ type: "hover", id: null })}>
+    <FloatingPanel label={T.layers} title={T.layers} initial={at} width={240} height={500} onClose={onClose} flush>
+      <ul className="pfh-layers" aria-label={T.blocks} onPointerLeave={() => store.dispatch({ type: "hover", id: null })}>
         {rows.map((row) => {
           if (row.kind === "slot")
             return (
               <li key={row.key} className="pfh-layer-slot" style={{ paddingLeft: indent(row.depth) }}>
                 {row.label}
-                {row.empty ? " · boş" : null}
+                {row.empty ? T.emptySlot : null}
               </li>
             );
           const { block } = row;
@@ -190,25 +230,25 @@ export function LayersPanel({ shell, section, at, onClose }: LayersPanelProps) {
                 <span className="pfh-layer-name">
                   {row.label}
                   {row.summary ? <span className="pfh-layer-text"> · {row.summary}</span> : null}
-                  {hidden ? <span className="pfs-vh"> (gizli)</span> : null}
+                  {hidden ? <span className="pfs-vh">{T.hidden}</span> : null}
                 </span>
               </button>
               <span className="pfh-layer-tools">
-                <IconButton className="pfh-layer-eye" icon={hidden ? "eye-off" : "eye"} label={hidden ? "Göster" : "Gizle"} size="sm" tip="top" onClick={() => toggle(block)} />
-                {isSelected ? <IconButton ref={more} icon="more" label="Katman işlemleri" size="sm" tip="top" active={menu} aria-haspopup="menu" onClick={() => setMenu((open) => !open)} /> : null}
+                <IconButton className="pfh-layer-eye" icon={hidden ? "eye-off" : "eye"} label={hidden ? T.show : T.hide} size="sm" tip="top" onClick={() => toggle(block)} />
+                {isSelected ? <IconButton ref={more} icon="more" label={T.actions} size="sm" tip="top" active={menu} aria-haspopup="menu" onClick={() => setMenu((open) => !open)} /> : null}
               </span>
             </li>
           );
         })}
         {root && rows.length === 1 && (BLOCKS.get(root.type)?.slots?.length ?? 0) > 0 ? (
           <li className="pfh-layer-none" style={{ paddingLeft: indent(1) }}>
-            Bu bölümde henüz blok yok.
+            {T.none}
           </li>
         ) : null}
       </ul>
       {current ? (
-        <Popover open={menu} onClose={() => setMenu(false)} anchor={more} label="Katman işlemleri" side="bottom" align="end">
-          <Menu label="Katman işlemleri" items={menuItems(current)} onSelect={choose} />
+        <Popover open={menu} onClose={() => setMenu(false)} anchor={more} label={T.actions} side="bottom" align="end">
+          <Menu label={T.actions} items={menuItems(current)} onSelect={choose} />
         </Popover>
       ) : null}
     </FloatingPanel>

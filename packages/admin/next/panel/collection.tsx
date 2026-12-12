@@ -1,17 +1,57 @@
 import type { Metadata } from "next";
 import { Link } from "../../editor/shell/Link";
 import { notFound, redirect } from "next/navigation";
-import { SINGLE, can, type Field, type Fields } from "@perafly/site";
+import { SINGLE, can, formatMoney, type Field, type Fields } from "@perafly/site";
 import { LinkButton } from "../../editor/shell/ui";
 import { PAGES } from "../../pages/admin";
 import { builderEnabled } from "../../pages/enabled";
 import { ListView, type FilterGroup, type ListLink, type ListRow } from "../../panel/content/ListView";
 import { cellText, dateLabel, fieldLabel, listColumns, listFilters, listSort, recordTitle } from "../../panel/lib/fields";
-import { found, readableCollection } from "../../panel/lib/load";
+import { found, readableCollection, storeSettings } from "../../panel/lib/load";
 import { requireSession } from "../../panel/lib/session";
 import { viewOf } from "../../panel/lib/site";
+import { isMoneyField, isStoreOrders } from "../../panel/lib/store";
+import { tolerate } from "../../panel/shell/data";
 import { PageHeader } from "../../panel/shell/PageHeader";
+import { UI_LOCALE, formatNumber, texts } from "../../i18n";
 import "../../panel/styles/list.css";
+
+const T = texts({
+    tr: {
+        sortDefault: "Varsayılan",
+        newest: "En yeni",
+        oldest: "En eski",
+        changed: "Son değişen",
+        untitled: "Adsız",
+        all: "Tümü",
+        create: "Yeni kayıt",
+        filteredEmpty: "Bu süzgece uyan kayıt yok.",
+        noMore: "Başka kayıt yok.",
+        empty: "Henüz kayıt yok",
+        count: (count: number) => `${formatNumber(count)} kayıt`,
+        record: "Kayıt",
+        created: "Oluşturuldu",
+        updated: "Değişti",
+        more: "Sonraki kayıtlar",
+    },
+    en: {
+        sortDefault: "Default",
+        newest: "Newest",
+        oldest: "Oldest",
+        changed: "Recently changed",
+        untitled: "Untitled",
+        all: "All",
+        create: "New record",
+        filteredEmpty: "No records match this filter.",
+        noMore: "No more records.",
+        empty: "No records yet",
+        count: (count: number) => (count === 1 ? "1 record" : `${formatNumber(count)} records`),
+        record: "Record",
+        created: "Created",
+        updated: "Changed",
+        more: "Next records",
+    },
+});
 
 type Query = Record<string, string | string[] | undefined>;
 type Props = { params: Promise<{ collection: string }>; searchParams: Promise<Query> };
@@ -27,10 +67,10 @@ const SORT = "sort";
  * değer varsayılan sıraya düşer. Varsayılan şemadan çıkar (`listSort`).
  */
 const SORTS: readonly { label: string; value?: string }[] = [
-    { label: "Varsayılan" },
-    { label: "En yeni", value: "-createdAt" },
-    { label: "En eski", value: "createdAt" },
-    { label: "Son değişen", value: "-updatedAt" }
+    { label: T.sortDefault },
+    { label: T.newest, value: "-createdAt" },
+    { label: T.oldest, value: "createdAt" },
+    { label: T.changed, value: "-updatedAt" }
 ];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -95,12 +135,22 @@ export default async function CollectionPage({ params, searchParams }: Props) {
     // Sütunlar: sitenin tarifindekiler şemadaki karşılıklarıyla (bilinmeyen ad atılır), tarif yoksa ilk kısa alanlar
     const columns = view.columns ? view.columns.flatMap((column) => collection.fields.filter((field) => field.name === column)) : listColumns(collection);
     const imageField = view.image ? collection.fields.find((field) => field.name === view.image && field.type === "image") : undefined;
+    // Mağazanın tutar sütunları (kuruş) para olarak yazılır: siparişte kendi para birimiyle, öteki mağaza koleksiyonlarında
+    // mağazanın ayarındakiyle (okunamazsa API'nin varsayılanı)
+    const orders = isStoreOrders(collection);
+    const priced = columns.some((field) => isMoneyField(collection, field));
+    const currency = priced && !orders ? ((await tolerate(storeSettings(), null))?.currency ?? "TRY") : "TRY";
+    const cell = (field: Field, record: Fields): string => {
+        const value = record[field.name];
+        if (!priced || typeof value !== "number" || !isMoneyField(collection, field)) return cellText(field, value);
+        return formatMoney(value, orders && typeof record.currency === "string" && record.currency ? record.currency : currency, UI_LOCALE);
+    };
     const rows: ListRow[] = page.data.map((record) => {
         const moment = byCreated ? record.createdAt : record.updatedAt;
         return {
             id: record.id,
             href: `${base}/${record.id}`,
-            cells: columns.length ? columns.map((field, index) => cellText(field, record[field.name]) || (index === 0 ? "Adsız" : "")) : [recordTitle(collection, record)],
+            cells: columns.length ? columns.map((field, index) => cell(field, record) || (index === 0 ? T.untitled : "")) : [recordTitle(collection, record)],
             image: imageField ? imageSrc(record[imageField.name]) : null,
             status: collection.drafts ? record._status : undefined,
             date: { iso: moment, label: dateLabel(moment) }
@@ -109,7 +159,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
 
     const tabs: ListLink[] = tabField
         ? [
-              { label: "Tümü", href: href(without(tabField)), active: !chosen[tabField.name] },
+              { label: T.all, href: href(without(tabField)), active: !chosen[tabField.name] },
               ...(tabField.options ?? []).map((option) => ({ label: option, href: href({ ...chosen, [tabField.name]: option }), active: chosen[tabField.name] === option }))
           ]
         : [];
@@ -118,7 +168,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
         name: field.name,
         label: fieldLabel(field),
         options: [
-            { label: "Tümü", href: href(without(field)), active: !chosen[field.name] },
+            { label: T.all, href: href(without(field)), active: !chosen[field.name] },
             ...(field.options ?? []).map((option) => ({
                 label: option,
                 href: href(chosen[field.name] === option ? without(field) : { ...chosen, [field.name]: option }),
@@ -129,10 +179,10 @@ export default async function CollectionPage({ params, searchParams }: Props) {
     const sorts: ListLink[] = SORTS.map((option) => ({ label: option.label, href: href(chosen, option.value), active: option.value === sortValue }));
 
     const mayCreate = can(session.grants, collection.name, "create") && !view.inbox;
-    const createLabel = view.createLabel ?? "Yeni kayıt";
+    const createLabel = view.createLabel ?? T.create;
     const filtered = Object.keys(chosen).length > 0;
     const empty = {
-        ...(filtered ? { title: "Bu süzgece uyan kayıt yok." } : cursor ? { title: "Başka kayıt yok." } : { title: view.empty?.title ?? "Henüz kayıt yok", text: view.empty?.text }),
+        ...(filtered ? { title: T.filteredEmpty } : cursor ? { title: T.noMore } : { title: view.empty?.title ?? T.empty, text: view.empty?.text }),
         ...(mayCreate ? { action: { href: `${base}/new`, label: createLabel } } : {})
     };
 
@@ -140,7 +190,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
         <>
             <PageHeader
                 title={label}
-                subtitle={view.description || `${collection.recordCount.toLocaleString("tr-TR")} kayıt`}
+                subtitle={view.description || T.count(collection.recordCount)}
                 actions={
                     mayCreate ? (
                         <LinkButton href={`${base}/new`} variant="dark">
@@ -163,10 +213,10 @@ export default async function CollectionPage({ params, searchParams }: Props) {
                 </nav>
             ) : null}
             <ListView
-                columns={columns.length ? columns.map(fieldLabel) : ["Kayıt"]}
+                columns={columns.length ? columns.map(fieldLabel) : [T.record]}
                 image={Boolean(imageField)}
                 status={collection.drafts}
-                dateLabel={byCreated ? "Oluşturuldu" : "Değişti"}
+                dateLabel={byCreated ? T.created : T.updated}
                 rows={rows}
                 filters={groups}
                 filterCount={others.filter((field) => chosen[field.name]).length}
@@ -176,7 +226,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
             {page.nextCursor ? (
                 <p className="pfc-more">
                     <LinkButton href={href(chosen, sortValue, page.nextCursor)} variant="outline" upper>
-                        Sonraki kayıtlar
+                        {T.more}
                     </LinkButton>
                 </p>
             ) : null}

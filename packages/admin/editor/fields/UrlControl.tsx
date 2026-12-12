@@ -9,6 +9,12 @@ import type { UrlField } from "../../core/types";
 import { safeHref } from "../../core/url";
 import { Icon } from "../icons";
 import { Box, Shell, Warning, asText, describedBy, helpId, useQuietWarning, type ControlProps } from "./shared";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: { invalid: "Bu adres bağlantı olarak çizilmez.", hint: "Geçerli: /teklif-al gibi bir yol, #bolum, https://…, mailto:, tel:" },
+  en: { invalid: "This URL won't work as a link.", hint: "Valid: a path like /contact, #section, https://…, mailto:, tel:" },
+});
 
 export function UrlControl({ field, value, onChange, id, links }: ControlProps<UrlField>) {
   const text = asText(value);
@@ -45,7 +51,7 @@ export function UrlControl({ field, value, onChange, id, links }: ControlProps<U
           ))}
         </datalist>
       ) : null}
-      {warning.visible ? <Warning id={warnId} title="Bu adres bağlantı olarak çizilmez." hint="Geçerli: /teklif-al gibi bir yol, #bolum, https://…, mailto:, tel:" /> : null}
+      {warning.visible ? <Warning id={warnId} title={T.invalid} hint={T.hint} /> : null}
     </Shell>
   );
 }

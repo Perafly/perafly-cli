@@ -1,7 +1,13 @@
 import { IconLink } from "../../editor/shell/ui";
+import { texts } from "../../i18n";
 import { Sheet } from "../../panel/shell/Sheet";
 import PanelNotFound from "../panel/not-found";
 import "../../panel/styles/settings.css";
+
+const T = texts({
+    tr: { label: "Sayfa bulunamadı", title: "Bulunamadı", close: "Kapat" },
+    en: { label: "Page not found", title: "Not found", close: "Close" },
+});
 
 /*
  * Tam ekran sayfalarda (kayıt düzenleyicisi, Ayarlar) `notFound()` çağrıldığında görünür: olmayan ya da rolün
@@ -12,12 +18,12 @@ import "../../panel/styles/settings.css";
 export default function SheetNotFound() {
     return (
         <Sheet
-            label="Sayfa bulunamadı"
+            label={T.label}
             layout="settings"
             head={
                 <div className="pft-head">
-                    <p className="pft-head-title">Bulunamadı</p>
-                    <IconLink href="/admin" icon="close" label="Kapat" />
+                    <p className="pft-head-title">{T.title}</p>
+                    <IconLink href="/admin" icon="close" label={T.close} />
                 </div>
             }
         >

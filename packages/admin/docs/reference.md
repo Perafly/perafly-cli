@@ -3,7 +3,7 @@
 Yönetim panelinin genel yapısı, yerleşimi ve davranışı başvuru aldığımız site kurucusunun paneliyle birebirdir. Bu
 belge o panelin 10 Aralık 2026'da tarayıcıda yapılan incelemesidir (1512 × 764 pencere; ölçüler
 `getBoundingClientRect` ve hesaplanmış stillerden). Adlar, simge çizimleri, metinler ve kod **bizimdir**: başvuru
-ürünün adı, logosu, simgeleri, metinleri ve kodu kopyalanmaz. Arayüz dili Türkçedir.
+ürünün adı, logosu, simgeleri, metinleri ve kodu kopyalanmaz. Arayüz dili Türkçedir; site `ADMIN.lang: "en"` ile İngilizce seçebilir.
 
 Ortak dil: zemin `#fff`; birincil yazı `rgb(14,14,14)`; ikincil yazı `rgb(102,102,102)`; gövde yazısı
 `rgb(62,62,62)`; çizgi `rgb(231,231,231)`; dolgu gri `rgb(242,242,242)`; köşe 6 px. Birincil düğme siyah zemin beyaz
@@ -16,13 +16,13 @@ Bunların hepsi düzenleyici kabuğunun arayüz takımında vardır (`editor/she
 | --- | --- | --- | --- |
 | Home | | **Ana sayfa** `/admin` | Bu turda |
 | Website | Pages, Styles, Assets, SEO | **Web sitesi** `/admin/website` ▸ Sayfalar, Stiller, Dosyalar, SEO | Bu turda |
-| Products & Services | Products, Orders, Discounts, Selling Tools | Sitenin tarif ettiği bölüm: "Mağaza" (`NAV`) | Ekranlar bu turda; mağaza şeması ve ödeme sonraki faz |
+| Products & Services | Products, Orders, Discounts, Selling Tools | Sitenin tarif ettiği bölüm: "Mağaza" (`NAV`); şema hazır ayardan (`perafly store setup`), siparişte özet kartı ve "Kargoya ver" | Bitti (0.3.0); Selling Tools yok |
 | Content & Memberships | Orders, Products, Discounts | Sitenin tarif ettiği bölüm ya da varsayılan **İçerik** | Bu turda |
 | Scheduling, Donations, Invoicing & Pay Links | | Yok (platformda karşılığı yok) | Kapsam dışı |
 | Campaigns ▸ Automations, SMS | | Yok | Kapsam dışı |
 | Contacts | | Sitenin tarif ettiği bölüm: "Talepler" (gelen kutusu) | Bu turda |
-| Analytics ▸ Traffic, Engagement, Sales | | Yok (site oturumuna açık ölçüm ucu yok) | API gelince |
-| Finance ▸ Orders, Payments, Payouts, Balance | | Yok | Mağaza fazıyla |
+| Analytics ▸ Traffic, Engagement, Sales | | **Ölçüm** `/admin/analytics`: trafik (rol `analytics` iznini taşımalı) | Bitti (0.3.0); Engagement ve Sales yok: platform yalnız trafiği ölçer |
+| Finance ▸ Orders, Payments, Payouts, Balance | | Yok: para sitenin kendi Efespay hesabındadır; siparişin ödeme durumu sipariş kartında | Kapsam dışı |
 | Arama (üstte) | | Arama penceresi, "/" kısayolu | Bu turda |
 | Bildirimler (üstte) | Unread / All | Bildirimler: bekleyen kayıtlar | Bu turda |
 | Hesap (altta) | ayrı hesap sitesine gider | Hesap menüsü: ad, rol, Hesabım, Çıkış | Bu turda |
@@ -35,7 +35,9 @@ Social Sharing, Import & Export, Blog Preferences, Crawlers, Image Settings…),
 Notifications (kendi alt gezinmesi ve e-posta önizlemesi), Selling (Business Information, Payments, Customer
 Accounts, Cart, Checkout, Taxes, Shipping…), Brand, Marketing, Extensions (pazar yeri: kategoriler, süzgeç, kartlar),
 Third Party Tools, Permissions & Ownership, Billing, Developer Tools (API Keys, URL Mappings, SSL…). Bizde: **Web
-sitesi** (tekil koleksiyonlar, site durumu), **Kullanıcılar ve izinler**, **Hesabım**.
+sitesi** (tekil koleksiyonlar, site durumu), **Mağaza** (yalnız projede mağaza kuruluysa: para birimi, kargo, sipariş
+bildirimi, ödeme sonrası ve iptal yolları; ödeme bağlantısının durumu salt okunur, anahtarı takım Perafly'dan bağlar),
+**Kullanıcılar ve izinler**, **Hesabım**.
 
 ## 2. Kabuk
 
@@ -123,11 +125,16 @@ sitesi** (tekil koleksiyonlar, site durumu), **Kullanıcılar ve izinler**, **He
   solda puan kartları (579 × 152, açık gri zemin, köşeli): küçük gri etiket, 40 px büyük sayı ("0/1"), altında kırmızı
   noktalı "1 eksik" ve sağda çerçeveli büyük harfli düğme; sağda başka bir kart. Altında izleme ve bağlantı listeleri.
 
-## 11. Analitik (yalnız kalıp olarak)
+## 11. Analitik
 
 - H1, sekmeler, sağ üstte altı çizgili tarih aralığı seçici. Sayı karoları (185 × 136): etiket 11 px büyük harf, değer
   28 px, altında değişim (12 px); seçili karo beyaz ve çerçeveli, ötekiler gri. Altında grafik ya da ortalanmış boş
   durum. İlk açılışta tanıtım penceresi.
+- Bizde (**Ölçüm**, `next/panel/analytics.tsx`, 0.3.0): aynı başlık ve sağ üstte aralık seçici (7, 30, 90 gün; adres
+  `?range=`); iki karo (sayfa görüntüleme, ziyaretçi) ve önceki döneme göre değişim; iki seri tek grafikte
+  (`panel/analytics/TrafficChart.tsx`: üzerine gelince ve ok tuşlarıyla günün sayıları, ekran okuyucuya gizli tablo);
+  altında en çok görülen sayfalar ve yönlendirenler. Veri `GET /v1/projects/{project}/analytics`'ten gelir (backend
+  `docs/API.md` §23.10); ölçülmeyen ya da ziyaret almamış site için ortalanmış boş durum. Sekme ve tanıtım penceresi yok.
 
 ## 12. Ayarlar
 
@@ -160,15 +167,16 @@ Panel 10 Aralık 2026'da bu belgeye göre kuruldu. Başvurudan ayrıldığı yer
 
 | Yer | Başvuruda | Bizde | Neden |
 | --- | --- | --- | --- |
-| Menü | Satış, pazarlama, randevu, finans, analitik bölümleri | Yok | Platformda karşılığı olmayan bölüm çizilmez (mimari K6) |
+| Menü | Satış, pazarlama, randevu, finans bölümleri | Yok | Platformda karşılığı olmayan bölüm çizilmez (mimari K6) |
+| Analitik | Trafik, etkileşim, satış sekmeleri; seçili karo; ilk açılışta tanıtım penceresi | Tek ekran (**Ölçüm**): iki karo, iki seri tek grafikte, sayfa ve yönlendiren listeleri | Platform yalnız trafiği ölçer; tek ekranda tanıtılacak bir şey yok |
 | Ana sayfa | Kart şeritleri, tanıtım bantları, "ana sayfayı özelleştir" | Bekleyen işler ve kısa yollar | Aynı yerde, sitenin kendi verisi |
 | "Başlarken" | Madde ziyaretle tamamlanır | Yapılan işle tamamlanır | Ziyaret etmek işi yapmak değildir (`core/checklist.ts`) |
 | Tam ekran sayfalar | Panelin üstüne aşağıdan kayarak açılır | Ayrı rota, görünüş aynı | Adresi paylaşılabilir, yenilenince yerinde kalır |
 | Tür seçme penceresi | "Ne eklemek istiyorsunuz?" | Yok: "Oluştur" menüsü doğrudan koleksiyonun yeni kaydına gider | Koleksiyonların tek kayıt türü vardır |
-| Kayıt düzenleyicisi | Çoğalt düğmesi; değişiklik yokken soluk "Kaydet" | Çoğalt yok; "Kaydet" hep etkin | Çoğaltma ucu yok; değişiklik izleme sonraki adım |
+| Kayıt düzenleyicisi | Çoğalt düğmesi; değişiklik yokken soluk "Kaydet" | Çoğalt yok; "Kaydet" değişiklik olana dek kapalı, kaydedilmemiş değişiklikle çıkış sorulur | Çoğaltma ucu yok |
 | Liste | Filtre ve sırala açılır kutuları | Aynı; JavaScript'siz çalışmazlar (sekmeler çalışır) | Kutular takımın yüzen panelidir |
 | Dolu liste satırı | Ölçülemedi (deneme hesabı boş) | 57 px satır, 14 px yazı, 40 px küçük görsel | Takımla tutarlı |
 | Bilgi notu | Mavi çerçeveli | Mavi çerçeve ve %6 mavi zemin | Renk tonu ölçülmedi: yaklaşık |
-| Ayarlar | Başta arama | Yok | Üç kategori ve altı sayfa için gereksiz; panelin araması ayarları da bulur |
+| Ayarlar | Başta arama | Yok | En çok dört kategori ve yedi sayfa için gereksiz; panelin araması ayarları da bulur |
 | Bildirimler | Okunmamış ve tümü sekmeleri, "tümünü okundu say" | Bekleyen kayıtların listesi | Bildirim kaydı tutulmuyor: sayılar kayıtların durumundan okunur |
 | Üst bilgi, logo | Ürünün kendi işareti | Sitenin işareti, yoksa adının baş harfi | Panel sitenindir |

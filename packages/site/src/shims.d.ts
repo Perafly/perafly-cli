@@ -30,4 +30,5 @@ declare module "next/headers" {
 
 declare module "react" {
     export function useEffect(effect: () => void | (() => void), deps?: readonly unknown[]): void;
+    export function useState<S>(initial: S | (() => S)): [S, (next: S | ((previous: S) => S)) => void];
 }

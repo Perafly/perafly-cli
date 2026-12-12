@@ -94,3 +94,21 @@ test("hata yolu: iç içe nesne, liste ve blok alanları insanlar için", () => 
   assert.equal(pathLabel(fields, "unknown[0]"), undefined);
   assert.equal(pathLabel(fields, undefined), undefined);
 });
+
+test("hata yolu, iki dilde: Türkçe varsayılandır; İngilizcede ögenin sırası İngilizce, alanların adları şemadan", () => {
+  const fields = [CARDS, SECTIONS];
+  assert.equal(pathLabel(fields, "cards[1].cover.src", "tr"), "Kartlar, 2. öge, Görsel, src");
+  assert.equal(pathLabel(fields, "cards[1].cover.src", "en"), "Kartlar, item 2, Görsel, src");
+  assert.equal(pathLabel(fields, "sections[2].items[3]", "en"), "Bölümler, item 3, Ögeler, item 4");
+  assert.equal(pathLabel(fields, "cards", "en"), "Kartlar");
+  assert.equal(pathLabel(fields, "unknown[0]", "en"), undefined);
+});
+
+test("karşılaştırma: düzenleyicinin ara hâlleri kayıttaki değerle aynı metne iner (formun değişiklik izlemesi)", () => {
+  const stored = [{ title: "Bir", count: 3 }];
+  const loaded = structuredText(CARDS, stored);
+  // Yazılıp geri silinen sayı metin olarak durur, eklenip boş bırakılan kart ve boş alt alan iz bırakmaz
+  assert.equal(structuredText(CARDS, [{ title: "Bir", count: "3", cover: { src: "", alt: "" } }, {}]), loaded);
+  assert.equal(structuredText(CARDS, [{ title: "Bir ", count: 3 }]), '[{"title":"Bir ","count":3}]');
+  assert.notEqual(structuredText(CARDS, [{ title: "Bir", count: 3, featured: false }]), loaded);
+});

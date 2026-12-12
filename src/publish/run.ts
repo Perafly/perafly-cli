@@ -281,7 +281,8 @@ export const runPublish = async (ctx: Context, opts: PublishOptions): Promise<Pu
             project,
             version,
             live: !!version?.live,
-            operation: fin.status === 202 ? operation : null,
+            // Canlıya alma düştüyse (sürüm hazır, canlı değil) neden işlemdedir: 200 yanıtta da döner
+            operation: fin.status === 202 || operation?.status === "failed" ? operation : null,
             files: { ...base.files, uploaded: hashed.length - reused, reused },
             durationMs: Date.now() - started,
             claim,

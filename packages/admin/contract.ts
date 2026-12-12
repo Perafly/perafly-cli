@@ -30,6 +30,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import type { ClientSiteData, SiteData, SiteSource } from "@site/data";
 import type { CollectionView, NavSection } from "./core/admin";
+import type { UiLang } from "./core/lang";
 import type { HeaderSettings } from "./core/header";
 import type { Vars } from "./core/markup";
 import type { NavLink, NavView } from "./core/nav";
@@ -75,9 +76,18 @@ export interface SiteConfig {
   /**
    * Panelde ve düzenleyicide görünen site: adı, adresi, geniş logosu (giriş ekranı) ve kare işareti (kenar çubuğu).
    * Panel açık zeminlidir: ikisi de beyazın üstünde okunmalıdır. Logo verilmezse giriş ekranı sitenin adını yazar;
-   * işaret verilmezse kenar çubuğu adın baş harfini taşıyan bir kare çizer
+   * işaret verilmezse kenar çubuğu adın baş harfini taşıyan bir kare çizer. `lang` panelin ve düzenleyicinin dilidir
+   * (`tr` varsayılan, `en`); sitenin kendi dilinden bağımsızdır. `timeZone` tarih ve saatlerin gösterildiği saat
+   * dilimidir (IANA adı; varsayılan `Europe/Istanbul`)
    */
-  ADMIN: { readonly name: string; readonly url: string; readonly logo?: AdminImage; readonly mark?: AdminImage };
+  ADMIN: {
+    readonly name: string;
+    readonly url: string;
+    readonly logo?: AdminImage;
+    readonly mark?: AdminImage;
+    readonly lang?: UiLang;
+    readonly timeZone?: string;
+  };
   /**
    * `false`: sayfa düzenleyicisi bu sitede yoktur (yalnız panel). Paneldeki "Web sitesi" bölümü, düzenleyici ve tuval
    * bulunamaz olur; ortamdaki `SITE_BUILDER=off` ile aynı sonucu verir (./pages/enabled.ts). Düzenleyicinin rotaları

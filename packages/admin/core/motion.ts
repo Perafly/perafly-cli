@@ -7,25 +7,43 @@
  *
  * Burası veridir: doğrulama, hazır ayarlar, yay eğrisi. Sayfada oynatan ../react/Motion.tsx'tir.
  */
+import type { UiLang } from "./lang";
 import { normalizeTransform, tuned, type Transform } from "./look";
 
-export const MOTION_ON = [
-  { on: "appear", label: "Görününce", hint: "Blok ekrana girdiğinde bir kez" },
-  { on: "hover", label: "Üzerine gelince", hint: "İmleç bloğun üzerindeyken" },
-  { on: "press", label: "Basınca", hint: "Bloğa basılı tutulurken" },
-  { on: "loop", label: "Sürekli", hint: "Durmadan, ileri geri" },
-  { on: "scroll", label: "Kaydırırken", hint: "Sayfa kaydıkça ilerler" },
-  { on: "follow", label: "İmleci izle", hint: "İmlecin yönüne doğru" },
-] as const;
+/**
+ * İki dildeki ad ya da açıklama. Dışa açılan listeler (`MOTION_ON`, `EASES`, `MOTION_PRESETS`) Türkçe adlarıyla bugünkü
+ * biçimindedir; düzenleyici aynı listeleri arayüzün dilinde alır: `motionKinds(UI_LANG)`, `eases(UI_LANG)`,
+ * `motionPresets(UI_LANG)`.
+ */
+type Label = Readonly<Record<UiLang, string>>;
+
+const ON_LIST = [
+  { on: "appear", label: { tr: "Görününce", en: "On appear" }, hint: { tr: "Blok ekrana girdiğinde bir kez", en: "Once, when the block comes into view" } },
+  { on: "hover", label: { tr: "Üzerine gelince", en: "On hover" }, hint: { tr: "İmleç bloğun üzerindeyken", en: "While the pointer is over the block" } },
+  { on: "press", label: { tr: "Basınca", en: "On press" }, hint: { tr: "Bloğa basılı tutulurken", en: "While the block is held down" } },
+  { on: "loop", label: { tr: "Sürekli", en: "Loop" }, hint: { tr: "Durmadan, ileri geri", en: "Back and forth, without stopping" } },
+  { on: "scroll", label: { tr: "Kaydırırken", en: "On scroll" }, hint: { tr: "Sayfa kaydıkça ilerler", en: "Moves as the page scrolls" } },
+  { on: "follow", label: { tr: "İmleci izle", en: "Follow pointer" }, hint: { tr: "İmlecin yönüne doğru", en: "Toward the pointer" } },
+] as const satisfies readonly { on: string; label: Label; hint: Label }[];
+
+/** Tetikleyici türleri `lang` dilinde */
+export const motionKinds = (lang: UiLang) => ON_LIST.map(({ on, label, hint }) => ({ on, label: label[lang], hint: hint[lang] }));
+
+export const MOTION_ON = motionKinds("tr");
 export type MotionOn = (typeof MOTION_ON)[number]["on"];
 
-export const EASES = [
-  { ease: "spring", label: "Yay" },
-  { ease: "ease-out", label: "Yavaşlayarak" },
-  { ease: "ease-in-out", label: "Yumuşak" },
-  { ease: "ease-in", label: "Hızlanarak" },
-  { ease: "linear", label: "Sabit hız" },
-] as const;
+const EASE_LIST = [
+  { ease: "spring", label: { tr: "Yay", en: "Spring" } },
+  { ease: "ease-out", label: { tr: "Yavaşlayarak", en: "Slow down" } },
+  { ease: "ease-in-out", label: { tr: "Yumuşak", en: "Smooth" } },
+  { ease: "ease-in", label: { tr: "Hızlanarak", en: "Speed up" } },
+  { ease: "linear", label: { tr: "Sabit hız", en: "Constant speed" } },
+] as const satisfies readonly { ease: string; label: Label }[];
+
+/** Hız eğrileri `lang` dilinde */
+export const eases = (lang: UiLang) => EASE_LIST.map(({ ease, label }) => ({ ease, label: label[lang] }));
+
+export const EASES = eases("tr");
 export type Ease = (typeof EASES)[number]["ease"];
 
 /** Bloğun bir tetikleyicideki hâli: tasarımdaki hâline göre */
@@ -63,33 +81,38 @@ export interface MotionPreset {
   duration?: number;
 }
 
-export const MOTION_PRESETS: readonly MotionPreset[] = [
-  { on: "appear", name: "pop", label: "Belir", state: { opacity: 0, scaleX: 80, scaleY: 80 }, bounce: 0.3, duration: 0.6 },
-  { on: "appear", name: "slide", label: "Kay", state: { opacity: 0, offsetX: -60 } },
-  { on: "appear", name: "drop", label: "Düş", state: { opacity: 0, offsetY: -60 }, bounce: 0.35 },
-  { on: "appear", name: "reveal", label: "Yüksel", state: { opacity: 0, offsetY: 40 }, ease: "ease-out" },
-  { on: "appear", name: "stamp", label: "Damga", state: { opacity: 0, scaleX: 140, scaleY: 140, rotate: -6 }, bounce: 0.25, duration: 0.6 },
-  { on: "appear", name: "zoom", label: "Yakınlaş", state: { opacity: 0, scaleX: 50, scaleY: 50 }, ease: "ease-out" },
-  { on: "hover", name: "grow", label: "Büyü", state: { scaleX: 106, scaleY: 106 }, duration: 0.4 },
-  { on: "hover", name: "lift", label: "Kalk", state: { offsetY: -8 }, duration: 0.4 },
-  { on: "hover", name: "look", label: "Eğil", state: { rotate: 3 }, duration: 0.4 },
-  { on: "hover", name: "jump", label: "Zıpla", state: { offsetY: -14 }, bounce: 0.6, duration: 0.5 },
-  { on: "hover", name: "squish", label: "Ez", state: { scaleX: 106, scaleY: 94 }, bounce: 0.5, duration: 0.5 },
-  { on: "hover", name: "jitter", label: "Titre", state: { rotate: -2, offsetX: 3 }, bounce: 0.8, duration: 0.4 },
-  { on: "press", name: "push", label: "Bas", state: { scaleX: 95, scaleY: 95 }, duration: 0.25 },
-  { on: "press", name: "sink", label: "Çök", state: { offsetY: 4, opacity: 85 }, duration: 0.2 },
-  { on: "press", name: "tilt", label: "Yat", state: { rotate: -3, scaleX: 97, scaleY: 97 }, duration: 0.25 },
-  { on: "loop", name: "float", label: "Süzül", state: { offsetY: -12 }, ease: "ease-in-out", duration: 3 },
-  { on: "loop", name: "pulse", label: "Nabız", state: { scaleX: 105, scaleY: 105 }, ease: "ease-in-out", duration: 1.6 },
-  { on: "loop", name: "sway", label: "Salın", state: { rotate: 4 }, ease: "ease-in-out", duration: 2.4 },
-  { on: "loop", name: "spin", label: "Dön", state: { rotate: 360 }, ease: "linear", duration: 8 },
-  { on: "scroll", name: "fade", label: "Solarak gel", state: { opacity: 0 }, ease: "linear" },
-  { on: "scroll", name: "rise", label: "Yüksel", state: { opacity: 0, offsetY: 80 }, ease: "linear" },
-  { on: "scroll", name: "parallax", label: "Paralaks", state: { offsetY: 120 }, ease: "linear" },
-  { on: "scroll", name: "scale", label: "Büyüyerek gel", state: { scaleX: 80, scaleY: 80 }, ease: "linear" },
-  { on: "follow", name: "drift", label: "Sürüklen", state: { offsetX: 16, offsetY: 16 }, duration: 0.6 },
-  { on: "follow", name: "lean", label: "Yönel", state: { rotate: 6 }, duration: 0.6 },
+const PRESET_LIST: readonly (Omit<MotionPreset, "label"> & { label: Label })[] = [
+  { on: "appear", name: "pop", label: { tr: "Belir", en: "Pop" }, state: { opacity: 0, scaleX: 80, scaleY: 80 }, bounce: 0.3, duration: 0.6 },
+  { on: "appear", name: "slide", label: { tr: "Kay", en: "Slide" }, state: { opacity: 0, offsetX: -60 } },
+  { on: "appear", name: "drop", label: { tr: "Düş", en: "Drop" }, state: { opacity: 0, offsetY: -60 }, bounce: 0.35 },
+  { on: "appear", name: "reveal", label: { tr: "Yüksel", en: "Rise" }, state: { opacity: 0, offsetY: 40 }, ease: "ease-out" },
+  { on: "appear", name: "stamp", label: { tr: "Damga", en: "Stamp" }, state: { opacity: 0, scaleX: 140, scaleY: 140, rotate: -6 }, bounce: 0.25, duration: 0.6 },
+  { on: "appear", name: "zoom", label: { tr: "Yakınlaş", en: "Zoom" }, state: { opacity: 0, scaleX: 50, scaleY: 50 }, ease: "ease-out" },
+  { on: "hover", name: "grow", label: { tr: "Büyü", en: "Grow" }, state: { scaleX: 106, scaleY: 106 }, duration: 0.4 },
+  { on: "hover", name: "lift", label: { tr: "Kalk", en: "Lift" }, state: { offsetY: -8 }, duration: 0.4 },
+  { on: "hover", name: "look", label: { tr: "Eğil", en: "Tilt" }, state: { rotate: 3 }, duration: 0.4 },
+  { on: "hover", name: "jump", label: { tr: "Zıpla", en: "Jump" }, state: { offsetY: -14 }, bounce: 0.6, duration: 0.5 },
+  { on: "hover", name: "squish", label: { tr: "Ez", en: "Squish" }, state: { scaleX: 106, scaleY: 94 }, bounce: 0.5, duration: 0.5 },
+  { on: "hover", name: "jitter", label: { tr: "Titre", en: "Jitter" }, state: { rotate: -2, offsetX: 3 }, bounce: 0.8, duration: 0.4 },
+  { on: "press", name: "push", label: { tr: "Bas", en: "Push" }, state: { scaleX: 95, scaleY: 95 }, duration: 0.25 },
+  { on: "press", name: "sink", label: { tr: "Çök", en: "Sink" }, state: { offsetY: 4, opacity: 85 }, duration: 0.2 },
+  { on: "press", name: "tilt", label: { tr: "Yat", en: "Lean" }, state: { rotate: -3, scaleX: 97, scaleY: 97 }, duration: 0.25 },
+  { on: "loop", name: "float", label: { tr: "Süzül", en: "Float" }, state: { offsetY: -12 }, ease: "ease-in-out", duration: 3 },
+  { on: "loop", name: "pulse", label: { tr: "Nabız", en: "Pulse" }, state: { scaleX: 105, scaleY: 105 }, ease: "ease-in-out", duration: 1.6 },
+  { on: "loop", name: "sway", label: { tr: "Salın", en: "Sway" }, state: { rotate: 4 }, ease: "ease-in-out", duration: 2.4 },
+  { on: "loop", name: "spin", label: { tr: "Dön", en: "Spin" }, state: { rotate: 360 }, ease: "linear", duration: 8 },
+  { on: "scroll", name: "fade", label: { tr: "Solarak gel", en: "Fade in" }, state: { opacity: 0 }, ease: "linear" },
+  { on: "scroll", name: "rise", label: { tr: "Yüksel", en: "Rise" }, state: { opacity: 0, offsetY: 80 }, ease: "linear" },
+  { on: "scroll", name: "parallax", label: { tr: "Paralaks", en: "Parallax" }, state: { offsetY: 120 }, ease: "linear" },
+  { on: "scroll", name: "scale", label: { tr: "Büyüyerek gel", en: "Grow in" }, state: { scaleX: 80, scaleY: 80 }, ease: "linear" },
+  { on: "follow", name: "drift", label: { tr: "Sürüklen", en: "Drift" }, state: { offsetX: 16, offsetY: 16 }, duration: 0.6 },
+  { on: "follow", name: "lean", label: { tr: "Yönel", en: "Turn" }, state: { rotate: 6 }, duration: 0.6 },
 ];
+
+/** Hazır ayarlar `lang` dilindeki adlarıyla */
+export const motionPresets = (lang: UiLang): readonly MotionPreset[] => PRESET_LIST.map((preset) => ({ ...preset, label: preset.label[lang] }));
+
+export const MOTION_PRESETS: readonly MotionPreset[] = motionPresets("tr");
 
 /** Hazır ayardan tetikleyici */
 export const fromPreset = (preset: MotionPreset): MotionTrigger => ({
@@ -189,5 +212,5 @@ export const easingCss = (ease: Ease, bounce: number): string => {
   return `linear(${points.join(", ")})`;
 };
 
-/** Tetikleyicinin katman listesindeki ve paneldeki kısa adı: "Görününce" */
-export const motionLabel = (on: MotionOn): string => MOTION_ON.find((item) => item.on === on)?.label ?? on;
+/** Tetikleyicinin katman listesindeki ve paneldeki kısa adı: "Görününce" (`en`: "On appear") */
+export const motionLabel = (on: MotionOn, lang: UiLang = "tr"): string => ON_LIST.find((item) => item.on === on)?.label[lang] ?? on;

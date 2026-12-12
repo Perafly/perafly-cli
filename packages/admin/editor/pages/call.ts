@@ -8,6 +8,12 @@
  * yönlendirme sınırı yakalar ve giriş sayfasına gider.
  */
 import { unstable_rethrow } from "next/navigation";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: { unreachable: "Sunucuya ulaşılamadı. Bağlantınızı denetleyip yeniden deneyin." },
+  en: { unreachable: "Couldn't reach the server. Check your connection and try again." },
+});
 
 export interface Failure {
   ok: false;
@@ -15,7 +21,7 @@ export interface Failure {
   field?: string;
 }
 
-const UNREACHABLE = "Sunucuya ulaşılamadı. Bağlantınızı denetleyip yeniden deneyin.";
+const UNREACHABLE = T.unreachable;
 
 export async function call<T extends { ok: boolean }>(action: () => Promise<T>): Promise<T | Failure> {
   try {

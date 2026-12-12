@@ -15,13 +15,37 @@ import type { UrlField } from "../../core/types";
 import { safeHref } from "../../core/url";
 import { UrlControl } from "../fields/UrlControl";
 import { Row, TextBox } from "./ui";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    split: "Menü ortada",
+    left: "Menü solda",
+    center: "Logo ortada",
+    layout: "Yerleşim",
+    href: "Düğmenin adresi",
+    hrefHelp: "Sitenin bir sayfası (/teklif-al), sayfadaki bir bölüm (#form) ya da https:// ile başlayan bir adres.",
+    label: "Düğmenin yazısı",
+    labelHint: (fallback: string) => `Boş bırakılırsa düğmede “${fallback}” yazar.`,
+  },
+  en: {
+    split: "Menu centered",
+    left: "Menu left",
+    center: "Logo centered",
+    layout: "Layout",
+    href: "Button link",
+    hrefHelp: "A page on the site (/contact), a section on the page (#form) or a URL starting with https://.",
+    label: "Button text",
+    labelHint: (fallback: string) => `If left empty, the button says “${fallback}”.`,
+  },
+});
 
 type Layout = HeaderSettings["layout"];
 
 const LAYOUTS: readonly { value: Layout; label: string }[] = [
-  { value: "split", label: "Menü ortada" },
-  { value: "left", label: "Menü solda" },
-  { value: "center", label: "Logo ortada" },
+  { value: "split", label: T.split },
+  { value: "left", label: T.left },
+  { value: "center", label: T.center },
 ];
 
 /** Yerleşimin şeması: logo (dolu kutu), menü (üç çizgi), düğme (yuvarlak uçlu kutu); "Logo ortada" iki satırdır */
@@ -65,7 +89,7 @@ export function HeaderLayouts({ value, onChange }: { value: Layout; onChange: (l
     group.current?.querySelectorAll<HTMLButtonElement>("[role='radio']")[next]?.focus();
   };
   return (
-    <div ref={group} role="radiogroup" aria-label="Yerleşim" className="pfh2-layouts" onKeyDown={onKeyDown}>
+    <div ref={group} role="radiogroup" aria-label={T.layout} className="pfh2-layouts" onKeyDown={onKeyDown}>
       {LAYOUTS.map((item, index) => {
         const on = index === selected;
         return (
@@ -82,9 +106,9 @@ export function HeaderLayouts({ value, onChange }: { value: Layout; onChange: (l
 const HREF_FIELD: UrlField = {
   type: "url",
   name: "buttonHref",
-  label: "Düğmenin adresi",
+  label: T.href,
   placeholder: DEFAULT_HEADER.buttonHref,
-  help: "Sitenin bir sayfası (/teklif-al), sayfadaki bir bölüm (#form) ya da https:// ile başlayan bir adres.",
+  help: T.hrefHelp,
 };
 
 /** Çağrı düğmesinin yazısı ve adresi; adresin önerileri sitenin sayfalarıdır */
@@ -105,7 +129,7 @@ export function HeaderButtonFields({
   return (
     <>
       <div onBlur={() => setLabel(null)}>
-        <Row label="Düğmenin yazısı" htmlFor={`${id}-label`} stack hint={`Boş bırakılırsa düğmede “${DEFAULT_HEADER.buttonLabel}” yazar.`}>
+        <Row label={T.label} htmlFor={`${id}-label`} stack hint={T.labelHint(DEFAULT_HEADER.buttonLabel)}>
           <TextBox
             id={`${id}-label`}
             value={shownLabel}
@@ -113,7 +137,7 @@ export function HeaderButtonFields({
               setLabel(text);
               onChange("buttonLabel", text);
             }}
-            label="Düğmenin yazısı"
+            label={T.label}
             placeholder={DEFAULT_HEADER.buttonLabel}
             maxLength={HEADER_LIMITS.label}
             size="sm"

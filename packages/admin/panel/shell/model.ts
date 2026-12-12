@@ -6,10 +6,63 @@
  * bileşenleri (./Sidebar.tsx, ./SearchDialog.tsx) ve ana sayfa (../../next/panel/home.tsx) aynı kurallarla çizer. Hangi
  * satırın görüneceği rolün izinlerine ve sayfa düzenleyicisinin açık olup olmadığına göredir; neye izin verildiğini API
  * denetler. Tarayıcıya da gittiği ve testleri React'siz koştuğu için burada yalnız saf modüller içe aktarılır: paketin
- * çekirdeği ve simgelerin verisi (./model.test.ts).
+ * çekirdeği ve simgelerin verisi (./model.test.ts). Ekranların adları ve açıklamaları arayüzün dilindedir: çağıran
+ * `UI_LANG`'ı geçirir (../../core/lang.ts).
  */
 import { pendingText, sectionOf, type NavGroup, type PendingCount, type ResolvedItem, type ResolvedSection } from "../../core/admin";
+import { pick, upperIn, type UiLang } from "../../core/lang";
 import type { IconName } from "../../editor/iconPaths";
+
+const TEXT = {
+    tr: {
+        home: "Ana sayfa",
+        website: "Web sitesi",
+        pages: "Sayfalar",
+        pagesText: "Sayfaları ekleyin, düzenleyin ve yayınlayın; menüyü kurun.",
+        styles: "Stiller",
+        stylesText: "Renkler, yazı tipleri ve düğmeler: sitenin görünüşü.",
+        files: "Dosyalar",
+        filesText: "Görselleri ve belgeleri yükleyin, düzenleyin.",
+        seo: "SEO",
+        seoText: "Sayfaların arama motorlarındaki görünümü.",
+        settings: "Ayarlar",
+        settingsText: "Site bilgileri, kullanıcılar ve hesabınız.",
+        analytics: "Ölçüm",
+        analyticsText: "Sitenizin trafiği: sayfa görüntülemeleri, ziyaretçiler, en çok bakılan sayfalar.",
+        panel: "Panel",
+        section: "Bölüm",
+        siteStatus: "Site durumu",
+        store: "Mağaza",
+        users: "Kullanıcılar",
+        roles: "Roller",
+        account: "Hesabım",
+        waiting: (count: string) => `${count} bekleyen kayıt`,
+    },
+    en: {
+        home: "Home",
+        website: "Website",
+        pages: "Pages",
+        pagesText: "Add, edit and publish pages; set up the menu.",
+        styles: "Styles",
+        stylesText: "Colors, fonts and buttons: how the site looks.",
+        files: "Files",
+        filesText: "Upload and organize images and documents.",
+        seo: "SEO",
+        seoText: "How the pages appear in search engines.",
+        settings: "Settings",
+        settingsText: "Site details, users and your account.",
+        analytics: "Analytics",
+        analyticsText: "Your site's traffic: page views, visitors and top pages.",
+        panel: "Panel",
+        section: "Section",
+        siteStatus: "Site status",
+        store: "Store",
+        users: "Users",
+        roles: "Roles",
+        account: "My account",
+        waiting: (count: string) => `${count} pending records`,
+    },
+};
 
 /** Çerçevenin bildiği izinler ve durum (./data.ts `accessOf`) */
 export interface Access {
@@ -21,6 +74,10 @@ export interface Access {
     styles: boolean;
     /** Rol kullanıcıları ve rolleri yönetebiliyor */
     users: boolean;
+    /** Rol sitenin trafik özetini okuyabiliyor: "Ölçüm" ancak o zaman görünür */
+    analytics: boolean;
+    /** Projede mağaza kurulu (../lib/store.ts `hasStore`): Ayarlar'da "Mağaza" sayfası vardır */
+    store: boolean;
 }
 
 /** Bekleyen kayıtlar (../lib/home.ts `loadPending`) */
@@ -50,20 +107,55 @@ export interface Destination extends Screen {
 export const HOME_KEY = "home";
 export const WEBSITE_KEY = "website";
 
-const HOME: Screen = { key: HOME_KEY, label: "Ana sayfa", href: "/admin", icon: "home" };
-const WEBSITE: Screen = { key: WEBSITE_KEY, label: "Web sitesi", href: "/admin/website", icon: "globe" };
-const PAGES: Destination = { key: "pages", label: "Sayfalar", href: "/admin/pages", description: "Sayfaları ekleyin, düzenleyin ve yayınlayın; menüyü kurun.", icon: "page" };
-const STYLES: Destination = { key: "styles", label: "Stiller", href: "/admin/pages/edit?path=%2F&panel=styles", description: "Renkler, yazı tipleri ve düğmeler: sitenin görünüşü.", icon: "brush" };
-const FILES: Destination = { key: "files", label: "Dosyalar", href: "/admin/files", description: "Görselleri ve belgeleri yükleyin, düzenleyin.", icon: "folder" };
-const SEO: Destination = { key: "seo", label: "SEO", href: "/admin/seo", description: "Sayfaların arama motorlarındaki görünümü.", icon: "seo" };
-export const SETTINGS: Destination = { key: "settings", label: "Ayarlar", href: "/admin/settings", description: "Site bilgileri, kullanıcılar ve hesabınız.", icon: "gear" };
+export const ANALYTICS_KEY = "analytics";
+/** Ayarlar'ın mağaza sayfası (yalnız mağaza kurulu projede) */
+export const STORE_SETTINGS_HREF = "/admin/settings/store";
+
+/** Ekranların adresleri: dilden bağımsız (`currentOf` bunlarla bakar) */
+const HREF = { home: "/admin", website: "/admin/website", files: "/admin/files", seo: "/admin/seo", analytics: "/admin/analytics" } as const;
+
+interface Screens {
+    home: Screen;
+    website: Screen;
+    pages: Destination;
+    styles: Destination;
+    files: Destination;
+    seo: Destination;
+    analytics: Destination;
+    settings: Destination;
+}
+
+/** Panelin sabit ekranları, `lang` dilinde */
+const screens = (lang: UiLang): Screens => {
+    const T = pick(TEXT, lang);
+    return {
+        home: { key: HOME_KEY, label: T.home, href: HREF.home, icon: "home" },
+        website: { key: WEBSITE_KEY, label: T.website, href: HREF.website, icon: "globe" },
+        pages: { key: "pages", label: T.pages, href: "/admin/pages", description: T.pagesText, icon: "page" },
+        styles: { key: "styles", label: T.styles, href: "/admin/pages/edit?path=%2F&panel=styles", description: T.stylesText, icon: "brush" },
+        files: { key: "files", label: T.files, href: HREF.files, description: T.filesText, icon: "folder" },
+        seo: { key: "seo", label: T.seo, href: HREF.seo, description: T.seoText, icon: "seo" },
+        analytics: { key: ANALYTICS_KEY, label: T.analytics, href: HREF.analytics, description: T.analyticsText, icon: "stat" },
+        settings: { key: "settings", label: T.settings, href: "/admin/settings", description: T.settingsText, icon: "gear" },
+    };
+};
+
+/** Ayarlar'ın kısa yol kartı (ana sayfanın kısa yollarının sonuncusu) */
+export const settingsShortcut = (lang: UiLang = "tr"): Destination => screens(lang).settings;
+
+/** "Ölçüm"ün kısa yol kartı: rol trafik özetini okuyabiliyorsa, yoksa `null` */
+export const analyticsShortcut = (access: Access, lang: UiLang = "tr"): Destination | null => (access.analytics ? screens(lang).analytics : null);
 
 /**
  * Web sitesinin araçları: düzenleyici açıkken Sayfalar, Stiller (rol stilleri kaydedebiliyorsa), Dosyalar (rol dosyaları
  * görebiliyorsa) ve SEO. Düzenleyici kapalıyken yalnız Dosyalar kalır; kenar çubuğunda o zaman tek başına bir satırdır.
  */
-export const websiteTools = (access: Access): Destination[] =>
-    [access.builder && PAGES, access.builder && access.styles && STYLES, access.media && FILES, access.builder && SEO].filter((entry): entry is Destination => entry !== false);
+export const websiteTools = (access: Access, lang: UiLang = "tr"): Destination[] => {
+    const screen = screens(lang);
+    return [access.builder && screen.pages, access.builder && access.styles && screen.styles, access.media && screen.files, access.builder && screen.seo].filter(
+        (entry): entry is Destination => entry !== false
+    );
+};
 
 /** Bölümler kenar çubuğundaki sırayla: üst grup (`site`) önce, gelen kutuları (`audience`) sonra */
 export const inSidebarOrder = <T extends Pick<ResolvedSection, "group">>(sections: readonly T[]): T[] => [
@@ -106,29 +198,39 @@ export interface NavRow extends NavLeaf {
     items: NavLeaf[];
 }
 
-/** Bekleyenlerin toplamı; hiç yoksa `null`. 99'dan fazlası "99+" yazılır */
-const badgeOf = (entries: readonly Waiting[]): Badge | null => {
+/**
+ * Bekleyenlerin toplamı; hiç yoksa `null`. 99'dan fazlası "99+" yazılır. Sözcük sitenindir ("3 yeni"); sözcükleri
+ * ayrı koleksiyonlar toplanınca panelin genel adı `lang` dilindedir.
+ */
+const badgeOf = (entries: readonly Waiting[], lang: UiLang): Badge | null => {
     if (entries.length === 0) return null;
     if (entries.length === 1) return { text: `${entries[0].count}${entries[0].capped ? "+" : ""}`, label: pendingText(entries[0]) };
     const count = entries.reduce((sum, entry) => sum + entry.count, 0);
     const text = count > 99 ? "99+" : `${count}${entries.some((entry) => entry.capped) ? "+" : ""}`;
     const words = new Set(entries.map((entry) => entry.word));
-    return { text, label: `${text} ${words.size === 1 ? entries[0].word : "bekleyen kayıt"}` };
+    return { text, label: words.size === 1 ? `${text} ${entries[0].word}` : pick(TEXT, lang).waiting(text) };
 };
 
-/** Kenar çubuğunun satırları, yukarıdan aşağı: Ana sayfa, Web sitesi (ya da tek başına Dosyalar), sitenin bölümleri */
-export const navRows = (sections: readonly ResolvedSection[], waiting: readonly Waiting[], access: Access): NavRow[] => {
+/**
+ * Kenar çubuğunun satırları, yukarıdan aşağı: Ana sayfa, Web sitesi (ya da tek başına Dosyalar), sitenin bölümleri ve
+ * en sonda, rol trafik özetini okuyabiliyorsa Ölçüm (alt grupta, gelen kutularından sonra; Ayarlar altta ayrıdır).
+ */
+export const navRows = (sections: readonly ResolvedSection[], waiting: readonly Waiting[], access: Access, lang: UiLang = "tr"): NavRow[] => {
+    const screen = screens(lang);
     const leaf = (entry: Screen): NavLeaf => ({ key: entry.key, label: entry.label, href: entry.href, badge: null });
-    const rows: NavRow[] = [{ ...leaf(HOME), group: "site", items: [] }];
-    const tools = websiteTools(access);
-    if (access.builder) rows.push({ ...leaf(WEBSITE), group: "site", items: tools.map(leaf) });
+    const rows: NavRow[] = [{ ...leaf(screen.home), group: "site", items: [] }];
+    const tools = websiteTools(access, lang);
+    if (access.builder) rows.push({ ...leaf(screen.website), group: "site", items: tools.map(leaf) });
     else rows.push(...tools.map((tool) => ({ ...leaf(tool), group: "site" as const, items: [] })));
     for (const section of sections) {
         const items = section.items.map((item) => ({
             key: `collection:${item.collection}`,
             label: item.label,
             href: item.href,
-            badge: badgeOf(waiting.filter((entry) => entry.collection === item.collection)),
+            badge: badgeOf(
+                waiting.filter((entry) => entry.collection === item.collection),
+                lang
+            ),
         }));
         const single = items.length === 1;
         rows.push({
@@ -137,9 +239,13 @@ export const navRows = (sections: readonly ResolvedSection[], waiting: readonly 
             href: sectionTarget(section),
             group: section.group,
             items: single ? [] : items,
-            badge: badgeOf(waiting.filter((entry) => section.items.some((item) => item.collection === entry.collection))),
+            badge: badgeOf(
+                waiting.filter((entry) => section.items.some((item) => item.collection === entry.collection)),
+                lang
+            ),
         });
     }
+    if (access.analytics) rows.push({ ...leaf(screen.analytics), group: "audience", items: [] });
     return rows;
 };
 
@@ -154,14 +260,15 @@ const NOWHERE: Current = { row: null, item: null };
 /**
  * Adresin kenar çubuğundaki karşılığı. `/admin` Ana sayfa; `/admin/website`, `/admin/files`, `/admin/seo` Web sitesi (ve
  * o alt öge); `/admin/sections/<bölüm>` o bölüm; `/admin/content/<koleksiyon>…` koleksiyonun durduğu bölüm, çok ögeli
- * bölümde ayrıca o koleksiyonun ögesi.
+ * bölümde ayrıca o koleksiyonun ögesi; `/admin/analytics` Ölçüm.
  */
 export const currentOf = (path: string, sections: ResolvedSection[], access: Access): Current => {
     const under = (prefix: string): boolean => path === prefix || path.startsWith(`${prefix}/`);
-    if (path === HOME.href || path === `${HOME.href}/`) return { row: HOME_KEY, item: null };
-    if (under(WEBSITE.href)) return { row: WEBSITE_KEY, item: null };
-    for (const tool of [FILES, SEO]) {
-        if (under(tool.href)) return access.builder ? { row: WEBSITE_KEY, item: tool.key } : { row: tool.key, item: null };
+    if (path === HREF.home || path === `${HREF.home}/`) return { row: HOME_KEY, item: null };
+    if (under(HREF.website)) return { row: WEBSITE_KEY, item: null };
+    if (under(HREF.analytics)) return access.analytics ? { row: ANALYTICS_KEY, item: null } : NOWHERE;
+    for (const tool of ["files", "seo"] as const) {
+        if (under(HREF[tool])) return access.builder ? { row: WEBSITE_KEY, item: tool } : { row: tool, item: null };
     }
     const section = /^\/admin\/sections\/([^/]+)/.exec(path);
     if (section) return { row: `section:${section[1]}`, item: null };
@@ -187,34 +294,42 @@ export interface Target {
 
 /**
  * Aramanın bulabildiği hedefler (sayfalar hariç: onların adresi tarayıcıda kurulur): panelin sabit ekranları, rolün
- * görebildiği bölümler ve koleksiyonlar, Ayarlar ve sayfaları. Aynı adrese giden ikinci hedef atılır.
+ * görebildiği bölümler ve koleksiyonlar, (rol okuyabiliyorsa) Ölçüm, Ayarlar ve sayfaları (mağaza kuruluysa Mağaza
+ * dahil). Aynı adrese giden ikinci hedef atılır.
  */
-export const searchTargets = (sections: readonly ResolvedSection[], settings: readonly ResolvedItem[], access: Access): Target[] => {
+export const searchTargets = (sections: readonly ResolvedSection[], settings: readonly ResolvedItem[], access: Access, lang: UiLang = "tr"): Target[] => {
+    const T = pick(TEXT, lang);
+    const screen = screens(lang);
     const list: Target[] = [];
     const add = (target: Target) => {
         if (!list.some((entry) => entry.href === target.href)) list.push(target);
     };
     const fixed = (entry: Screen, where: string): Target => ({ key: entry.key, label: entry.label, where, href: entry.href, icon: entry.icon });
-    add(fixed(HOME, "Panel"));
-    if (access.builder) add(fixed(WEBSITE, "Panel"));
-    for (const tool of websiteTools(access)) add(fixed(tool, access.builder ? WEBSITE.label : "Panel"));
+    add(fixed(screen.home, T.panel));
+    if (access.builder) add(fixed(screen.website, T.panel));
+    for (const tool of websiteTools(access, lang)) add(fixed(tool, access.builder ? screen.website.label : T.panel));
     for (const section of inSidebarOrder(sections)) {
         const single = section.items.length === 1;
-        if (!single) add({ key: `section:${section.id}`, label: section.label, where: "Bölüm", href: section.href, icon: "layers" });
-        for (const item of section.items) add({ key: `collection:${item.collection}`, label: item.label, where: single ? "Bölüm" : section.label, href: item.href, icon: item.single ? "page" : "list" });
+        if (!single) add({ key: `section:${section.id}`, label: section.label, where: T.section, href: section.href, icon: "layers" });
+        for (const item of section.items) add({ key: `collection:${item.collection}`, label: item.label, where: single ? T.section : section.label, href: item.href, icon: item.single ? "page" : "list" });
     }
-    add(fixed(SETTINGS, "Panel"));
-    add({ key: "settings:site", label: "Site durumu", where: SETTINGS.label, href: "/admin/settings/site", icon: "info" });
-    for (const item of settings) add({ key: `collection:${item.collection}`, label: item.label, where: SETTINGS.label, href: item.href, icon: "page" });
+    if (access.analytics) add(fixed(screen.analytics, T.panel));
+    add(fixed(screen.settings, T.panel));
+    add({ key: "settings:site", label: T.siteStatus, where: T.settings, href: "/admin/settings/site", icon: "info" });
+    if (access.store) add({ key: "settings:store", label: T.store, where: T.settings, href: STORE_SETTINGS_HREF, icon: "card" });
+    for (const item of settings) add({ key: `collection:${item.collection}`, label: item.label, where: T.settings, href: item.href, icon: "page" });
     if (access.users) {
-        add({ key: "settings:users", label: "Kullanıcılar", where: SETTINGS.label, href: "/admin/settings/users", icon: "users" });
-        add({ key: "settings:roles", label: "Roller", where: SETTINGS.label, href: "/admin/settings/roles", icon: "lock" });
+        add({ key: "settings:users", label: T.users, where: T.settings, href: "/admin/settings/users", icon: "users" });
+        add({ key: "settings:roles", label: T.roles, where: T.settings, href: "/admin/settings/roles", icon: "lock" });
     }
-    add({ key: "settings:account", label: "Hesabım", where: SETTINGS.label, href: "/admin/settings/account", icon: "user" });
+    add({ key: "settings:account", label: T.account, where: T.settings, href: "/admin/settings/account", icon: "user" });
     return list;
 };
 
-/** Karşılaştırma biçimi: küçük harf, Türkçe harfler düz karşılıklarıyla (İ/ı → i, ş → s, ç → c, ğ → g, ö → o, ü → u) */
+/**
+ * Karşılaştırma biçimi: küçük harf, Türkçe harfler düz karşılıklarıyla (İ/ı → i, ş → s, ç → c, ğ → g, ö → o, ü → u).
+ * Arayüzün dilinden bağımsızdır: İngilizce panelde de koleksiyonların ve sayfaların adları Türkçe olabilir.
+ */
 export const fold = (text: string): string =>
     text
         .toLocaleLowerCase("tr")
@@ -240,14 +355,18 @@ export const matchTargets = <T extends Pick<Target, "label" | "where">>(targets:
         .map((entry) => entry.target);
 };
 
-/** Hesap dairesindeki harfler: adın ilk iki sözcüğünün baş harfleri ("Ayşe Yılmaz" → "AY"); ad yoksa e-postanın ilk harfi */
-export const initialsOf = (name: string, email: string): string =>
-    (
+/**
+ * Hesap dairesindeki harfler: adın ilk iki sözcüğünün baş harfleri ("Ayşe Yılmaz" → "AY"); ad yoksa e-postanın ilk
+ * harfi. Büyük harfe `lang` dilinin kuralıyla çevrilir ("ipek": Türkçede "İ", İngilizcede "I").
+ */
+export const initialsOf = (name: string, email: string, lang: UiLang = "tr"): string =>
+    upperIn(
         name
             .trim()
             .split(/\s+/)
             .filter(Boolean)
             .slice(0, 2)
             .map((part) => part.charAt(0))
-            .join("") || email.charAt(0)
-    ).toLocaleUpperCase("tr");
+            .join("") || email.charAt(0),
+        lang
+    );

@@ -91,6 +91,11 @@ export const COMMAND_OPERATIONS: Record<string, readonly string[]> = {
     "roles update": ["updateSiteRole", "listSiteRoles"],
     "roles rm": ["deleteSiteRole"],
     studio: ["getContentSettings", "updateContentSettings"],
+    "store setup": ["setupStore"],
+    "store settings": ["getStoreSettings", "updateStoreSettings"],
+    "store payments connect": ["connectStoreEfespay"],
+    "store payments disconnect": ["disconnectStoreEfespay"],
+    "store fulfill": ["fulfillStoreOrder"],
     "env ls": ["listEnvVars"],
     "env set": ["setEnvVar"],
     "env rm": ["deleteEnvVar"],
@@ -120,6 +125,9 @@ export const COMMAND_OPERATIONS: Record<string, readonly string[]> = {
 
 /** Komutu olmayan işlemler ve nedeni */
 export const UNMAPPED_OPERATIONS: Record<string, string> = {
+    storeCheckout: "placing an order; called by the site's browser with the publishable key through @perafly/site, never with a team key",
+    getStoreOrder: "the order for the site's thank-you page; the view token from checkout is the only credential",
+    getSiteAnalytics: "the site's traffic summary for its admin panel (site session); the team reads the full metrics with perafly metrics",
     getOpenApi: "contract document; read by the CLI build, not a command",
     listVersionFiles: "a version's file list; MCP tool listVersionFiles, or perafly api GET /v1/projects/{project}/versions/{version}/files",
     // Site oturumu site kullanıcısının kimliğidir (`pfu_`): sitenin kodu ve Stüdyo `@perafly/site` ile çağırır. CLI takım

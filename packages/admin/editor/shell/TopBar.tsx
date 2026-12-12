@@ -15,18 +15,68 @@ import { useStore } from "../useStore";
 import { ExitPopover } from "./ExitPopover";
 import { Button, IconButton, Segmented } from "./ui";
 import "./shell.css";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    published: "Yayında",
+    draft: "Taslak",
+    changed: "Yayında, değişiklik var",
+    builtin: "Koddaki hâli",
+    desktop: "Masaüstü görünümü",
+    mobile: "Telefon görünümü",
+    footer: "Site alt bilgisi",
+    untitled: "Adsız sayfa",
+    allPages: "Bütün sayfalarda",
+    page: (status: string) => `Sayfa · ${status}`,
+    unsaved: " · Kaydedilmemiş değişiklik",
+    save: "Kaydet",
+    publish: "Yayınla",
+    exit: "Çık",
+    undo: "Geri al",
+    redo: "Yinele",
+    backToPage: "Sayfaya dön",
+    view: "Görünüm",
+    styles: "Site stilleri",
+    previewSaved: "Önizle (son kaydedilen hâli)",
+    preview: "Önizle",
+  },
+  en: {
+    published: "Published",
+    draft: "Draft",
+    changed: "Published, has changes",
+    builtin: "From code",
+    desktop: "Desktop view",
+    mobile: "Phone view",
+    footer: "Site footer",
+    untitled: "Untitled page",
+    allPages: "On every page",
+    page: (status: string) => `Page · ${status}`,
+    unsaved: " · Unsaved changes",
+    save: "Save",
+    publish: "Publish",
+    exit: "Exit",
+    undo: "Undo",
+    redo: "Redo",
+    backToPage: "Back to page",
+    view: "View",
+    styles: "Site styles",
+    previewSaved: "Preview (last saved version)",
+    preview: "Preview",
+  },
+});
 
 /** Sayfanın durumu, üst çubuğun ikinci satırında */
 const STATUS: Record<PageStatus, string> = {
-  published: "Yayında",
-  draft: "Taslak",
-  changed: "Yayında, değişiklik var",
-  builtin: "Koddaki hâli",
+  published: T.published,
+  draft: T.draft,
+  changed: T.changed,
+  builtin: T.builtin,
 };
 
 const DEVICES = [
-  { value: "desktop", label: "Masaüstü görünümü", icon: "desktop" },
-  { value: "mobile", label: "Telefon görünümü", icon: "mobile" },
+  { value: "desktop", label: T.desktop, icon: "desktop" },
+  { value: "mobile", label: T.mobile, icon: "mobile" },
 ] as const satisfies readonly { value: Device; label: string; icon: "desktop" | "mobile" }[];
 
 export interface TopBarProps {
@@ -56,8 +106,8 @@ export function TopBar({ shell, open, busy, onSave, onExit, onPreview }: TopBarP
   const [asking, setAsking] = useState(false);
 
   // Alt bilgi düzenlenirken başlık onu söyler: değişiklik bütün sayfalara uygulanır
-  const name = footer ? "Site alt bilgisi" : (open.builtin ?? (title.trim() || "Adsız sayfa"));
-  const status = footer ? `Bütün sayfalarda${dirty ? " · Kaydedilmemiş değişiklik" : ""}` : `Sayfa · ${STATUS[open.status]}${dirty ? " · Kaydedilmemiş değişiklik" : ""}`;
+  const name = footer ? T.footer : (open.builtin ?? (title.trim() || T.untitled));
+  const status = `${footer ? T.allPages : T.page(STATUS[open.status])}${dirty ? T.unsaved : ""}`;
   const publishable = env.drafts && env.rights.publish;
 
   const exit = () => {
@@ -74,19 +124,19 @@ export function TopBar({ shell, open, busy, onSave, onExit, onPreview }: TopBarP
     <header className="pfh-top">
       <div className="pfh-top-start">
         <Button busy={busy === "save"} disabled={!dirty || busy === "publish"} onClick={() => void onSave(false)}>
-          Kaydet
+          {T.save}
         </Button>
         {publishable ? (
           <Button variant="outline" busy={busy === "publish"} disabled={(!dirty && open.status === "published") || busy === "save"} onClick={() => void onSave(true)}>
-            Yayınla
+            {T.publish}
           </Button>
         ) : null}
         <Button variant="ghost" ref={exitButton} aria-haspopup="dialog" aria-expanded={asking} onClick={exit}>
-          Çık
+          {T.exit}
         </Button>
         <div className="pfh-history">
-          <IconButton icon="undo" label="Geri al" keys={["⌘", "Z"]} disabled={!undoable} onClick={() => store.dispatch({ type: "undo" })} />
-          <IconButton icon="redo" label="Yinele" keys={["⇧", "⌘", "Z"]} disabled={!redoable} onClick={() => store.dispatch({ type: "redo" })} />
+          <IconButton icon="undo" label={T.undo} keys={["⌘", "Z"]} disabled={!undoable} onClick={() => store.dispatch({ type: "undo" })} />
+          <IconButton icon="redo" label={T.redo} keys={["⇧", "⌘", "Z"]} disabled={!redoable} onClick={() => store.dispatch({ type: "redo" })} />
         </div>
       </div>
 
@@ -100,13 +150,13 @@ export function TopBar({ shell, open, busy, onSave, onExit, onPreview }: TopBarP
       <div className="pfh-top-end">
         {footer ? (
           <Button variant="outline" onClick={() => store.dispatch({ type: "part", part: "page" })}>
-            Sayfaya dön
+            {T.backToPage}
           </Button>
         ) : null}
-        <Segmented iconOnly label="Görünüm" value={device} options={DEVICES} onChange={(next) => store.dispatch({ type: "device", device: next })} />
-        {env.styles ? <IconButton icon="brush" label="Site stilleri" active={styles} onClick={() => store.dispatch({ type: "panel", panel: styles ? null : { kind: "styles" } })} /> : null}
+        <Segmented iconOnly label={T.view} value={device} options={DEVICES} onChange={(next) => store.dispatch({ type: "device", device: next })} />
+        {env.styles ? <IconButton icon="brush" label={T.styles} active={styles} onClick={() => store.dispatch({ type: "panel", panel: styles ? null : { kind: "styles" } })} /> : null}
         {/* Önizleme sunucudaki hâli gösterir: kaydedilmemiş değişiklik orada yoktur */}
-        <IconButton icon="play" label={dirty ? "Önizle (son kaydedilen hâli)" : "Önizle"} onClick={onPreview} />
+        <IconButton icon="play" label={dirty ? T.previewSaved : T.preview} onClick={onPreview} />
       </div>
 
       <ExitPopover

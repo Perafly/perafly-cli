@@ -236,6 +236,37 @@ describe("users, roles and media", () => {
         expect(calls.every((c) => c.init.cache === "no-store")).toBe(true);
     });
 
+    test("store: checkout with the key, order view without it, fulfil", async () => {
+        const { fetch, calls } = fakeFetch(
+            { status: 201, body: { order: { id: "rec_1", token: "pfv_x" }, paymentUrl: "https://pay.example/s/1" } },
+            { body: { id: "rec_1", status: "paid" } },
+            { body: { id: "rec_1", status: "fulfilled" } },
+            { body: { currency: "EUR" } }
+        );
+        const perafly = client(fetch, { token: TOKEN });
+        const out = await perafly.store.checkout({ lines: [{ product: "rec_a", quantity: 1 }], email: "a@b.co", name: "A", shippingAddress: { line1: "x", city: "y" } });
+        expect(out.paymentUrl).toBe("https://pay.example/s/1");
+        expect((await perafly.store.order("rec_1", "pfv_x")).status).toBe("paid");
+        await perafly.store.fulfill("rec_1", { trackingNumber: "1" });
+        await perafly.store.updateSettings({ currency: "EUR" });
+        expect(calls.map((c) => `${c.method} ${c.url.pathname}${c.url.search}`)).toEqual([
+            "POST /v1/projects/prj_demo/store/checkout", "GET /v1/projects/prj_demo/store/orders/rec_1?token=pfv_x", "POST /v1/projects/prj_demo/store/orders/rec_1/fulfill",
+            "PATCH /v1/projects/prj_demo/store/settings"
+        ]);
+        // Sipariş görünümü kimlik göndermez: belirteç yeter
+        expect(calls[1]!.headers.get("authorization")).toBeNull();
+        expect(calls[0]!.headers.get("authorization")).toBe(`Bearer ${TOKEN}`);
+    });
+
+    test("traffic summary: range in the query, never cached", async () => {
+        const { fetch, calls } = fakeFetch({ body: { range: "30d", measured: true, pageViews: 3 } }, { body: { range: "7d" } });
+        const perafly = client(fetch, { token: TOKEN });
+        expect((await perafly.analytics()).pageViews).toBe(3);
+        await perafly.analytics({ range: "7d" });
+        expect(calls.map((c) => `${c.method} ${c.url.pathname}${c.url.search}`)).toEqual(["GET /v1/projects/prj_demo/analytics", "GET /v1/projects/prj_demo/analytics?range=7d"]);
+        expect(calls.every((c) => c.init.cache === "no-store")).toBe(true);
+    });
+
     test("upload: a ticket, then the bytes to the signed address without a credential", async () => {
         const { fetch, calls } = fakeFetch(
             { status: 201, body: { uploadUrl: "http://api.test/v1/storage-uploads/signed", method: "PUT", expiresAt: "t" } },

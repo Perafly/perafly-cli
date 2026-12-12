@@ -8,9 +8,16 @@
  */
 import type { ReactNode } from "react";
 import type { Block } from "@perafly/admin/core/types";
+import { texts } from "@perafly/admin/i18n";
 import { Motion } from "@perafly/admin/react/Motion";
 import { Blocks, hasMotion } from "@perafly/admin/react/render";
 import type { SiteData } from "./data";
+
+/* Panelde görünen metinler panelin dilindedir (`ADMIN.lang`, ./config.ts) */
+const T = texts({
+    tr: { noPreview: "Bu sayfa bulunamadı. Soldaki listeden başka bir sayfa seçin." },
+    en: { noPreview: "This page wasn't found. Choose another page from the list on the left." },
+});
 
 /** Koddaki üst bilgi: yok */
 export function SiteHeader() {
@@ -49,7 +56,7 @@ export function PagePreview({ blocks, data, header, footer }: { blocks: readonly
 export function NoPreview() {
     return (
         <main>
-            <p>Bu sayfa bulunamadı. Soldaki listeden başka bir sayfa seçin.</p>
+            <p>{T.noPreview}</p>
         </main>
     );
 }

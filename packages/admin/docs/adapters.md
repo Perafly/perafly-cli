@@ -24,7 +24,7 @@ yazar ([install.md](install.md), 4. adım); site büyüdükçe aşağıdaki dı�
 
 | Dışa aktarım | |
 | --- | --- |
-| `ADMIN` | `{ name, url, logo?, mark? }`: panelde görünen ad, adres, geniş logo (giriş ekranı), kare işaret (kenar çubuğu). Görseller `{ src, width, height }`; panel açık zeminlidir, ikisi de beyazın üstünde okunmalıdır. Logo verilmezse giriş ekranı sitenin adını yazar, işaret verilmezse kenar çubuğu adın baş harfini çizer |
+| `ADMIN` | `{ name, url, logo?, mark?, lang?, timeZone? }`: panelde görünen ad, adres, geniş logo (giriş ekranı), kare işaret (kenar çubuğu). Görseller `{ src, width, height }`; panel açık zeminlidir, ikisi de beyazın üstünde okunmalıdır. Logo verilmezse giriş ekranı sitenin adını yazar, işaret verilmezse kenar çubuğu adın baş harfini çizer. `lang` panelin ve düzenleyicinin dilidir: `"tr"` (varsayılan) ya da `"en"`; sitenin kendi dilinden bağımsızdır, derleme anında okunur. `timeZone` tarih ve saatlerin gösterildiği saat dilimidir (IANA adı; varsayılan `Europe/Istanbul`). Sitenin verdiği metinler (`NAV`, `VIEWS`, blok ve alan adları) panelin diline çevrilmez: site onları panelin dilinde yazar |
 | `PATH_RULES` | Sitenin kodda duran rotaları: düzenleyici bu adreslere sayfa kurdurmaz |
 | `publicPath(collection, record)` | Kaydın sitedeki sayfası ("Sitede gör"); sayfası yoksa `null` |
 | `quickLinks(collection, record)` | Kayıt sayfasının başındaki kısa yollar ("Ara", "WhatsApp'tan yaz") |

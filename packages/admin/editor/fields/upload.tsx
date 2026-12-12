@@ -10,10 +10,30 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { uploadImage } from "../../actions/actions";
 import { shrink } from "../../panel/components/ImageInput";
 import { ACCEPTED_IMAGES, MAX_UPLOAD_BYTES } from "../../panel/lib/upload";
+import { formatNumber, texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    type: "Bu dosya yüklenemez. JPEG, PNG, WebP, AVIF ya da GIF seçin.",
+    size: (max: string, size: string) => `Görsel en çok ${max} MB olabilir; bu dosya ${size} MB.`,
+    failed: "Görsel yüklenemedi. Yeniden deneyin.",
+    offline: "Görsel yüklenemedi. Bağlantınızı denetleyip yeniden deneyin.",
+    shrinking: "Görsel hazırlanıyor",
+    uploading: "Görsel yükleniyor",
+  },
+  en: {
+    type: "This file can't be uploaded. Choose a JPEG, PNG, WebP, AVIF or GIF.",
+    size: (max: string, size: string) => `An image can be at most ${max} MB; this file is ${size} MB.`,
+    failed: "The image couldn't be uploaded. Try again.",
+    offline: "The image couldn't be uploaded. Check your connection and try again.",
+    shrinking: "Preparing image",
+    uploading: "Uploading image",
+  },
+});
 
 export type UploadPhase = "idle" | "shrinking" | "uploading";
 
-const megabytes = (bytes: number): string => (bytes / (1024 * 1024)).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
+const megabytes = (bytes: number): string => formatNumber(bytes / (1024 * 1024), { maximumFractionDigits: 1 });
 
 /**
  * Dosya seçicisi ve yükleme. `subject`: şu an gösterilen görselin adresi; hata o görsele bağlanır, başka bir görsele
@@ -37,7 +57,7 @@ export function useImageUpload(subject: string, onUploaded: (src: string) => voi
     event.target.value = "";
     if (!file) return;
     if (file.type && !ACCEPTED_IMAGES.includes(file.type)) {
-      fail("Bu dosya yüklenemez. JPEG, PNG, WebP, AVIF ya da GIF seçin.");
+      fail(T.type);
       return;
     }
     setError(null);
@@ -45,7 +65,7 @@ export function useImageUpload(subject: string, onUploaded: (src: string) => voi
     try {
       const body = await shrink(file);
       if (body.size > MAX_UPLOAD_BYTES) {
-        fail(`Görsel en çok ${megabytes(MAX_UPLOAD_BYTES)} MB olabilir; bu dosya ${megabytes(body.size)} MB.`);
+        fail(T.size(megabytes(MAX_UPLOAD_BYTES), megabytes(body.size)));
         return;
       }
       setPhase("uploading");
@@ -53,9 +73,9 @@ export function useImageUpload(subject: string, onUploaded: (src: string) => voi
       form.set("file", body, file.name);
       const answer = await uploadImage(form);
       if (answer.src) latest.current.onUploaded(answer.src);
-      else fail(answer.error ?? "Görsel yüklenemedi. Yeniden deneyin.");
+      else fail(answer.error ?? T.failed);
     } catch {
-      fail("Görsel yüklenemedi. Bağlantınızı denetleyip yeniden deneyin.");
+      fail(T.offline);
     } finally {
       setPhase("idle");
     }
@@ -73,4 +93,4 @@ export function useImageUpload(subject: string, onUploaded: (src: string) => voi
 }
 
 /** Yüklemenin evresi, ekran okuyucu ve düğme için */
-export const phaseText = (phase: UploadPhase): string => (phase === "shrinking" ? "Görsel hazırlanıyor" : phase === "uploading" ? "Görsel yükleniyor" : "");
+export const phaseText = (phase: UploadPhase): string => (phase === "shrinking" ? T.shrinking : phase === "uploading" ? T.uploading : "");

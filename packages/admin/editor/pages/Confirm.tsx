@@ -6,6 +6,12 @@
  */
 import { useState, useTransition, type ReactNode } from "react";
 import { Button, Modal, Notice } from "../shell/ui";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: { cancel: "Vazgeç" },
+  en: { cancel: "Cancel" },
+});
 
 export function ConfirmModal({
   title,
@@ -38,7 +44,7 @@ export function ConfirmModal({
       footer={
         <>
           <Button variant="light" onClick={onClose}>
-            Vazgeç
+            {T.cancel}
           </Button>
           <Button variant="danger" solid busy={busy} onClick={confirm}>
             {action}

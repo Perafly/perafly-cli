@@ -1,6 +1,9 @@
 import { Link } from "../../editor/shell/Link";
 import type { ReactNode } from "react";
+import { texts } from "../../i18n";
 import "./page.css";
+
+const T = texts({ tr: { crumbs: "Konum" }, en: { crumbs: "Breadcrumb" } });
 
 /*
  * Panel sayfalarının başı: isteğe bağlı konum satırı (ekmek kırıntısı), başlık, altında küçük gri bir satır (kayıt
@@ -22,7 +25,7 @@ export function PageHeader({ title, subtitle, actions, crumbs }: { title: ReactN
         <header className="pfa-page-head">
             <div className="pfa-page-titles">
                 {crumbs?.length ? (
-                    <nav aria-label="Konum" className="pfa-crumbs">
+                    <nav aria-label={T.crumbs} className="pfa-crumbs">
                         <ol>
                             {crumbs.map((crumb, index) => (
                                 <li key={`${index}-${crumb.label}`}>

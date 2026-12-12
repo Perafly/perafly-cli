@@ -30,6 +30,128 @@ import { Icon } from "../icons";
 import { ActionRow, Button, Modal, Notice, Row, Tabs, TextBox, Toggle, cx } from "../shell/ui";
 import { call, fieldOf } from "./call";
 import { ConfirmModal } from "./Confirm";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    general: "Genel",
+    navigation: "Gezinme",
+    social: "Paylaşım görseli",
+    advanced: "Gelişmiş",
+    noTitle: "Sayfa başlığı boş olamaz.",
+    menuFailed: (error: string) => `Menü adı kaydedilemedi. ${error}`,
+    heading: "Sayfa ayarları",
+    sections: "Ayar bölümleri",
+    save: "Kaydet",
+    roleLocked: "Rolünüz sayfa ayarlarını değiştiremiyor: ayarları görebilirsiniz ama kaydedemezsiniz.",
+    trialLocked: "Deneme modu: sayfalar bu projede henüz kaydedilemiyor. Ayarları görebilirsiniz ama değiştiremezsiniz.",
+    menuStillSaved: " Menü adı yine de kaydedilir.",
+    title: "Sayfa başlığı",
+    titleInfo: "Tarayıcı sekmesinde ve arama sonuçlarında görünür.",
+    menuName: "Menü adı",
+    menuNameInfo: "Sayfanın sitenin menüsündeki adı. Boş bırakılırsa sayfanın adı görünür.",
+    notInMenu: "Sayfa şu an menüde değil: bu ad, sayfa menüye eklenince görünür.",
+    noMenu: "Rolünüz menüyü değiştiremiyor.",
+    path: "Adres",
+    pathInfo: "Sayfanın sitedeki yolu: alan adından sonraki kısım.",
+    builtinPath: "Sitenin yerleşik sayfası: adresi değişmez.",
+    moved: (path: string) => `Sayfa yayında: adres değişirse ${path} adresi çalışmaz olur ve ona verilmiş bağlantılar kırılır.`,
+    pathRule: "Küçük harf, rakam ve tire; en çok üç parça. Örnek: /kampanyalar",
+    live: "Sayfa yayında",
+    liveInfo: "Kapalıyken sayfa sitede görünmez; taslağı saklanır.",
+    unpublished: "Yayınlanmamış değişiklikler var: düzenleyicide yayınlayınca siteye çıkar.",
+    duplicate: "Sayfayı çoğalt",
+    chromeText:
+      "Sitenin üst bilgisi (logo ve menü) ve alt bilgisi her sayfada görünür. Bir sayfada gizlenebilirler: örneğin ziyaretçinin dikkati dağılmasın istenen bir kampanya sayfasında. Sayfanın menüdeki yeri ve sırası Sayfalar ekranındaki “Ana menü”den değişir.",
+    showHeader: "Üst bilgiyi göster",
+    showHeaderInfo: "Kapalıyken bu sayfada sitenin üst bilgisi çizilmez.",
+    showFooter: "Alt bilgiyi göster",
+    showFooterInfo: "Kapalıyken bu sayfada sitenin alt bilgisi çizilmez.",
+    seoText: "Arama motorları sayfayı listelerken başlığı ve açıklamayı böyle gösterir. Açıklama boşsa sitenin genel açıklaması kullanılır.",
+    serp: "Arama sonucu önizlemesi",
+    noDescription: "Açıklama yazılmadı: sitenin genel açıklaması görünür.",
+    description: "Açıklama",
+    descriptionInfo: "Arama sonucunda başlığın altında görünür. 150–160 karakter iyi bir uzunluktur.",
+    noindex: "Arama motorlarından gizle",
+    noindexInfo: "Açıkken sayfa arama sonuçlarında çıkmaz ve site haritasına girmez.",
+    socialText: "Sayfa sosyal medyada ya da bir mesajda paylaşıldığında bağlantının yanında bu görsel görünür. Boşsa sitenin varsayılan görseli kullanılır.",
+    socialPreview: "Paylaşım önizlemesi",
+    builtinSocial: "Bu sitenin yerleşik sayfası: paylaşım görselini site kendisi üretir, burada seçilen görsel kullanılmaz.",
+    resetText: "Bu sayfada düzenleyiciyle yaptığınız değişiklikler bir kayıtta duruyor. Kayıt silinirse site sayfayı yeniden koddaki hâliyle çizer.",
+    reset: "Varsayılana dön",
+    deleteText: "Sayfa ve bütün içeriği kalıcı olarak silinir; adresi sitede çalışmaz olur.",
+    delete: "Sayfayı sil",
+    fromCode: "Bu sayfa sitenin kodundan çiziliyor: sıfırlanacak bir kaydı yok.",
+    noDelete: "Rolünüz sayfa silemiyor.",
+    trialDelete: "Deneme modunda sayfa silinemez.",
+    confirmReset: "Varsayılana dönülsün mü?",
+    confirmDelete: "Sayfa silinsin mi?",
+    deleteAction: "Sil",
+    resetBody: (name: string) => `“${name}” sayfasında yaptığınız bütün değişiklikler silinir ve sayfa koddaki hâline döner. Bu geri alınamaz.`,
+    deleteBody: (name: string, path: string) => `“${name}” sayfası (${path}) kalıcı olarak silinir. Bu geri alınamaz.`,
+    siteImage: "Sitenin ürettiği görsel",
+    defaultImage: "Sitenin varsayılan görseli",
+  },
+  en: {
+    general: "General",
+    navigation: "Navigation",
+    social: "Social image",
+    advanced: "Advanced",
+    noTitle: "The page title can't be empty.",
+    menuFailed: (error: string) => `Couldn't save the menu name. ${error}`,
+    heading: "Page settings",
+    sections: "Settings sections",
+    save: "Save",
+    roleLocked: "Your role can't change page settings: you can view them but not save them.",
+    trialLocked: "Demo mode: pages can't be saved in this project yet. You can view the settings but not change them.",
+    menuStillSaved: " The menu name is still saved.",
+    title: "Page title",
+    titleInfo: "Shown in the browser tab and in search results.",
+    menuName: "Menu name",
+    menuNameInfo: "The page's name in the site menu. If left empty, the page name is shown.",
+    notInMenu: "The page isn't in the menu right now: this name shows once the page is added to the menu.",
+    noMenu: "Your role can't change the menu.",
+    path: "URL",
+    pathInfo: "The page's path on the site: the part after the domain name.",
+    builtinPath: "A built-in page of the site: its URL can't change.",
+    moved: (path: string) => `The page is published: if the URL changes, ${path} will stop working and links to it will break.`,
+    pathRule: "Lowercase letters, digits and hyphens; up to three parts. Example: /campaigns",
+    live: "Page is published",
+    liveInfo: "When off, the page doesn't appear on the site; its draft is kept.",
+    unpublished: "There are unpublished changes: they go live when you publish in the editor.",
+    duplicate: "Duplicate page",
+    chromeText:
+      "The site header (logo and menu) and footer appear on every page. You can hide them on a page, for example on a campaign page where visitors shouldn't be distracted. The page's place and order in the menu are changed under “Main menu” on the Pages screen.",
+    showHeader: "Show header",
+    showHeaderInfo: "When off, the site header isn't shown on this page.",
+    showFooter: "Show footer",
+    showFooterInfo: "When off, the site footer isn't shown on this page.",
+    seoText: "This is how search engines show the title and description when they list the page. If the description is empty, the site's general description is used.",
+    serp: "Search result preview",
+    noDescription: "No description yet: the site's general description is shown.",
+    description: "Description",
+    descriptionInfo: "Shown under the title in search results. 150–160 characters is a good length.",
+    noindex: "Hide from search engines",
+    noindexInfo: "When on, the page doesn't appear in search results and isn't added to the sitemap.",
+    socialText: "When the page is shared on social media or in a message, this image appears next to the link. If empty, the site's default image is used.",
+    socialPreview: "Share preview",
+    builtinSocial: "This is a built-in page of the site: the site makes its own social image, so an image chosen here isn't used.",
+    resetText: "The changes you made to this page in the editor are stored in a record. If the record is deleted, the site shows the page as it is in the code again.",
+    reset: "Reset to default",
+    deleteText: "The page and all its content are permanently deleted; its URL will stop working on the site.",
+    delete: "Delete page",
+    fromCode: "This page comes from the site's code: there's no record to reset.",
+    noDelete: "Your role can't delete pages.",
+    trialDelete: "Pages can't be deleted in demo mode.",
+    confirmReset: "Reset to default?",
+    confirmDelete: "Delete page?",
+    deleteAction: "Delete",
+    resetBody: (name: string) => `All changes you made to “${name}” are deleted and the page goes back to its version in the code. This can't be undone.`,
+    deleteBody: (name: string, path: string) => `“${name}” (${path}) will be permanently deleted. This can't be undone.`,
+    siteImage: "Image made by the site",
+    defaultImage: "The site's default image",
+  },
+});
 
 export interface PageSettingsModalProps {
   page: PageSummary;
@@ -56,17 +178,17 @@ export interface PageSettingsModalProps {
 export type Tab = "general" | "navigation" | "seo" | "social" | "advanced";
 
 const TABS: readonly { id: Tab; label: string }[] = [
-  { id: "general", label: "Genel" },
-  { id: "navigation", label: "Gezinme" },
+  { id: "general", label: T.general },
+  { id: "navigation", label: T.navigation },
   { id: "seo", label: "SEO" },
-  { id: "social", label: "Paylaşım görseli" },
-  { id: "advanced", label: "Gelişmiş" },
+  { id: "social", label: T.social },
+  { id: "advanced", label: T.advanced },
 ];
 
 /** Sunucunun adını verdiği hatalı alan hangi sekmede (`menu`: menü adı, menünün kaydından) */
 const TAB_OF: Readonly<Record<string, Tab>> = { title: "general", menu: "general", path: "general", hideHeader: "navigation", hideFooter: "navigation", description: "seo", noindex: "seo", image: "social" };
 
-const IMAGE_FIELD: Field = { type: "image", name: "image", label: "Paylaşım görseli" };
+const IMAGE_FIELD: Field = { type: "image", name: "image", label: T.social };
 
 const sameSettings = (a: PageSettings, b: PageSettings): boolean =>
   a.title === b.title &&
@@ -156,7 +278,7 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
   const save = () => {
     if (!settingsChanged && !menuChanged) return;
     const cleanTitle = draft.title.trim();
-    if (settingsChanged && !cleanTitle) return fail({ text: "Sayfa başlığı boş olamaz.", field: "title" });
+    if (settingsChanged && !cleanTitle) return fail({ text: T.noTitle, field: "title" });
     if (settingsChanged && pathIssue) return fail({ text: pathIssue, field: "path" });
     const settings: PageSettings | null = settingsChanged ? { ...draft, title: cleanTitle, path: page.builtin ? page.path : (normalized ?? draft.path), description: draft.description.trim() } : null;
     const menu = menuChanged ? withTitle(nav, page.path, menuName) : null;
@@ -166,7 +288,7 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
       if (menu) {
         const answer = await call(() => saveNav(menu));
         if (!answer.ok) {
-          fail({ text: `Menü adı kaydedilemedi. ${answer.error}`, field: "menu" });
+          fail({ text: T.menuFailed(answer.error), field: "menu" });
           return;
         }
       }
@@ -230,7 +352,7 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
   return (
     <Modal
       size="medium"
-      title="Sayfa ayarları"
+      title={T.heading}
       onClose={onClose}
       aside={
         <>
@@ -238,12 +360,12 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
             <span className="pfp-set-name">{page.name}</span>
             <span className="pfp-set-path">{page.path}</span>
           </p>
-          <Tabs label="Ayar bölümleri" value={tab} onChange={setTab} tabs={TABS} />
+          <Tabs label={T.sections} value={tab} onChange={setTab} tabs={TABS} />
         </>
       }
       footer={
         <Button busy={saving} disabled={!settingsChanged && !menuChanged} onClick={save}>
-          Kaydet
+          {T.save}
         </Button>
       }
     >
@@ -253,8 +375,8 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
         {writable ? null : (
           <div className="pfp-set-notice">
             <Notice kind="info">
-              {available ? "Rolünüz sayfa ayarlarını değiştiremiyor: ayarları görebilirsiniz ama kaydedemezsiniz." : "Deneme modu: sayfalar bu projede henüz kaydedilemiyor. Ayarları görebilirsiniz ama değiştiremezsiniz."}
-              {navWritable ? " Menü adı yine de kaydedilir." : null}
+              {available ? T.roleLocked : T.trialLocked}
+              {navWritable ? T.menuStillSaved : null}
             </Notice>
           </div>
         )}
@@ -275,17 +397,17 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
 
         {tab === "general" ? (
           <>
-            <Row label="Sayfa başlığı" info="Tarayıcı sekmesinde ve arama sonuçlarında görünür." stack htmlFor={`${id}-title`}>
+            <Row label={T.title} info={T.titleInfo} stack htmlFor={`${id}-title`}>
               <Lock on={!writable}>
-                <TextBox id={`${id}-title`} value={draft.title} onChange={(value) => edit({ title: value })} label="Sayfa başlığı" maxLength={PAGE_LIMITS.title} invalid={problem?.field === "title"} />
+                <TextBox id={`${id}-title`} value={draft.title} onChange={(value) => edit({ title: value })} label={T.title} maxLength={PAGE_LIMITS.title} invalid={problem?.field === "title"} />
               </Lock>
             </Row>
             <Row
-              label="Menü adı"
-              info="Sayfanın sitenin menüsündeki adı. Boş bırakılırsa sayfanın adı görünür."
+              label={T.menuName}
+              info={T.menuNameInfo}
               stack
               htmlFor={`${id}-menu`}
-              hint={navWritable ? (inMenu ? undefined : "Sayfa şu an menüde değil: bu ad, sayfa menüye eklenince görünür.") : "Rolünüz menüyü değiştiremiyor."}
+              hint={navWritable ? (inMenu ? undefined : T.notInMenu) : T.noMenu}
             >
               <Lock on={!navWritable}>
                 <TextBox
@@ -295,7 +417,7 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
                     setMenuName(value);
                     setNotice(null);
                   }}
-                  label="Menü adı"
+                  label={T.menuName}
                   placeholder={page.builtin ? page.name : draft.title.trim() || page.name}
                   maxLength={NAV_LIMITS.label}
                   invalid={problem?.field === "menu"}
@@ -303,19 +425,19 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
               </Lock>
             </Row>
             <Row
-              label="Adres"
-              info="Sayfanın sitedeki yolu: alan adından sonraki kısım."
+              label={T.path}
+              info={T.pathInfo}
               stack
               htmlFor={`${id}-path`}
               hint={
                 page.builtin ? (
-                  "Sitenin yerleşik sayfası: adresi değişmez."
+                  T.builtinPath
                 ) : pathIssue ? (
                   <span className="pfp-hint-error">{pathIssue}</span>
                 ) : moved ? (
-                  `Sayfa yayında: adres değişirse ${page.path} adresi çalışmaz olur ve ona verilmiş bağlantılar kırılır.`
+                  T.moved(page.path)
                 ) : (
-                  "Küçük harf, rakam ve tire; en çok üç parça. Örnek: /kampanyalar"
+                  T.pathRule
                 )
               }
             >
@@ -324,7 +446,7 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
                   id={`${id}-path`}
                   value={draft.path}
                   onChange={(value) => edit({ path: value })}
-                  label="Adres"
+                  label={T.path}
                   icon={page.builtin ? "lock" : "link"}
                   maxLength={PAGE_LIMITS.path}
                   invalid={Boolean(pathIssue) || problem?.field === "path"}
@@ -334,17 +456,17 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
 
             {!page.builtin && drafts && rights.publish && available ? (
               <Row
-                label="Sayfa yayında"
-                info="Kapalıyken sayfa sitede görünmez; taslağı saklanır."
+                label={T.live}
+                info={T.liveInfo}
                 htmlFor={`${id}-live`}
-                hint={page.status === "changed" ? "Yayınlanmamış değişiklikler var: düzenleyicide yayınlayınca siteye çıkar." : undefined}
+                hint={page.status === "changed" ? T.unpublished : undefined}
               >
-                <Toggle id={`${id}-live`} checked={shownLive} onChange={setLive} label="Sayfa yayında" disabled={working} />
+                <Toggle id={`${id}-live`} checked={shownLive} onChange={setLive} label={T.live} disabled={working} />
               </Row>
             ) : null}
             {available && rights.create ? (
               <div className="pfp-set-action">
-                <ActionRow label="Sayfayı çoğalt" icon="duplicate" onClick={duplicate} disabled={working} />
+                <ActionRow label={T.duplicate} icon="duplicate" onClick={duplicate} disabled={working} />
               </div>
             ) : null}
           </>
@@ -353,21 +475,21 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
         {tab === "navigation" ? (
           <>
             <p className="pfp-set-text">
-              Sitenin üst bilgisi (logo ve menü) ve alt bilgisi her sayfada görünür. Bir sayfada gizlenebilirler: örneğin ziyaretçinin dikkati dağılmasın istenen bir kampanya sayfasında. Sayfanın menüdeki yeri ve sırası Sayfalar ekranındaki “Ana menü”den değişir.
+              {T.chromeText}
             </p>
-            <Row label="Üst bilgiyi göster" info="Kapalıyken bu sayfada sitenin üst bilgisi çizilmez." htmlFor={`${id}-header`}>
-              <Toggle id={`${id}-header`} checked={!draft.hideHeader} onChange={(on) => edit({ hideHeader: !on })} label="Üst bilgiyi göster" disabled={!writable} />
+            <Row label={T.showHeader} info={T.showHeaderInfo} htmlFor={`${id}-header`}>
+              <Toggle id={`${id}-header`} checked={!draft.hideHeader} onChange={(on) => edit({ hideHeader: !on })} label={T.showHeader} disabled={!writable} />
             </Row>
-            <Row label="Alt bilgiyi göster" info="Kapalıyken bu sayfada sitenin alt bilgisi çizilmez." htmlFor={`${id}-footer`}>
-              <Toggle id={`${id}-footer`} checked={!draft.hideFooter} onChange={(on) => edit({ hideFooter: !on })} label="Alt bilgiyi göster" disabled={!writable} />
+            <Row label={T.showFooter} info={T.showFooterInfo} htmlFor={`${id}-footer`}>
+              <Toggle id={`${id}-footer`} checked={!draft.hideFooter} onChange={(on) => edit({ hideFooter: !on })} label={T.showFooter} disabled={!writable} />
             </Row>
           </>
         ) : null}
 
         {tab === "seo" ? (
           <>
-            <p className="pfp-set-text">Arama motorları sayfayı listelerken başlığı ve açıklamayı böyle gösterir. Açıklama boşsa sitenin genel açıklaması kullanılır.</p>
-            <p className="pfp-set-cap">Arama sonucu önizlemesi</p>
+            <p className="pfp-set-text">{T.seoText}</p>
+            <p className="pfp-set-cap">{T.serp}</p>
             <div className="pfp-serp">
               <p className="pfp-serp-site">{site.name}</p>
               <p className="pfp-serp-url">
@@ -375,15 +497,15 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
                 {page.path === "/" ? "" : page.path.split("/").filter(Boolean).map((part) => ` › ${part}`)}
               </p>
               <p className="pfp-serp-title">{title}</p>
-              <p className={cx("pfp-serp-desc", !draft.description.trim() && "is-empty")}>{draft.description.trim() || "Açıklama yazılmadı: sitenin genel açıklaması görünür."}</p>
+              <p className={cx("pfp-serp-desc", !draft.description.trim() && "is-empty")}>{draft.description.trim() || T.noDescription}</p>
             </div>
-            <Row label="Açıklama" info="Arama sonucunda başlığın altında görünür. 150–160 karakter iyi bir uzunluktur." stack htmlFor={`${id}-description`} hint={`${draft.description.length} / ${PAGE_LIMITS.description}`}>
+            <Row label={T.description} info={T.descriptionInfo} stack htmlFor={`${id}-description`} hint={`${draft.description.length} / ${PAGE_LIMITS.description}`}>
               <Lock on={!writable}>
                 <TextBox
                   id={`${id}-description`}
                   value={draft.description}
                   onChange={(value) => edit({ description: value })}
-                  label="Açıklama"
+                  label={T.description}
                   multiline
                   rows={4}
                   maxLength={PAGE_LIMITS.description}
@@ -391,19 +513,19 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
                 />
               </Lock>
             </Row>
-            <Row label="Arama motorlarından gizle" info="Açıkken sayfa arama sonuçlarında çıkmaz ve site haritasına girmez." htmlFor={`${id}-noindex`}>
-              <Toggle id={`${id}-noindex`} checked={draft.noindex} onChange={(value) => edit({ noindex: value })} label="Arama motorlarından gizle" disabled={!writable} />
+            <Row label={T.noindex} info={T.noindexInfo} htmlFor={`${id}-noindex`}>
+              <Toggle id={`${id}-noindex`} checked={draft.noindex} onChange={(value) => edit({ noindex: value })} label={T.noindex} disabled={!writable} />
             </Row>
           </>
         ) : null}
 
         {tab === "social" ? (
           <>
-            <p className="pfp-set-text">Sayfa sosyal medyada ya da bir mesajda paylaşıldığında bağlantının yanında bu görsel görünür. Boşsa sitenin varsayılan görseli kullanılır.</p>
-            <p className="pfp-set-cap">Paylaşım önizlemesi</p>
+            <p className="pfp-set-text">{T.socialText}</p>
+            <p className="pfp-set-cap">{T.socialPreview}</p>
             <SocialCard src={page.builtin ? "" : safeSrc(draft.image.src)} builtin={page.builtin} host={host} title={title} description={draft.description.trim()} />
             {page.builtin ? (
-              <Notice kind="info">Bu sitenin yerleşik sayfası: paylaşım görselini site kendisi üretir, burada seçilen görsel kullanılmaz.</Notice>
+              <Notice kind="info">{T.builtinSocial}</Notice>
             ) : (
               <Lock on={!writable}>
                 <FieldControl field={IMAGE_FIELD} value={draft.image} onChange={(value) => edit({ image: asImage(value) })} id={`${id}-image`} />
@@ -416,25 +538,25 @@ export function PageSettingsModal({ page, selected, site, available, drafts, rig
           <>
             {resettable ? (
               <>
-                <p className="pfp-set-text">Bu sayfada düzenleyiciyle yaptığınız değişiklikler bir kayıtta duruyor. Kayıt silinirse site sayfayı yeniden koddaki hâliyle çizer.</p>
-                <ActionRow label="Varsayılana dön" icon="refresh" tone="danger" onClick={() => setConfirming(true)} disabled={!canDelete} />
+                <p className="pfp-set-text">{T.resetText}</p>
+                <ActionRow label={T.reset} icon="refresh" tone="danger" onClick={() => setConfirming(true)} disabled={!canDelete} />
               </>
             ) : null}
             {!page.builtin ? (
               <>
-                <p className="pfp-set-text">Sayfa ve bütün içeriği kalıcı olarak silinir; adresi sitede çalışmaz olur.</p>
-                <ActionRow label="Sayfayı sil" icon="trash" tone="danger" onClick={() => setConfirming(true)} disabled={!canDelete} />
+                <p className="pfp-set-text">{T.deleteText}</p>
+                <ActionRow label={T.delete} icon="trash" tone="danger" onClick={() => setConfirming(true)} disabled={!canDelete} />
               </>
             ) : null}
-            {page.builtin && !resettable ? <p className="pfp-set-text">Bu sayfa sitenin kodundan çiziliyor: sıfırlanacak bir kaydı yok.</p> : null}
-            {deletable && !canDelete ? <p className="pfp-set-text is-muted">{available ? "Rolünüz sayfa silemiyor." : "Deneme modunda sayfa silinemez."}</p> : null}
+            {page.builtin && !resettable ? <p className="pfp-set-text">{T.fromCode}</p> : null}
+            {deletable && !canDelete ? <p className="pfp-set-text is-muted">{available ? T.noDelete : T.trialDelete}</p> : null}
           </>
         ) : null}
       </div>
 
       {confirming ? (
-        <ConfirmModal title={page.builtin ? "Varsayılana dönülsün mü?" : "Sayfa silinsin mi?"} action={page.builtin ? "Varsayılana dön" : "Sil"} onClose={() => setConfirming(false)} onConfirm={remove}>
-          {page.builtin ? `“${page.name}” sayfasında yaptığınız bütün değişiklikler silinir ve sayfa koddaki hâline döner. Bu geri alınamaz.` : `“${page.name}” sayfası (${page.path}) kalıcı olarak silinir. Bu geri alınamaz.`}
+        <ConfirmModal title={page.builtin ? T.confirmReset : T.confirmDelete} action={page.builtin ? T.reset : T.deleteAction} onClose={() => setConfirming(false)} onConfirm={remove}>
+          {page.builtin ? T.resetBody(page.name) : T.deleteBody(page.name, page.path)}
         </ConfirmModal>
       ) : null}
     </Modal>
@@ -453,7 +575,7 @@ function SocialCard({ src, builtin, host, title, description }: { src: string; b
         ) : (
           <span className="pfp-social-empty">
             <Icon name="photo" size={20} />
-            {builtin ? "Sitenin ürettiği görsel" : "Sitenin varsayılan görseli"}
+            {builtin ? T.siteImage : T.defaultImage}
           </span>
         )}
       </div>

@@ -11,6 +11,12 @@
 import { useState, type KeyboardEvent } from "react";
 import type { NumberField } from "../../core/types";
 import { Box, Shell, describedBy, helpId, type ControlProps } from "./shared";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: { atLeast: (min: number) => `en az ${min}`, atMost: (max: number) => `en çok ${max}`, number: "bir sayı" },
+  en: { atLeast: (min: number) => `at least ${min}`, atMost: (max: number) => `at most ${max}`, number: "a number" },
+});
 
 const NUMBER = /^[-+]?(?:\d+[.,]?\d*|[.,]\d+)$/;
 
@@ -73,7 +79,7 @@ export function NumberControl({ field, value, onChange, id }: ControlProps<Numbe
 
   const typed = parse(draft);
   const invalid = draft.trim() !== "" && (typed === null || !inRange(typed));
-  const range = min !== undefined && max !== undefined ? `${min}–${max}` : min !== undefined ? `en az ${min}` : max !== undefined ? `en çok ${max}` : "bir sayı";
+  const range = min !== undefined && max !== undefined ? `${min}–${max}` : min !== undefined ? T.atLeast(min) : max !== undefined ? T.atMost(max) : T.number;
   // Eksi işareti gerekmiyorsa telefonda rakam klavyesi açılır
   const integer = step === undefined || Number.isInteger(step);
   const inputMode = min !== undefined && min >= 0 ? (integer ? "numeric" : "decimal") : "text";

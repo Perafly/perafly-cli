@@ -13,9 +13,10 @@ const PANEL = /^\/admin(?:[/?#]|$)/;
  * (such as the `data-pf` marker from `editable`) land on the `<a>` either way, which is what lets Studio show an
  * unsaved address or label in place.
  *
- * A link to the admin panel is a plain anchor too. The panel answers with headers of its own (no framing, no
- * referrer; next.config.ts) and a browser applies those only to a page it loads as a new document. A plain anchor
- * also keeps visitors' browsers from fetching the panel ahead of a click, which `<Link>` does for what is on screen.
+ * A link to the admin panel is a plain anchor too. The panel answers with headers of its own (no framing, only the
+ * origin as referrer; `withPeraflyAdmin` in next.config.ts) and a browser applies those only to a page it loads as a
+ * new document. A plain anchor also keeps visitors' browsers from fetching the panel ahead of a click, which `<Link>`
+ * does for what is on screen.
  */
 export function SmartLink({ link, children, ...rest }: Props) {
     const content = children ?? link.label ?? link.href;

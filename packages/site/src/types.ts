@@ -142,6 +142,80 @@ export interface Grants {
     media: MediaAccess;
     /** Manages site users and roles */
     users: boolean;
+    /** Reads the site's traffic summary (`site.analytics`). Missing on roles saved before it existed: treat as `false` */
+    analytics?: boolean;
+}
+
+/* ─── Store (backend docs/API.md §24) ─── */
+
+export type StoreCurrency = "TRY" | "USD" | "EUR" | "GBP";
+export type OrderStatus = "pending_payment" | "paid" | "fulfilled" | "cancelled" | "expired" | "refunded";
+
+export interface StoreSettings {
+    currency: StoreCurrency;
+    shipping: { flatMinor: number; freeAboveMinor: number | null };
+    orderEmail: string | null;
+    successPath: string;
+    cancelPath: string;
+    /** Never the key: whether payments are connected, the mode and the key's last four characters */
+    payments: { provider: "efespay"; connected: boolean; mode: "test" | "live" | null; keyLast4: string | null; connectedAt: string | null };
+}
+
+export interface CheckoutInput {
+    /** Product record id (`rec_…`) or slug, 1–99 each, at most 50 lines */
+    lines: { product: string; quantity: number }[];
+    email: string;
+    name: string;
+    phone?: string;
+    shippingAddress: { line1: string; line2?: string; city: string; district?: string; postalCode?: string; country?: string };
+    discountCode?: string;
+    note?: string;
+    locale?: "tr" | "en";
+}
+
+export interface CheckoutResult {
+    /** `token` (`pfv_…`) shows the order on the thank-you page; it is also in the return address */
+    order: { id: string; number: number; status: OrderStatus; totalMinor: number; currency: string; token: string };
+    /** Efespay's hosted payment page: open it in the same or a new tab, not in a frame */
+    paymentUrl: string;
+}
+
+/** An order as the thank-you page sees it: no customer details */
+export interface StoreOrder {
+    id: string;
+    number: number;
+    status: OrderStatus;
+    lines: { product: string; title: string; sku: string | null; priceMinor: number; quantity: number }[];
+    subtotalMinor: number;
+    discountMinor: number;
+    shippingMinor: number;
+    totalMinor: number;
+    currency: string;
+    paidAt: string | null;
+    fulfilledAt: string | null;
+    carrier: string | null;
+    trackingNumber: string | null;
+    trackingUrl: string | null;
+}
+
+export type AnalyticsRange = "7d" | "30d" | "90d";
+
+/** The site's traffic summary (backend docs/API.md §23.10) */
+export interface Analytics {
+    range: AnalyticsRange;
+    from: string;
+    to: string;
+    bucket: string;
+    /** `false`: the host's traffic is not collected; numbers are `null` and lists empty */
+    measured: boolean;
+    pageViews: number | null;
+    /** Daily unique visitors summed over the range */
+    visitors: number | null;
+    /** The same length just before the range; `null` when it falls outside the 90-day retention */
+    previous: { pageViews: number; visitors: number } | null;
+    series: { at: string; pageViews: number; visitors: number }[];
+    topPages: { path: string; pageViews: number }[];
+    topReferrers: { host: string; pageViews: number }[];
 }
 
 export interface RoleRef {

@@ -32,6 +32,53 @@ import { handleKey } from "./shortcuts";
 import { useStore } from "./useStore";
 import "./shell/shell.css";
 import { UI_LANG } from "./lang";
+import { texts } from "../i18n";
+
+const T = texts({
+  tr: {
+    trial: "Deneme modu: sayfalar bu projede henüz açık değil ya da rolünüz göremiyor. Düzenleyiciyi deneyebilirsiniz, değişiklikler kaydedilmez.",
+    offline: "Sunucuya ulaşılamadı. Bağlantınızı denetleyip yeniden deneyin.",
+    dropped: (count: number) => `${count} blok artık kodda yok; kaydedince belgeden atılır.`,
+    alreadyPublished: "Sayfa zaten yayında; yeni bir değişiklik yok.",
+    nothingToSave: "Kaydedilecek bir değişiklik yok.",
+    noSave: "Rolünüz bu sayfayı kaydetmeye izin vermiyor.",
+    noPublish: "Rolünüz sayfa yayınlamaya izin vermiyor.",
+    noStyles: "Rolünüz site stillerini kaydetmeye izin vermiyor.",
+    noChrome: "Rolünüz üst ve alt bilgiyi kaydetmeye izin vermiyor.",
+    published: "Yayınlandı. Site birkaç saniye içinde güncellenir.",
+    drafted: "Taslak kaydedildi. Sitede görünmesi için yayınlayın.",
+    pageFailed: (error: string) => `Sayfa kaydedilemedi: ${error}`,
+    stylesSaved: "Site stilleri kaydedildi.",
+    stylesFailed: (error: string) => `Site stilleri kaydedilemedi: ${error}`,
+    chromeSaved: (header: boolean, footer: boolean) => `${header && footer ? "Üst ve alt bilgi" : header ? "Üst bilgi" : "Alt bilgi"} kaydedildi; bütün sayfalarda görünür.`,
+    chromeFailed: (header: boolean, footer: boolean, error: string) =>
+      `${header && footer ? "Üst ve alt bilgi" : header ? "Üst bilgi" : "Alt bilgi"} kaydedilemedi: ${error}`,
+    canvas: "Sayfa tuvali",
+    styles: "Site stilleri",
+  },
+  en: {
+    trial: "Demo mode: pages aren't enabled in this project yet, or your role can't see them. You can try the editor, but changes won't be saved.",
+    offline: "Couldn't reach the server. Check your connection and try again.",
+    dropped: (count: number) =>
+      count === 1 ? "1 block no longer exists in the code; it will be removed from the page when you save." : `${count} blocks no longer exist in the code; they will be removed from the page when you save.`,
+    alreadyPublished: "The page is already published; there are no new changes.",
+    nothingToSave: "There are no changes to save.",
+    noSave: "Your role doesn't allow saving this page.",
+    noPublish: "Your role doesn't allow publishing pages.",
+    noStyles: "Your role doesn't allow saving site styles.",
+    noChrome: "Your role doesn't allow saving the header and footer.",
+    published: "Published. The site will update in a few seconds.",
+    drafted: "Draft saved. Publish it to show it on the site.",
+    pageFailed: (error: string) => `Couldn't save the page: ${error}`,
+    stylesSaved: "Site styles saved.",
+    stylesFailed: (error: string) => `Couldn't save site styles: ${error}`,
+    chromeSaved: (header: boolean, footer: boolean) =>
+      header && footer ? "Header and footer saved; they appear on every page." : `${header ? "Header" : "Footer"} saved; it appears on every page.`,
+    chromeFailed: (header: boolean, footer: boolean, error: string) => `Couldn't save the ${header && footer ? "header and footer" : header ? "header" : "footer"}: ${error}`,
+    canvas: "Page canvas",
+    styles: "Site styles",
+  },
+});
 
 export interface EditorProps {
   /** Sayfanın belgesi, taslak hâliyle */
@@ -66,13 +113,10 @@ interface Toast {
   ttl?: number;
 }
 
-const TRIAL = "Deneme modu: sayfalar bu projede henüz açık değil ya da rolünüz göremiyor. Düzenleyiciyi deneyebilirsiniz, değişiklikler kaydedilmez.";
-const OFFLINE = "Sunucuya ulaşılamadı. Bağlantınızı denetleyip yeniden deneyin.";
-
 /** Açılışta gösterilen iletiler: deneme modu, kayıttan atılan bloklar */
 const startNotices = (env: EditorEnv, open: OpenPage): Toast[] => [
-  ...(env.available ? [] : [{ topic: "start-trial", kind: "info" as const, text: TRIAL }]),
-  ...(open.dropped > 0 ? [{ topic: "start-dropped", kind: "info" as const, text: `${open.dropped} blok artık kodda yok; kaydedince belgeden atılır.` }] : []),
+  ...(env.available ? [] : [{ topic: "start-trial", kind: "info" as const, text: T.trial }]),
+  ...(open.dropped > 0 ? [{ topic: "start-dropped", kind: "info" as const, text: T.dropped(open.dropped) }] : []),
 ];
 
 /** Sayfanın düzenleyicideki sorgusu: yerleşik sayfa adresiyle, düzenleyiciyle kurulan sayfa kaydıyla anılır */
@@ -164,24 +208,24 @@ export function Editor({ doc, page, theme, header, footer, library, open: opened
     const headerPart = isHeaderDirty(state);
     const footerPart = isFooterDirty(state);
     if (!pagePart && !themePart && !headerPart && !footerPart) {
-      notify({ topic: "save", kind: "info", text: publish ? "Sayfa zaten yayında; yeni bir değişiklik yok." : "Kaydedilecek bir değişiklik yok.", ttl: 2500 });
+      notify({ topic: "save", kind: "info", text: publish ? T.alreadyPublished : T.nothingToSave, ttl: 2500 });
       return true;
     }
 
     const problems: string[] = [];
     let sendPage = pagePart;
     if (pagePart) {
-      const why = !env.available ? TRIAL : !mayWrite ? "Rolünüz bu sayfayı kaydetmeye izin vermiyor." : publish && !mayPublish ? "Rolünüz sayfa yayınlamaya izin vermiyor." : null;
+      const why = !env.available ? T.trial : !mayWrite ? T.noSave : publish && !mayPublish ? T.noPublish : null;
       if (why) {
         problems.push(why);
         sendPage = false;
       }
     }
     const sendTheme = themePart && env.styles;
-    if (themePart && !env.styles) problems.push("Rolünüz site stillerini kaydetmeye izin vermiyor.");
+    if (themePart && !env.styles) problems.push(T.noStyles);
     // Üst ve alt bilgi sitenin ayarlarındadır: site stilleriyle aynı izin
     const sendChrome = (headerPart || footerPart) && env.styles;
-    if ((headerPart || footerPart) && !env.styles) problems.push("Rolünüz üst ve alt bilgiyi kaydetmeye izin vermiyor.");
+    if ((headerPart || footerPart) && !env.styles) problems.push(T.noChrome);
     if (!sendPage && !sendTheme && !sendChrome) {
       notify({ topic: "save", kind: "error", text: problems.join(" ") });
       return false;
@@ -194,10 +238,10 @@ export function Editor({ doc, page, theme, header, footer, library, open: opened
     dismiss("save");
     try {
       const [pageAnswer, themeAnswer, chromeAnswer] = await Promise.all([
-        sendPage ? savePage({ builtin: open.builtin === null ? null : open.path, id: open.recordId, page: sent.page, doc: sent.doc, publish }).catch((): SavePageAnswer => ({ ok: false, error: OFFLINE })) : null,
-        sendTheme ? saveTheme(sent.theme).catch((): ThemeAnswer => ({ ok: false, error: OFFLINE })) : null,
+        sendPage ? savePage({ builtin: open.builtin === null ? null : open.path, id: open.recordId, page: sent.page, doc: sent.doc, publish }).catch((): SavePageAnswer => ({ ok: false, error: T.offline })) : null,
+        sendTheme ? saveTheme(sent.theme).catch((): ThemeAnswer => ({ ok: false, error: T.offline })) : null,
         sendChrome
-          ? saveChrome({ ...(headerPart ? { header: sent.header } : {}), ...(footerPart ? { footer: sent.footer } : {}) }).catch((): ChromeAnswer => ({ ok: false, error: OFFLINE }))
+          ? saveChrome({ ...(headerPart ? { header: sent.header } : {}), ...(footerPart ? { footer: sent.footer } : {}) }).catch((): ChromeAnswer => ({ ok: false, error: T.offline }))
           : null,
       ]);
       const pageSaved = pageAnswer?.ok === true;
@@ -223,15 +267,14 @@ export function Editor({ doc, page, theme, header, footer, library, open: opened
         const next: OpenPage = { ...open, recordId: pageAnswer.id, status: pageAnswer.status, path: pageAnswer.path, dropped: 0 };
         setOpen(next);
         readdress(next);
-        lines.push(pageAnswer.status === "published" ? "Yayınlandı. Site birkaç saniye içinde güncellenir." : "Taslak kaydedildi. Sitede görünmesi için yayınlayın.");
+        lines.push(pageAnswer.status === "published" ? T.published : T.drafted);
       } else if (pageAnswer) {
-        lines.push(`Sayfa kaydedilemedi: ${pageAnswer.error}`);
+        lines.push(T.pageFailed(pageAnswer.error));
       }
-      if (themeAnswer?.ok) lines.push("Site stilleri kaydedildi.");
-      else if (themeAnswer) lines.push(`Site stilleri kaydedilemedi: ${themeAnswer.error}`);
-      const chromeName = headerPart && footerPart ? "Üst ve alt bilgi" : headerPart ? "Üst bilgi" : "Alt bilgi";
-      if (chromeAnswer?.ok) lines.push(`${chromeName} kaydedildi; bütün sayfalarda görünür.`);
-      else if (chromeAnswer) lines.push(`${chromeName} kaydedilemedi: ${chromeAnswer.error}`);
+      if (themeAnswer?.ok) lines.push(T.stylesSaved);
+      else if (themeAnswer) lines.push(T.stylesFailed(themeAnswer.error));
+      if (chromeAnswer?.ok) lines.push(T.chromeSaved(headerPart, footerPart));
+      else if (chromeAnswer) lines.push(T.chromeFailed(headerPart, footerPart, chromeAnswer.error));
       lines.push(...problems);
       const failed = problems.length > 0 || pageAnswer?.ok === false || themeAnswer?.ok === false || chromeAnswer?.ok === false;
       notify({ topic: "save", kind: failed ? "error" : "ok", text: lines.join(" "), ttl: failed ? undefined : 4500 });
@@ -308,10 +351,10 @@ export function Editor({ doc, page, theme, header, footer, library, open: opened
       <TopBar shell={shell} open={open} busy={busy} onSave={save} onExit={exit} onPreview={preview} />
       <div className="pfh-stage">
         <div className="pfh-frame">
-          <iframe ref={frame} title="Sayfa tuvali" src={canvas} />
+          <iframe ref={frame} title={T.canvas} src={canvas} />
         </div>
         {styles ? (
-          <aside className="pfh-dock" aria-label="Site stilleri">
+          <aside className="pfh-dock" aria-label={T.styles}>
             <SiteStyles shell={shell} onClose={closePanel} />
           </aside>
         ) : null}

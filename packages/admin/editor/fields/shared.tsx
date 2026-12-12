@@ -40,8 +40,8 @@ export const describedBy = (...ids: (string | false | null | undefined)[]): stri
 /** Alanın açıklamasının kimliği; açıklaması yoksa yok */
 export const helpId = (id: string, field: Field): string | undefined => (field.help ? `${id}-help` : undefined);
 
-/** "Madde" → "madde": cümle içinde ögenin adı */
-export const lower = (text: string): string => text.toLocaleLowerCase("tr-TR");
+/** "Madde" → "madde": cümle içinde ögenin adı, arayüzün dilinin kurallarıyla */
+export { lower } from "../../i18n";
 
 interface ShellProps {
   id: string;

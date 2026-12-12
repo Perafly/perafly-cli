@@ -25,6 +25,9 @@ export const canMedia = (grants: Grants | null | undefined, write = false): bool
 
 export const canManageUsers = (grants: Grants | null | undefined): boolean => grants?.users === true;
 
+/** Reads the site's traffic summary (`site.analytics`) */
+export const canReadAnalytics = (grants: Grants | null | undefined): boolean => grants?.analytics === true;
+
 /**
  * Whether `holder` holds every right that `wanted` gives: the rule behind `grant_exceeds_own`. Nobody can create,
  * change, delete or hand out a role that `covers(session.grants, role.grants)` is false for.
@@ -36,6 +39,7 @@ export const canManageUsers = (grants: Grants | null | undefined): boolean => gr
 export const covers = (holder: Grants | null | undefined, wanted: Grants | null | undefined): boolean => {
     if (!wanted) return true;
     if (wanted.users === true && holder?.users !== true) return false;
+    if (wanted.analytics === true && holder?.analytics !== true) return false;
     if (mediaRank(wanted) > mediaRank(holder)) return false;
     const names = new Set<string>(["*", ...Object.keys(holder?.content ?? {}), ...Object.keys(wanted.content ?? {})]);
     for (const name of names) {

@@ -19,6 +19,7 @@ koddaki sayfalarını çizer.
 | [docs/adapters.md](docs/adapters.md) | Sitenin pakete verdiği sekiz `@site/*` modülü ve derleme anındaki sözleşme denetimi |
 | [docs/design-flows.md](docs/design-flows.md) | Site sahibinin düzenleyicideki akışları: sayfa, bölüm, öge, stil, alt bilgi, kayıt ve yayın |
 | [docs/reference.md](docs/reference.md) | Başvuru panelin incelemesi: yapı, kalıplar, ölçüler |
+| [docs/store.md](docs/store.md) | Mağaza: kurulum, panelin tarifi, sepet, ödeme ve teşekkür sayfası |
 
 ## Kavramlar
 
@@ -71,6 +72,8 @@ sitenin derleyicisi derler (`transpilePackages`, eklenti ekler). Rotalar tek sat
 // app/admin/(panel)/page.tsx
 export { default, metadata } from "@perafly/admin/next/panel/home";
 ```
+
+Panelin dili Türkçedir; `@site/config`'teki `ADMIN.lang: "en"` İngilizce yapar.
 
 Adım adım kurulum, bağdaştırıcılar ve yükseltme: [docs/install.md](docs/install.md).
 

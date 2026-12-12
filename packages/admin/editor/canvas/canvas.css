@@ -121,7 +121,8 @@ html[data-pfb-drag] * {
 
 /*
  * Boş yazılabilir metin. Bloğun asıl metni (`data-f-main`: başlık, metin, düğme yazısı, liste ögeleri) yine de bir yer
- * kaplar ve çift tıklanabileceğini söyler; yazılırken not kalkar. Öteki boş metinler (görselin altyazısı) hiç çizilmez
+ * kaplar ve çift tıklanabileceğini söyler; yazılırken not kalkar. Öteki boş metinler (görselin altyazısı) hiç çizilmez.
+ * Notun metni arayüzün dilindedir: tuval onu `--pfb-write` değişkenine yazar (./Canvas.tsx)
  */
 [data-f]:empty:not([data-f-main]):not([data-pfb-editing]) {
   display: none !important;
@@ -133,7 +134,7 @@ html[data-pfb-drag] * {
 }
 
 [data-f][data-f-main]:empty:not([data-pfb-editing])::before {
-  content: "Yazmak için çift tıklayın";
+  content: var(--pfb-write, "Yazmak için çift tıklayın");
   opacity: 0.45;
 }
 

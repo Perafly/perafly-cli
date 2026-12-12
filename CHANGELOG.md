@@ -4,7 +4,30 @@ Sürümleme anlamsaldır (README §8). `--json` biçimi, hata `code`'ları, çı
 `perafly.jsonc` şeması sözleşmedir; bunları bozan değişiklik ana sürüm ister ve aşağıda "Sözleşme" başlığında yazılır.
 Faz 4 bitene dek `0.x`.
 
-## 0.10.1 — yayımlanmadı
+## 0.10.2 — 12 Aralık 2026
+
+### Değişenler
+
+- `init`: klasörün `package.json`'ındaki çatı tanınır (Next.js, Nuxt, SvelteKit, Astro, Remix, Vite) ve `perafly.jsonc`'ye
+  `"build": { "framework": "<çatı>" }` yazılır; çıktı klasörü yazılmaz, barındırıcı çatının varsayılanını kullanır.
+  Tanınmayan klasörün şablonu derlemesiz statik çıktıdır; örnekteki `outputDirectory` yalnız statik dosya üreten derleme
+  içindir. `--json` çıktısına `framework` eklendi (tanınmadıysa `null`).
+- `publish`: sürüm hazır olup canlıya alınamadıysa (backend `docs/API.md` §14.2: işlem `failed`, `promote_failed`)
+  satır nedeni gösterir: `Ready: … (not live: <barındırıcının iletisi>; run perafly promote vN)`. `--json` çıktısında
+  `operation` bu durumda dolu döner (önceden yalnız 202'de doluydu).
+- `studio`: parola sayfası ayarı boşken varsayılan artık panelin `/admin/set-password` sayfasıdır (backend §23.7); ekran ve
+  `--set-password-path` yardımı bunu söyler. Davet ve sıfırlama bağlantıları Stüdyo'ya gitmez.
+- Çıktı karartma mağaza siparişinin görüntüleme belirtecini (`pfv_`) de kapsar (backend §24.3).
+- Yeni: `perafly store setup|settings|payments connect|payments disconnect|fulfill` (backend §24). Efespay anahtarı yalnız
+  stdin'den okunur. Yerel MCP'de mağaza araçları: `setupStore`, `getStoreSettings`, `updateStoreSettings`, `fulfillStoreOrder`,
+  `getSiteAnalytics`; anahtar bağlama ve sipariş uçları araç değildir.
+- OpenAPI kopyası (`src/api/openapi.json`) backend'in güncel belgesine eşitlendi (122 işlem; 9 yeni: mağaza ve trafik özeti).
+- Örnek tema (`examples/content-site`) kendi yönetim panelini bıraktı: `@perafly/admin` (yalnız panel, İngilizce arayüz) ve
+  `@perafly/site` npm'den gelir. `npm run example:sync` ve örneğin içindeki SDK kopyası kalktı.
+- Barındırıcının reddi artık 409 `hosting_rejected`'tir (backend §15.2): komut iletiyi gösterir ve sıfırdan farklı
+  çıkar; yeniden denenecek hata sayılmaz. Ulaşılamazlık 503 `hosting_unavailable` olarak kalır.
+
+## 0.10.1 — 10 Aralık 2026
 
 ### Değişenler
 

@@ -8,6 +8,12 @@
 import type { RefObject } from "react";
 import { Button, Popover } from "./ui";
 import "./shell.css";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: { title: "Kaydetmeden çıkılsın mı?", text: "Kaydedilmemiş değişiklikler silinir.", save: "Kaydet", exit: "Çık" },
+  en: { title: "Exit without saving?", text: "Unsaved changes will be lost.", save: "Save", exit: "Exit" },
+});
 
 export interface ExitPopoverProps {
   open: boolean;
@@ -24,15 +30,15 @@ export interface ExitPopoverProps {
 
 export function ExitPopover({ open, anchor, saving, onSave, onExit, onClose }: ExitPopoverProps) {
   return (
-    <Popover open={open} onClose={onClose} anchor={anchor} label="Kaydetmeden çıkılsın mı?" dim width={300}>
-      <h2 className="pfh-exit-title">Kaydetmeden çıkılsın mı?</h2>
-      <p className="pfh-exit-text">Kaydedilmemiş değişiklikler silinir.</p>
+    <Popover open={open} onClose={onClose} anchor={anchor} label={T.title} dim width={300}>
+      <h2 className="pfh-exit-title">{T.title}</h2>
+      <p className="pfh-exit-text">{T.text}</p>
       <div className="pfh-exit-actions">
         <Button busy={saving} onClick={onSave}>
-          Kaydet
+          {T.save}
         </Button>
         <Button variant="danger" solid disabled={saving} onClick={onExit}>
-          Çık
+          {T.exit}
         </Button>
       </div>
     </Popover>

@@ -7,7 +7,8 @@
  * Değer bir ağaç olarak durumda tutulur ve forma tek bir gizli girdiyle JSON olarak gider. Girdilerin ara hâlleri de
  * (yazılmakta olan sayı, boş bırakılan metin) JSON'da durabilir: sunucu onu şemaya göre sadeleştirir
  * (../lib/structured.ts). JavaScript yüklenmeden gönderilen formda gizli girdi kayıttaki değeri taşır: alan olduğu gibi
- * kalır.
+ * kalır. Formun değişiklik izlemesi gizli girdinin sadeleştirilmiş hâline bakar (`data-pfc-compare`, ./changes.ts):
+ * yazıp geri silinen metin alanı değişmiş göstermez.
  *
  * Görünüş liste düzenleyicisiyle aynıdır (./ListEditor.tsx): girdiler gri dolgulu kutu, satır araçları simge düğmesi,
  * "Ekle" çerçeveli büyük harfli küçük düğme. Hatanın yeri API'nin yoludur (`sections[0].heading`): o yoldaki girdi
@@ -17,12 +18,71 @@ import { useId, useRef, useState, useTransition, type ChangeEvent, type ReactNod
 import { uploadImage } from "../../actions/actions";
 import { Icon } from "../../editor/icons";
 import { Button, IconButton, cx } from "../../editor/shell/ui";
+import { texts } from "../../i18n";
 import { MAX_UPLOAD_BYTES } from "../lib/upload";
-import { BLOCK_TYPE, blankValue, type ValueDef } from "../lib/structured";
+import { BLOCK_TYPE, blankValue, structuredText, type ValueDef } from "../lib/structured";
+import { useSignalChange } from "./changes";
 import { shrink } from "./ImageInput";
 import type { RelationOption } from "./FieldInput";
 import { RichTextEditor } from "./RichTextEditor";
 import "../styles/fields.css";
+
+const T = texts({
+    tr: {
+        file: "public/belgeler/katalog.pdf",
+        href: "/hakkimizda ya da https://…",
+        hrefLabel: (label: string) => `${label}: adres`,
+        linkText: "Bağlantı metni",
+        linkTextLabel: (label: string) => `${label}: bağlantı metni`,
+        newTab: "Yeni sekmede açılsın",
+        required: " (zorunlu)",
+        unknownBlock: (type: string) => `Bilinmeyen blok (${type}): kaydedilince atılır`,
+        item: (label: string, position: number) => `${label}, ${position}. öge`,
+        up: (position: number) => `${position}. ögeyi yukarı taşı`,
+        down: (position: number) => `${position}. ögeyi aşağı taşı`,
+        remove: (position: number) => `${position}. ögeyi sil`,
+        empty: "Henüz öge yok.",
+        blockType: "Eklenecek blok türü",
+        add: "Ekle",
+        tooBig: (limit: number) => `Görsel en çok ${limit} MB olabilir.`,
+        failed: "Görsel yüklenemedi. Yeniden deneyin.",
+        offline: "Görsel yüklenemedi. Bağlantınızı denetleyip yeniden deneyin.",
+        noImage: "Görsel yok",
+        src: "/images/… ya da https://…",
+        alt: "Alternatif metin",
+        altLabel: (label: string) => `${label}: alternatif metin`,
+        uploading: "Yükleniyor…",
+        upload: "Görsel yükle",
+        badJson: "Geçerli bir JSON değil: düzeltilene dek eski değer kalır.",
+    },
+    en: {
+        file: "public/documents/catalog.pdf",
+        href: "/about or https://…",
+        hrefLabel: (label: string) => `${label}: URL`,
+        linkText: "Link text",
+        linkTextLabel: (label: string) => `${label}: link text`,
+        newTab: "Open in a new tab",
+        required: " (required)",
+        unknownBlock: (type: string) => `Unknown block (${type}): removed when saved`,
+        item: (label: string, position: number) => `${label}, item ${position}`,
+        up: (position: number) => `Move item ${position} up`,
+        down: (position: number) => `Move item ${position} down`,
+        remove: (position: number) => `Delete item ${position}`,
+        empty: "No items yet.",
+        blockType: "Block type to add",
+        add: "Add",
+        tooBig: (limit: number) => `Images can be at most ${limit} MB.`,
+        failed: "The image couldn't be uploaded. Try again.",
+        offline: "The image couldn't be uploaded. Check your connection and try again.",
+        noImage: "No image",
+        src: "/images/… or https://…",
+        alt: "Alt text",
+        altLabel: (label: string) => `${label}: alt text`,
+        uploading: "Uploading…",
+        upload: "Upload image",
+        badJson: "Not valid JSON: the previous value stays until it's fixed.",
+    },
+});
 
 interface Props {
     id: string;
@@ -74,10 +134,13 @@ const idOf = (context: Context, path: string): string => `${context.base}-${path
 
 export function StructuredEditor({ id, field, name, value, disabled, invalidPath, describedBy, relations, mayUpload }: Props) {
     const [data, setData] = useState<unknown>(() => parse(value));
+    const hidden = useRef<HTMLInputElement>(null);
+    const json = JSON.stringify(data ?? null);
+    useSignalChange(hidden, json);
     const context: Context = { base: id, disabled, invalidPath, relations, mayUpload };
     return (
         <div className="pfc-struct" id={id} role="group" aria-label={nameOf(field)} aria-describedby={describedBy}>
-            <input type="hidden" name={name} value={JSON.stringify(data ?? null)} disabled={disabled} />
+            <input ref={hidden} type="hidden" name={name} value={json} data-pfc-compare={structuredText(field, data)} disabled={disabled} />
             <ValueEditor def={field} value={data} onChange={setData} path={field.name} context={context} label={nameOf(field)} labelled={false} />
         </div>
     );
@@ -172,7 +235,7 @@ function ValueEditor({ def, value, onChange, path, context, label, labelled }: E
         case "file":
             return (
                 <div className={box()}>
-                    <input {...shared} type="text" value={asText(value)} placeholder="public/belgeler/katalog.pdf" onChange={(event) => onChange(event.target.value)} />
+                    <input {...shared} type="text" value={asText(value)} placeholder={T.file} onChange={(event) => onChange(event.target.value)} />
                 </div>
             );
         case "image":
@@ -183,14 +246,14 @@ function ValueEditor({ def, value, onChange, path, context, label, labelled }: E
             return (
                 <div className="pfc-parts">
                     <div className={box()}>
-                        <input {...shared} type="text" value={asText(link.href)} placeholder="/hakkimizda ya da https://…" aria-label={`${label}: adres`} onChange={(event) => set("href", event.target.value)} />
+                        <input {...shared} type="text" value={asText(link.href)} placeholder={T.href} aria-label={T.hrefLabel(label)} onChange={(event) => set("href", event.target.value)} />
                     </div>
                     <div className={cx("pfs-field", "pfs-field-sm", disabled && "is-disabled")}>
-                        <input className="pfs-input" type="text" value={asText(link.label)} placeholder="Bağlantı metni" aria-label={`${label}: bağlantı metni`} disabled={disabled} onChange={(event) => set("label", event.target.value)} />
+                        <input className="pfs-input" type="text" value={asText(link.label)} placeholder={T.linkText} aria-label={T.linkTextLabel(label)} disabled={disabled} onChange={(event) => set("label", event.target.value)} />
                     </div>
                     <label className="pfc-check">
                         <input type="checkbox" checked={link.newTab === true} disabled={disabled} onChange={(event) => set("newTab", event.target.checked)} />
-                        <span className="pfc-check-label">Yeni sekmede açılsın</span>
+                        <span className="pfc-check-label">{T.newTab}</span>
                     </label>
                 </div>
             );
@@ -218,7 +281,7 @@ function SubField({ def, value, onChange, path, context }: { def: ValueDef; valu
     const label = (
         <>
             {nameOf(def)}
-            {def.required ? <span className="pfc-req"> (zorunlu)</span> : null}
+            {def.required ? <span className="pfc-req">{T.required}</span> : null}
         </>
     );
     const control = <ValueEditor def={def} value={value} onChange={onChange} path={path} context={context} label={nameOf(def)} labelled={!nested} />;
@@ -314,7 +377,7 @@ function ItemList({ def, value, onChange, path, context, label }: { def: ValueDe
                                     {index + 1}
                                 </span>
                                 <div className="pfc-struct-item">
-                                    {blocks ? <p className="pfc-struct-kind">{block ? block.label || block.name : `Bilinmeyen blok (${asText(isPlain(entry) ? entry[BLOCK_TYPE] : "")}): kaydedilince atılır`}</p> : null}
+                                    {blocks ? <p className="pfc-struct-kind">{block ? block.label || block.name : T.unknownBlock(asText(isPlain(entry) ? entry[BLOCK_TYPE] : ""))}</p> : null}
                                     {itemDef ? (
                                         <ValueEditor
                                             def={itemDef}
@@ -322,16 +385,16 @@ function ItemList({ def, value, onChange, path, context, label }: { def: ValueDe
                                             onChange={(next) => replace(index, blocks && block && isPlain(next) ? { ...next, [BLOCK_TYPE]: block.name } : next)}
                                             path={at}
                                             context={context}
-                                            label={`${label}, ${index + 1}. öge`}
+                                            label={T.item(label, index + 1)}
                                             labelled={false}
                                         />
                                     ) : null}
                                 </div>
                                 {disabled ? null : (
                                     <div className="pfc-list-tools">
-                                        <IconButton icon="arrowUp" size="sm" label={`${index + 1}. ögeyi yukarı taşı`} onClick={() => move(index, -1)} disabled={index === 0} />
-                                        <IconButton icon="arrowDown" size="sm" label={`${index + 1}. ögeyi aşağı taşı`} onClick={() => move(index, 1)} disabled={index === items.length - 1} />
-                                        <IconButton icon="trash" size="sm" tone="danger" label={`${index + 1}. ögeyi sil`} onClick={() => remove(index)} />
+                                        <IconButton icon="arrowUp" size="sm" label={T.up(index + 1)} onClick={() => move(index, -1)} disabled={index === 0} />
+                                        <IconButton icon="arrowDown" size="sm" label={T.down(index + 1)} onClick={() => move(index, 1)} disabled={index === items.length - 1} />
+                                        <IconButton icon="trash" size="sm" tone="danger" label={T.remove(index + 1)} onClick={() => remove(index)} />
                                     </div>
                                 )}
                             </li>
@@ -339,13 +402,13 @@ function ItemList({ def, value, onChange, path, context, label }: { def: ValueDe
                     })}
                 </ol>
             ) : (
-                <p className="pfc-list-empty">Henüz öge yok.</p>
+                <p className="pfc-list-empty">{T.empty}</p>
             )}
             {disabled ? null : (
                 <div className="pfc-list-foot">
                     {blocks && blocks.length > 1 ? (
                         <span className="pfs-select-wrap">
-                            <select id={choiceId} className="pfs-select" value={choice} aria-label="Eklenecek blok türü" onChange={(event) => setChoice(event.target.value)}>
+                            <select id={choiceId} className="pfs-select" value={choice} aria-label={T.blockType} onChange={(event) => setChoice(event.target.value)}>
                                 {blocks.map((block) => (
                                     <option key={block.name} value={block.name}>
                                         {block.label || block.name}
@@ -356,7 +419,7 @@ function ItemList({ def, value, onChange, path, context, label }: { def: ValueDe
                         </span>
                     ) : null}
                     <Button variant="outline" upper icon="plus" onClick={add} disabled={items.length >= max || (blocks !== null && !choice)}>
-                        Ekle
+                        {T.add}
                     </Button>
                     <span className="pfc-list-count">
                         {items.length} / {max}
@@ -385,7 +448,7 @@ function ImageParts({ value, onChange, id, invalid, context, label }: { value: u
         startUpload(async () => {
             const body = await shrink(file);
             if (body.size > MAX_UPLOAD_BYTES) {
-                setMessage(`Görsel en çok ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB olabilir.`);
+                setMessage(T.tooBig(MAX_UPLOAD_BYTES / (1024 * 1024)));
                 return;
             }
             const form = new FormData();
@@ -393,9 +456,9 @@ function ImageParts({ value, onChange, id, invalid, context, label }: { value: u
             try {
                 const answer = await uploadImage(form);
                 if (answer.src) onChange({ src: answer.src, alt: asText(image.alt) });
-                else setMessage(answer.error ?? "Görsel yüklenemedi. Yeniden deneyin.");
+                else setMessage(answer.error ?? T.failed);
             } catch {
-                setMessage("Görsel yüklenemedi. Bağlantınızı denetleyip yeniden deneyin.");
+                setMessage(T.offline);
             }
         });
     };
@@ -405,20 +468,20 @@ function ImageParts({ value, onChange, id, invalid, context, label }: { value: u
             <div className="pfc-struct-thumb">
                 {/* Yazılan adres olduğu gibi gösterilir: herhangi bir https adresi olabilir */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {src.trim() ? <img src={src.trim()} alt="" /> : <span>Görsel yok</span>}
+                {src.trim() ? <img src={src.trim()} alt="" /> : <span>{T.noImage}</span>}
             </div>
             <div className="pfc-parts">
                 <div className={cx("pfs-field", "pfs-field-sm", invalid && "is-invalid", disabled && "is-disabled")}>
-                    <input id={id} className="pfs-input" type="text" value={src} placeholder="/images/… ya da https://…" aria-label={`${label}: adres`} aria-invalid={invalid || undefined} disabled={disabled} onChange={(event) => set("src", event.target.value)} />
+                    <input id={id} className="pfs-input" type="text" value={src} placeholder={T.src} aria-label={T.hrefLabel(label)} aria-invalid={invalid || undefined} disabled={disabled} onChange={(event) => set("src", event.target.value)} />
                 </div>
                 <div className={cx("pfs-field", "pfs-field-sm", disabled && "is-disabled")}>
-                    <input className="pfs-input" type="text" value={asText(image.alt)} placeholder="Alternatif metin" aria-label={`${label}: alternatif metin`} disabled={disabled} onChange={(event) => set("alt", event.target.value)} />
+                    <input className="pfs-input" type="text" value={asText(image.alt)} placeholder={T.alt} aria-label={T.altLabel(label)} disabled={disabled} onChange={(event) => set("alt", event.target.value)} />
                 </div>
                 {context.mayUpload && !disabled ? (
                     <div className="pfc-struct-upload">
                         <input ref={picker} type="file" accept="image/*" hidden onChange={onPick} />
                         <Button variant="outline" size="sm" upper icon="upload" onClick={() => picker.current?.click()} disabled={busy}>
-                            {busy ? "Yükleniyor…" : "Görsel yükle"}
+                            {busy ? T.uploading : T.upload}
                         </Button>
                         {message ? (
                             <span className="pfc-error" role="alert">
@@ -436,7 +499,7 @@ function ImageParts({ value, onChange, id, invalid, context, label }: { value: u
 function JsonText({ value, onChange, id, invalid, disabled, label, labelled }: { value: unknown; onChange: (value: unknown) => void; id: string; invalid: boolean; disabled: boolean; label: string; labelled: boolean }) {
     const [draft, setDraft] = useState(() => (value === undefined || value === null ? "" : JSON.stringify(value, null, 2)));
     const [broken, setBroken] = useState(false);
-    const note: ReactNode = broken ? <span className="pfc-error">Geçerli bir JSON değil: düzeltilene dek eski değer kalır.</span> : null;
+    const note: ReactNode = broken ? <span className="pfc-error">{T.badJson}</span> : null;
     return (
         <>
             <div className={cx("pfs-field", "pfs-field-multi", (invalid || broken) && "is-invalid", disabled && "is-disabled")}>

@@ -10,6 +10,12 @@ import { useRef, useState } from "react";
 import { signOut } from "../../actions/actions";
 import { Icon } from "../../editor/icons";
 import { Popover } from "../../editor/shell/ui";
+import { texts } from "../../i18n";
+
+const T = texts({
+    tr: { account: "Hesap", accountOf: (name: string) => `Hesap: ${name}`, mine: "Hesabım", signOut: "Çıkış yap" },
+    en: { account: "Account", accountOf: (name: string) => `Account: ${name}`, mine: "My account", signOut: "Sign out" },
+});
 
 export interface AccountUser {
     /** Adı; yoksa e-postası */
@@ -29,14 +35,14 @@ export function Account({ user, onNavigate }: { user: AccountUser; onNavigate: (
                 ref={anchor}
                 type="button"
                 className="pfs-ibtn pfa-avatar"
-                aria-label={`Hesap: ${user.name}`}
+                aria-label={T.accountOf(user.name)}
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 onClick={() => setOpen((value) => !value)}
             >
                 <span aria-hidden="true">{user.initials}</span>
             </button>
-            <Popover open={open} onClose={() => setOpen(false)} anchor={anchor} side="top" label="Hesap" width={260}>
+            <Popover open={open} onClose={() => setOpen(false)} anchor={anchor} side="top" label={T.account} width={260}>
                 <div className="pfa-account">
                     <p className="pfa-account-name">{user.name}</p>
                     {user.role ? <p className="pfa-account-role">{user.role}</p> : null}
@@ -51,12 +57,12 @@ export function Account({ user, onNavigate }: { user: AccountUser; onNavigate: (
                         }}
                     >
                         <Icon name="user" size={16} />
-                        <span className="pfs-menu-label">Hesabım</span>
+                        <span className="pfs-menu-label">{T.mine}</span>
                     </Link>
                     <form action={signOut}>
                         <button type="submit" className="pfs-menu-item">
                             <Icon name="exit" size={16} />
-                            <span className="pfs-menu-label">Çıkış yap</span>
+                            <span className="pfs-menu-label">{T.signOut}</span>
                         </button>
                     </form>
                 </div>

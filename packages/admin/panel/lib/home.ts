@@ -10,6 +10,7 @@ import { can, canManageUsers, isPeraflyError, type Collection } from "@perafly/s
 import { pending } from "@site/config";
 import type { PendingCount } from "../../core/admin";
 import { checklist, type ChecklistGroup } from "../../core/checklist";
+import { UI_LANG } from "../../i18n";
 import { loadPages, PAGES } from "../../pages/admin";
 import { builderEnabled } from "../../pages/enabled";
 import { loadSeo } from "../../pages/seo";
@@ -95,11 +96,14 @@ export const loadChecklist = cache(async (): Promise<ChecklistGroup[]> => {
         canManageUsers(session.grants) ? tolerate(perafly.users.list(), null) : Promise.resolve(null),
     ]);
 
-    return checklist({
-        site,
-        collections: lists.map((entry) => ({ label: entry.label, href: entry.href, records: byName.get(entry.collection)?.recordCount ?? 0 })),
-        settings: singles.map((entry, index) => ({ label: entry.label, href: entry.href, saved: savedSingles[index] !== null })),
-        named: Boolean(session.user?.name?.trim()),
-        users: users ? users.length : null,
-    });
+    return checklist(
+        {
+            site,
+            collections: lists.map((entry) => ({ label: entry.label, href: entry.href, records: byName.get(entry.collection)?.recordCount ?? 0 })),
+            settings: singles.map((entry, index) => ({ label: entry.label, href: entry.href, saved: savedSingles[index] !== null })),
+            named: Boolean(session.user?.name?.trim()),
+            users: users ? users.length : null,
+        },
+        UI_LANG
+    );
 });

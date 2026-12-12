@@ -9,11 +9,11 @@
  *   node scripts/admin-pack.mjs --to <site> --install                           … ve sitede kurar
  *
  * `--to` ile site SDK'sı (`packages/site`, `@perafly/site`) da derlenip paketlenir ve yanına konur: yönetim paketinin eş
- * bağımlılığıdır ve o da henüz npm'de değildir.
+ * bağımlılığıdır; yönetim paketinin yeni sürümü çoğu zaman SDK'nın yayımlanmamış sürümünü ister.
  *
- * Neden: paket henüz npm'de değil (yayın ürün sahibinin onayını bekler). Site onu `file:` bağımlılığıyla bu dosyadan
- * kurar; barındırıcıdaki derleme de aynı dosyadan kurar, çünkü dosya sitenin içindedir (`perafly publish` klasörü
- * yükler). Paket yayınlanınca sitede yalnız bağımlılık satırı değişir.
+ * Neden: yayımlanmamış bir sürümü bir sitede denemek (npm'de yayın ürün sahibinin onayını bekler). Site onu `file:`
+ * bağımlılığıyla bu dosyadan kurar; barındırıcıdaki derleme de aynı dosyadan kurar, çünkü dosya sitenin içindedir
+ * (`perafly publish` klasörü yükler). Deneme bitince site npm sürümüne döner: yalnız bağımlılık satırı değişir.
  *
  * Paketlemeden önce paketin testleri koşar; düşerse paket çıkmaz. `--install` verilmezse komut sitenin `package.json`'ına
  * dokunmaz: eklenecek satırı yazar.

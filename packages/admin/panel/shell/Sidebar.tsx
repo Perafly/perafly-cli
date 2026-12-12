@@ -4,7 +4,7 @@
  * Panelin kenar çubuğunun içi (yerleşimi ve dar ekrandaki çekmece ./Frame.tsx'tedir).
  *
  * Yukarıdan aşağı: sitenin kare işareti, arama ve bildirimler; iki grup gezinme (üstte Ana sayfa, Web sitesi ve sitenin
- * bölümleri; 22 px boşluktan sonra gelen kutuları); altta hesap, yardım ve Ayarlar. Etkin satır koyu ve altı
+ * bölümleri; 22 px boşluktan sonra gelen kutuları ve Ölçüm); altta hesap, yardım ve Ayarlar. Etkin satır koyu ve altı
  * çizilidir; etkin bölüm açılır ve ögelerini gösterir, etkin öge altı çizili olur, bölümün adı koyu kalır. Hangi satırın
  * etkin olduğu adresten çıkar (./model.ts `currentOf`). Bekleyen kayıtlar satırın yanında küçük bir sayıdır; açılmış
  * bölümde sayılar ögelerin yanındadır.
@@ -12,11 +12,17 @@
 import { Link } from "../../editor/shell/Link";
 import type { AdminImage } from "../../contract";
 import { IconButton, IconLink } from "../../editor/shell/ui";
+import { texts } from "../../i18n";
 import { Account, type AccountUser } from "./Account";
 import { Help } from "./Help";
 import type { Badge, Current, NavLeaf, NavRow, Waiting } from "./model";
 import { Notifications } from "./Notifications";
 import { SiteMark } from "./SiteMark";
+
+const T = texts({
+    tr: { home: (site: string) => `${site}: ana sayfa`, search: "Ara", close: "Menüyü kapat", nav: "Panel", settings: "Ayarlar" },
+    en: { home: (site: string) => `${site}: home`, search: "Search", close: "Close menu", nav: "Panel", settings: "Settings" },
+});
 
 export interface SidebarProps {
     site: { name: string; mark?: AdminImage };
@@ -83,16 +89,16 @@ export function Sidebar({ site, rows, current, waiting, user, onSearch, onNaviga
     return (
         <>
             <div className="pfa-side-top">
-                <Link href="/admin" className="pfa-mark" aria-label={`${site.name}: ana sayfa`} onClick={onNavigate}>
+                <Link href="/admin" className="pfa-mark" aria-label={T.home(site.name)} onClick={onNavigate}>
                     <SiteMark name={site.name} mark={site.mark} size={22} />
                 </Link>
                 <div className="pfa-side-tools">
-                    <IconButton icon="search" label="Ara" keys={["/"]} aria-haspopup="dialog" onClick={onSearch} />
+                    <IconButton icon="search" label={T.search} keys={["/"]} aria-haspopup="dialog" onClick={onSearch} />
                     <Notifications waiting={waiting} onNavigate={onNavigate} />
-                    <IconButton icon="close" label="Menüyü kapat" tip={false} className="pfa-side-close" onClick={onClose} />
+                    <IconButton icon="close" label={T.close} tip={false} className="pfa-side-close" onClick={onClose} />
                 </div>
             </div>
-            <nav className="pfa-nav" aria-label="Panel">
+            <nav className="pfa-nav" aria-label={T.nav}>
                 {groups.map((group) => (
                     <ul key={group[0].group} className="pfa-group">
                         {group.map((row) => (
@@ -105,7 +111,7 @@ export function Sidebar({ site, rows, current, waiting, user, onSearch, onNaviga
                 <Account user={user} onNavigate={onNavigate} />
                 <div className="pfa-foot-tools">
                     <Help />
-                    <IconLink href="/admin/settings" icon="gear" label="Ayarlar" tip="top" onClick={onNavigate} />
+                    <IconLink href="/admin/settings" icon="gear" label={T.settings} tip="top" onClick={onNavigate} />
                 </div>
             </div>
         </>

@@ -13,14 +13,14 @@
 import { useState, type CSSProperties } from "react";
 import { TRANSFORM_KEYS, TRANSFORM_RANGES, transformCss } from "../../core/look";
 import {
-  EASES,
   MOTION_LIMIT,
-  MOTION_ON,
-  MOTION_PRESETS,
   blankTrigger,
+  eases,
   easingCss,
   fromPreset,
+  motionKinds,
   motionLabel,
+  motionPresets,
   type Ease,
   type MotionOn,
   type MotionPreset,
@@ -30,6 +30,74 @@ import {
 import { Icon, type IconName } from "../icons";
 import { TRANSFORM_LABELS } from "./LookDesign";
 import { ActionRow, Button, DrillRow, Empty, Group, IconButton, Row, Segmented, SelectBox, Slider, Tooltip, cx } from "./ui";
+import { UI_LANG } from "../lang";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    seconds: (value: number) => `${value} sn`,
+    secondsUnit: " sn",
+    triggers: "Tetikleyiciler",
+    allAdded: "Bütün tetikleyiciler eklendi",
+    add: "Tetikleyici ekle",
+    preview: (name: string) => `${name}: önizle`,
+    empty: "Başlamak için + düğmesine basın",
+    emptyText: "Hazır bir ayar seçin ya da kendiniz ayarlayın",
+    trigger: "Tetikleyici",
+    kind: "Tetikleyici türü",
+    used: (hint: string) => `${hint} (blokta zaten var)`,
+    presets: "Hazır ayarlar",
+    blank: "Boş başla",
+    part: "Ayar",
+    start: "Başlangıç",
+    target: "Hedef",
+    timing: "Zamanlama",
+    opacity: "Opaklık",
+    startNote: "Değerler tasarımdaki hâle göredir: blok bu hâlden başlar, tasarımdaki hâline gelir.",
+    targetNote: "Değerler tasarımdaki hâle göredir: blok tasarımdaki hâlinden bu hâle gider.",
+    ease: "Eğri",
+    bounce: "Esneklik",
+    bounceInfo: "0: hedefe aşmadan yerleşir; arttıkça hedefi aşıp geri gelir.",
+    duration: "Süre",
+    delay: "Gecikme",
+    play: "Önizle",
+    remove: "Tetikleyiciyi kaldır",
+  },
+  en: {
+    seconds: (value: number) => `${value} s`,
+    secondsUnit: " s",
+    triggers: "Triggers",
+    allAdded: "All triggers added",
+    add: "Add trigger",
+    preview: (name: string) => `${name}: preview`,
+    empty: "Press + to start",
+    emptyText: "Pick a preset or set it up yourself",
+    trigger: "Trigger",
+    kind: "Trigger type",
+    used: (hint: string) => `${hint} (already on this block)`,
+    presets: "Presets",
+    blank: "Start from scratch",
+    part: "Setting",
+    start: "Start",
+    target: "Target",
+    timing: "Timing",
+    opacity: "Opacity",
+    startNote: "Values are relative to the design: the block starts from this state and moves to its designed state.",
+    targetNote: "Values are relative to the design: the block moves from its designed state to this one.",
+    ease: "Curve",
+    bounce: "Bounce",
+    bounceInfo: "0: settles without overshooting; higher values overshoot the target and come back.",
+    duration: "Duration",
+    delay: "Delay",
+    play: "Preview",
+    remove: "Remove trigger",
+  },
+});
+
+/** Tetikleyici türleri, hazır ayarlar ve eğrilerin seçenekleri, arayüzün dilinde */
+const MOTION_ON = motionKinds(UI_LANG);
+const MOTION_PRESETS = motionPresets(UI_LANG);
+const EASE_OPTIONS = eases(UI_LANG).map((item) => ({ value: item.ease, label: item.label }));
 
 export type MotionView = { kind: "list" } | { kind: "add" } | { kind: "edit"; on: MotionOn };
 
@@ -46,7 +114,7 @@ const KIND_ICONS: Readonly<Record<MotionOn, IconName>> = {
 };
 
 /** Süre ve gecikmenin yazımı: "0.8 sn" */
-const seconds = (value: number): string => `${Number(value.toFixed(2))} sn`;
+const seconds = (value: number): string => T.seconds(Number(value.toFixed(2)));
 
 /** Hazır ayar karosundaki küçük kare kaymayı bu oranda küçültür: 60 piksellik kayma karonun dışına taşmasın */
 const DEMO_SHIFT = 0.25;
@@ -87,15 +155,15 @@ interface MotionProps {
 export function MotionList({ motion, onView, preview }: Omit<MotionProps, "onMotion">) {
   return (
     <Group
-      title="Tetikleyiciler"
-      action={<IconButton icon="plus" label={motion.length >= MOTION_LIMIT ? "Bütün tetikleyiciler eklendi" : "Tetikleyici ekle"} size="sm" tip="top" disabled={motion.length >= MOTION_LIMIT} onClick={() => onView({ kind: "add" })} />}
+      title={T.triggers}
+      action={<IconButton icon="plus" label={motion.length >= MOTION_LIMIT ? T.allAdded : T.add} size="sm" tip="top" disabled={motion.length >= MOTION_LIMIT} onClick={() => onView({ kind: "add" })} />}
     >
       {motion.length ? (
         <ul className="pfn-triggers">
           {motion.map((trigger) => (
             <li key={trigger.on} className="pfn-trigger">
               <DrillRow
-                label={motionLabel(trigger.on)}
+                label={motionLabel(trigger.on, UI_LANG)}
                 icon={KIND_ICONS[trigger.on]}
                 value={
                   <span className="pfn-time">
@@ -105,13 +173,13 @@ export function MotionList({ motion, onView, preview }: Omit<MotionProps, "onMot
                 }
                 onClick={() => onView({ kind: "edit", on: trigger.on })}
               />
-              <IconButton icon="play" label={`${motionLabel(trigger.on)}: önizle`} size="sm" tip="top" disabled={!preview} onClick={() => preview?.(trigger)} />
+              <IconButton icon="play" label={T.preview(motionLabel(trigger.on, UI_LANG))} size="sm" tip="top" disabled={!preview} onClick={() => preview?.(trigger)} />
             </li>
           ))}
         </ul>
       ) : (
         <div className="pfn-empty">
-          <Empty icon="sparkle" title="Başlamak için + düğmesine basın" text="Hazır bir ayar seçin ya da kendiniz ayarlayın" />
+          <Empty icon="sparkle" title={T.empty} text={T.emptyText} />
         </div>
       )}
     </Group>
@@ -130,10 +198,10 @@ export function MotionAdd({ motion, onMotion, onView }: Omit<MotionProps, "previ
   };
   return (
     <>
-      <Group title="Tetikleyici">
-        <div className="pfn-kinds" role="group" aria-label="Tetikleyici türü">
+      <Group title={T.trigger}>
+        <div className="pfn-kinds" role="group" aria-label={T.kind}>
           {MOTION_ON.map((item) => (
-            <Tooltip key={item.on} label={used.has(item.on) ? `${item.hint} (blokta zaten var)` : item.hint} side="bottom">
+            <Tooltip key={item.on} label={used.has(item.on) ? T.used(item.hint) : item.hint} side="bottom">
               <button type="button" className="pfn-kind" aria-pressed={kind === item.on} disabled={used.has(item.on)} onClick={() => setPicked(item.on)}>
                 <Icon name={KIND_ICONS[item.on]} size={20} />
                 <span>{item.label}</span>
@@ -142,7 +210,7 @@ export function MotionAdd({ motion, onMotion, onView }: Omit<MotionProps, "previ
           ))}
         </div>
       </Group>
-      <Group title="Hazır ayarlar">
+      <Group title={T.presets}>
         <div className="pfn-presets">
           {MOTION_PRESETS.filter((preset) => preset.on === kind).map((preset) => (
             <PresetTile key={preset.name} preset={preset} onClick={() => add(fromPreset(preset))} />
@@ -150,7 +218,7 @@ export function MotionAdd({ motion, onMotion, onView }: Omit<MotionProps, "previ
         </div>
         <div className="pfn-blank">
           <Button variant="light" block icon="plus" onClick={() => add(blankTrigger(kind))}>
-            Boş başla
+            {T.blank}
           </Button>
         </div>
       </Group>
@@ -174,7 +242,7 @@ export function MotionEdit({ trigger, motion, onMotion, onView, preview }: Motio
   const ease = trigger.ease;
   return (
     <>
-      <Group title="Hazır ayarlar">
+      <Group title={T.presets}>
         <div className="pfn-presets">
           {MOTION_PRESETS.filter((preset) => preset.on === trigger.on).map((preset) => (
             <PresetTile key={preset.name} preset={preset} applied={trigger.preset === preset.name} onClick={() => replace({ ...fromPreset(preset), delay: trigger.delay })} />
@@ -184,19 +252,19 @@ export function MotionEdit({ trigger, motion, onMotion, onView, preview }: Motio
       <div className="pfn-part">
         <Segmented
           block
-          label="Ayar"
+          label={T.part}
           value={part}
           onChange={setPart}
           options={[
-            { value: "state", label: start ? "Başlangıç" : "Hedef" },
-            { value: "timing", label: "Zamanlama" },
+            { value: "state", label: start ? T.start : T.target },
+            { value: "timing", label: T.timing },
           ]}
         />
       </div>
       {part === "state" ? (
         <div className="pfn-rows">
-          <Row label="Opaklık">
-            <Slider label="Opaklık" min={0} max={100} unit="%" value={trigger.state.opacity ?? 100} onChange={(value) => setState({ opacity: value })} />
+          <Row label={T.opacity}>
+            <Slider label={T.opacity} min={0} max={100} unit="%" value={trigger.state.opacity ?? 100} onChange={(value) => setState({ opacity: value })} />
           </Row>
           {TRANSFORM_KEYS.map((key) => {
             const range = TRANSFORM_RANGES[key];
@@ -206,33 +274,33 @@ export function MotionEdit({ trigger, motion, onMotion, onView, preview }: Motio
               </Row>
             );
           })}
-          <p className="pfn-note">{start ? "Değerler tasarımdaki hâle göredir: blok bu hâlden başlar, tasarımdaki hâline gelir." : "Değerler tasarımdaki hâle göredir: blok tasarımdaki hâlinden bu hâle gider."}</p>
+          <p className="pfn-note">{start ? T.startNote : T.targetNote}</p>
         </div>
       ) : (
         <div className="pfn-rows">
-          <Row label="Eğri">
-            <SelectBox<Ease> label="Eğri" value={ease} options={EASES.map((item) => ({ value: item.ease, label: item.label }))} onChange={(value) => replace({ ...trigger, ease: value })} />
+          <Row label={T.ease}>
+            <SelectBox<Ease> label={T.ease} value={ease} options={EASE_OPTIONS} onChange={(value) => replace({ ...trigger, ease: value })} />
           </Row>
           {ease === "spring" ? (
-            <Row label="Esneklik" info="0: hedefe aşmadan yerleşir; arttıkça hedefi aşıp geri gelir.">
-              <Slider label="Esneklik" min={0} max={1} step={0.05} value={trigger.bounce} onChange={(value) => replace({ ...trigger, bounce: value })} />
+            <Row label={T.bounce} info={T.bounceInfo}>
+              <Slider label={T.bounce} min={0} max={1} step={0.05} value={trigger.bounce} onChange={(value) => replace({ ...trigger, bounce: value })} />
             </Row>
           ) : null}
-          <Row label="Süre">
-            <Slider label="Süre" min={0.1} max={20} step={0.1} unit=" sn" value={trigger.duration} onChange={(value) => replace({ ...trigger, duration: value })} />
+          <Row label={T.duration}>
+            <Slider label={T.duration} min={0.1} max={20} step={0.1} unit={T.secondsUnit} value={trigger.duration} onChange={(value) => replace({ ...trigger, duration: value })} />
           </Row>
-          <Row label="Gecikme">
-            <Slider label="Gecikme" min={0} max={10} step={0.1} unit=" sn" value={trigger.delay} onChange={(value) => replace({ ...trigger, delay: value })} />
+          <Row label={T.delay}>
+            <Slider label={T.delay} min={0} max={10} step={0.1} unit={T.secondsUnit} value={trigger.delay} onChange={(value) => replace({ ...trigger, delay: value })} />
           </Row>
         </div>
       )}
       <div className="pfn-actions">
         <Button variant="light" block icon="play" disabled={!preview} onClick={() => preview?.(trigger)}>
-          Önizle
+          {T.play}
         </Button>
       </div>
       <ActionRow
-        label="Tetikleyiciyi kaldır"
+        label={T.remove}
         icon="trash"
         tone="danger"
         onClick={() => {

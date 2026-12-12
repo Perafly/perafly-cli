@@ -7,10 +7,16 @@
  * olmayan anahtar düşer. Hem kaydın kendisi hem gönderilen değer bu işlemden geçer: "değişmedi" iki sonucun eşitliğidir.
  *
  * Doğrulamanın sahibi API'dir (zorunlu alan, sınırlar, ilişki): panel yalnız biçimi hazırlar. API'nin hatası yolu taşır
- * (`sections[0].heading`); `pathLabel` onu insanlar için okur.
+ * (`sections[0].heading`); `pathLabel` onu insanlar için, arayüzün dilinde okur (çağıran `UI_LANG`'ı geçirir).
  *
  * İçinde React da Next.js de yoktur; testleri ./structured.test.ts'tedir.
  */
+import { pick, type UiLang } from "../../core/lang";
+
+const TEXT = {
+  tr: { item: (position: number) => `${position}. öge` },
+  en: { item: (position: number) => `item ${position}` },
+};
 
 /**
  * Şemadaki bir değerin tanımı: alanın kendisi, bir liste ögesi ya da bir nesnenin, bloğun alt alanı. Perafly
@@ -165,20 +171,22 @@ export const blankValue = (def: ValueDef, block?: string): unknown => {
 const nameOf = (def: Pick<ValueDef, "name" | "label">): string => def.label || def.name || "";
 
 /**
- * API'nin hata yolu → "Bölümler, 2. öge, Başlık": yolun parçaları şemada izlenir. Blok listesinin ögesinde alt alan
- * blok türlerinin hepsinde aranır (yol ögenin türünü taşımaz). Tanınmayan parça olduğu gibi yazılır.
+ * API'nin hata yolu → "Bölümler, 2. öge, Başlık" (İngilizcede "Sections, item 2, Heading"): yolun parçaları şemada
+ * izlenir. Blok listesinin ögesinde alt alan blok türlerinin hepsinde aranır (yol ögenin türünü taşımaz). Tanınmayan
+ * parça olduğu gibi yazılır.
  */
-export const pathLabel = (fields: readonly ValueDef[], path: string | undefined): string | undefined => {
+export const pathLabel = (fields: readonly ValueDef[], path: string | undefined, lang: UiLang = "tr"): string | undefined => {
   const parts = path?.match(/[A-Za-z_][A-Za-z0-9_]*|\[\d+\]/g);
   if (!parts?.length) return undefined;
   const top = fields.find((field) => field.name === parts[0]);
   if (!top) return undefined;
+  const T = pick(TEXT, lang);
   const labels = [nameOf(top)];
   let defs: readonly ValueDef[] = [top];
   for (const part of parts.slice(1)) {
     const index = part.match(/^\[(\d+)\]$/);
     if (index) {
-      labels.push(`${Number(index[1]) + 1}. öge`);
+      labels.push(T.item(Number(index[1]) + 1));
       defs = defs.flatMap((def): ValueDef[] => (def.type === "list" && def.item ? [def.item] : def.type === "blocks" ? [{ type: "object", fields: (def.blocks ?? []).flatMap((block) => block.fields) }] : []));
       continue;
     }

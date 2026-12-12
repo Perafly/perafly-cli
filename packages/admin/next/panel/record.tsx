@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Metadata } from "next";
 import { Link } from "../../editor/shell/Link";
 import { notFound, redirect } from "next/navigation";
@@ -15,12 +16,85 @@ import { FieldInput, type RelationOption } from "../../panel/components/FieldInp
 import { STATUS_LINE } from "../../panel/components/Status";
 import { AnchorNav, type Anchor } from "../../panel/content/AnchorNav";
 import { dateLabel, fieldLabel, formValues, isEditable, recordTitle } from "../../panel/lib/fields";
-import { found, readableCollection, readableCollections } from "../../panel/lib/load";
+import { found, readableCollection, readableCollections, storeSettings } from "../../panel/lib/load";
 import { requireSession } from "../../panel/lib/session";
 import { adminNav, viewOf } from "../../panel/lib/site";
+import { ORDER_SYSTEM_FIELDS, isMoneyField, isStoreOrders } from "../../panel/lib/store";
+import { tolerate } from "../../panel/shell/data";
 import { Sheet } from "../../panel/shell/Sheet";
+import { OrderSummary } from "../../panel/store/OrderSummary";
 import { publicPath, quickLinks } from "@site/config";
+import { UI_LANG, texts } from "../../i18n";
 import "../../panel/styles/record.css";
+
+const T = texts({
+    tr: {
+        empty: "Boş",
+        items: (count: number) => `${count} öge`,
+        filled: "Dolu",
+        newTab: (label: string) => `${label} (yeni sekmede açılır)`,
+        newRecord: "Yeni kayıt",
+        stateNew: "Yeni",
+        lastChange: (date: string) => `Son değişiklik: ${date}`,
+        deleteText: (live: boolean) => `Kayıt kalıcı olarak silinir${live ? " ve siteden kalkar" : ""}. Bu işlem geri alınamaz.`,
+        deleteQuestion: (title: string, text: string) => `"${title}" silinsin mi? ${text}`,
+        shortcuts: "Kısa yollar",
+        record: "Kayıt",
+        save: "Kaydet",
+        cancel: "İptal",
+        close: "Kapat",
+        delete: "Sil",
+        viewLive: "Sitede gör",
+        previewDraft: "Taslağı önizle",
+        saveDraft: "Taslağı kaydet",
+        publish: "Yayınla",
+        cards: "Kartlar",
+        readOnly: "Rolünüz bu kaydı okuyabilir ama değiştiremez.",
+        notEditable: "Bu türdeki alan panelde düzenlenemez; kayıt onu olduğu gibi bırakır.",
+        created: "Oluşturuldu",
+        updated: "Son değişiklik",
+        unpublishTitle: "Yayından kaldır.",
+        unpublishText: "Kayıt siteden kalkar, taslak olarak durur.",
+        unpublish: "Yayından kaldır",
+        deleteTitle: "Sil.",
+        deleteRecord: "Bu kaydı sil",
+        order: "Sipariş",
+        orderTitle: (number: number) => `Sipariş #${number}`,
+    },
+    en: {
+        empty: "Empty",
+        items: (count: number) => (count === 1 ? "1 item" : `${count} items`),
+        filled: "Filled",
+        newTab: (label: string) => `${label} (opens in a new tab)`,
+        newRecord: "New record",
+        stateNew: "New",
+        lastChange: (date: string) => `Last changed: ${date}`,
+        deleteText: (live: boolean) => `The record will be deleted permanently${live ? " and removed from the site" : ""}. This can't be undone.`,
+        deleteQuestion: (title: string, text: string) => `Delete "${title}"? ${text}`,
+        shortcuts: "Shortcuts",
+        record: "Record",
+        save: "Save",
+        cancel: "Cancel",
+        close: "Close",
+        delete: "Delete",
+        viewLive: "View on site",
+        previewDraft: "Preview draft",
+        saveDraft: "Save draft",
+        publish: "Publish",
+        cards: "Cards",
+        readOnly: "Your role can read this record but can't change it.",
+        notEditable: "This type of field can't be edited in the panel; saving the record leaves it unchanged.",
+        created: "Created",
+        updated: "Last changed",
+        unpublishTitle: "Unpublish.",
+        unpublishText: "The record is removed from the site and kept as a draft.",
+        unpublish: "Unpublish",
+        deleteTitle: "Delete.",
+        deleteRecord: "Delete this record",
+        order: "Order",
+        orderTitle: (number: number) => `Order #${number}`,
+    },
+});
 
 type Props = { params: Promise<{ collection: string; record: string }> };
 
@@ -34,9 +108,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** Panelin tanımadığı türde bir alanın ne tuttuğu, birkaç sözcükle */
 const summary = (value: unknown): string => {
-    if (value === undefined || value === null) return "Boş";
-    if (Array.isArray(value)) return `${value.length} öge`;
-    return "Dolu";
+    if (value === undefined || value === null) return T.empty;
+    if (Array.isArray(value)) return T.items(value.length);
+    return T.filled;
 };
 
 /** Alanın ve iç içe alanlarının gösterdiği koleksiyonlar (ilişki alanlarının seçenekleri bunlardan yüklenir) */
@@ -56,7 +130,7 @@ const relationTargets = (fields: readonly Field[]): string[] => {
 function HeadLink({ href, icon, label }: { href: string; icon: "external" | "eye"; label: string }) {
     return (
         <Tooltip label={label} side="bottom">
-            <a className="pfs-ibtn" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (yeni sekmede açılır)`}>
+            <a className="pfs-ibtn" href={href} target="_blank" rel="noopener noreferrer" aria-label={T.newTab(label)}>
                 <Icon name={icon} size={18} />
             </a>
         </Tooltip>
@@ -83,6 +157,16 @@ function Card({ id, title, children }: { id: string; title: string; children: Re
  * Kayda yapılabilecek her şey tek formdur; ne yapılacağını basılan düğme söyler (`intent`). Baş satırındaki düğmeler
  * formun dışındadır ve ona `form` özelliğiyle bağlanır: JavaScript'siz de çalışırlar. Enter tuşu formun ilk gönder
  * düğmesine basar; ilk düğme bu yüzden gizli bir "kaydet"tir, "Sil" değil.
+ *
+ * Yazabilen rolde form değişikliklerini izler (../../panel/components/ActionForm.tsx `track`): kaydetme düğmeleri
+ * yalnız kayıttan farklı bir şey varken açıktır (gizli "kaydet" de: değişiklik yokken Enter bir şey göndermez), fark
+ * varken çıkmak (kapat, sayfadaki bağlantılar, tarayıcının geri düğmesi ve yenileme) önce sorulur. "Yayınla" hep açıktır:
+ * kayıtlı taslak değişiklik olmadan da yayınlanır. İzlemenin başlangıcı kaydın formdaki değerleridir; kayıt
+ * kaydedilince imzası değişir ve formun yeni hâli başlangıç olur.
+ *
+ * Mağazanın siparişinde (../../panel/lib/store.ts `isStoreOrders`) kartların üstünde salt okunur özet durur
+ * (../../panel/store/OrderSummary.tsx: satırlar, tutarlar, müşteri, adres, durum, "Kargoya ver"); ödeme anında yazılan
+ * alanlar formda yoktur. Mağaza koleksiyonlarının tutar alanları kuruş girilir, altlarında para olarak yazılışı görünür.
  */
 export default async function RecordPage({ params }: Props) {
     const { perafly, session } = await requireSession();
@@ -145,65 +229,82 @@ export default async function RecordPage({ params }: Props) {
     const draft = page && collection.drafts && (status === "draft" || status === "changed");
     const shortcuts = quickLinks(collection.name, record);
 
-    const title = single ? label : record ? recordTitle(collection, record) : "Yeni kayıt";
-    const state = !record ? "Yeni" : status ? STATUS_LINE[status] : `Son değişiklik: ${dateLabel(record.updatedAt)}`;
-    const deleteText = `Kayıt kalıcı olarak silinir${status && status !== "draft" ? " ve siteden kalkar" : ""}. Bu işlem geri alınamaz.`;
-    const deleteQuestion = `"${title}" silinsin mi? ${deleteText}`;
+    // Mağazanın siparişi: üstte salt okunur özeti durur, ödeme anında yazılan alanları formda yoktur
+    const order = record && isStoreOrders(collection) ? record : null;
+    const orderNumber = order && typeof order.number === "number" && Number.isInteger(order.number) ? order.number : null;
+    const title = single ? label : record ? (orderNumber !== null ? T.orderTitle(orderNumber) : recordTitle(collection, record)) : T.newRecord;
+    const state = !record ? T.stateNew : status ? STATUS_LINE[status] : T.lastChange(dateLabel(record.updatedAt));
+    const deleteText = T.deleteText(Boolean(status && status !== "draft"));
+    const deleteQuestion = T.deleteQuestion(title, deleteText);
 
     // Sayfa düzenleyicisinin sakladığı alanlar (menü, üst ve alt bilgi, tema) ve sitenin gizlediği alanlar formda yoktur:
     // gönderilmedikleri için kayıt onlara dokunmaz
-    const hidden = new Set([...(collection.name === SETTINGS ? SETTINGS_BUILDER_FIELDS : []), ...(view.hidden ?? [])]);
+    const hidden = new Set([...(collection.name === SETTINGS ? SETTINGS_BUILDER_FIELDS : []), ...(order ? ORDER_SYSTEM_FIELDS : []), ...(view.hidden ?? [])]);
     const shown = collection.fields.filter((field) => !hidden.has(field.name));
+    // Mağazanın tutar alanları kuruş girilir; altlarında para olarak yazılışı görünür. Siparişin para birimi kendisindedir,
+    // öteki mağaza koleksiyonlarınınki mağazanın ayarındadır (okunamazsa API'nin varsayılanı)
+    const money = shown.some((field) => isMoneyField(collection, field))
+        ? isStoreOrders(collection) && typeof record?.currency === "string" && record.currency
+            ? record.currency
+            : ((await tolerate(storeSettings(), null))?.currency ?? "TRY")
+        : undefined;
     const byName = new Map(shown.map((field) => [field.name, field]));
-    const groups = formGroups(shown, view).map((group, index) => ({
+    const groups = formGroups(shown, view, UI_LANG).map((group, index) => ({
         id: `g-${index}`,
         label: group.label,
         fields: group.fields.flatMap((field) => byName.get(field) ?? [])
     }));
-    const anchors: Anchor[] = [...(shortcuts.length ? [{ id: "g-links", label: "Kısa yollar" }] : []), ...groups.map(({ id, label }) => ({ id, label })), ...(record ? [{ id: "g-record", label: "Kayıt" }] : [])];
+    const anchors: Anchor[] = [
+        ...(order ? [{ id: "g-order", label: T.order }] : []),
+        ...(shortcuts.length ? [{ id: "g-links", label: T.shortcuts }] : []),
+        ...groups.map(({ id, label }) => ({ id, label })),
+        ...(record ? [{ id: "g-record", label: T.record }] : []),
+    ];
+    // Formun yüklendiği değerlerin imzası: değişiklik izlemesi kayıt kaydedilince (değerleri değişince) yeniden başlar
+    const version = createHash("sha256").update(JSON.stringify(formValues(shown, record))).digest("base64url");
 
     const head = (
         <div className="pfc-head">
             {/* İşlem sürerken o da kapalıdır: art arda Enter ikinci bir kayıt başlatmaz */}
             {mayWrite ? (
-                <SubmitButton form={FORM} name="intent" value="save" className="pfc-default" tabIndex={-1} aria-hidden="true">
-                    Kaydet
+                <SubmitButton form={FORM} name="intent" value="save" className="pfc-default" tabIndex={-1} aria-hidden="true" whenChanged>
+                    {T.save}
                 </SubmitButton>
             ) : null}
             <Link className="pfc-head-close" href={close}>
-                {mayWrite ? "İptal" : "Kapat"}
+                {mayWrite ? T.cancel : T.close}
             </Link>
             <div className="pfc-head-titles">
                 <h1 className="pfc-head-title">{title}</h1>
                 <p className="pfc-head-state">{state}</p>
             </div>
             <div className="pfc-head-actions">
-                {mayDelete ? <ConfirmIconSubmit form={FORM} name="intent" value="delete" formNoValidate icon="trash" label="Sil" message={deleteQuestion} /> : null}
-                {live && page ? <HeadLink href={page} icon="external" label="Sitede gör" /> : null}
+                {mayDelete ? <ConfirmIconSubmit form={FORM} name="intent" value="delete" formNoValidate icon="trash" label={T.delete} message={deleteQuestion} /> : null}
+                {live && page ? <HeadLink href={page} icon="external" label={T.viewLive} /> : null}
                 {/* Uç çerez yazıp yönlendirir: gerçek bir gezinme olmalıdır */}
-                {draft ? <HeadLink href={`/admin/preview?collection=${encodeURIComponent(collection.name)}&record=${encodeURIComponent(ref)}`} icon="eye" label="Taslağı önizle" /> : null}
+                {draft ? <HeadLink href={`/admin/preview?collection=${encodeURIComponent(collection.name)}&record=${encodeURIComponent(ref)}`} icon="eye" label={T.previewDraft} /> : null}
                 {mayWrite || publishOnly ? (
                     <div className="pfc-head-submit">
                         {mayWrite ? (
                             collection.drafts ? (
                                 <>
-                                    <SubmitButton form={FORM} name="intent" value="save" variant="outline">
-                                        Taslağı kaydet
+                                    <SubmitButton form={FORM} name="intent" value="save" variant="outline" whenChanged>
+                                        {T.saveDraft}
                                     </SubmitButton>
                                     {mayPublish ? (
                                         <SubmitButton form={FORM} name="intent" value="publish">
-                                            Yayınla
+                                            {T.publish}
                                         </SubmitButton>
                                     ) : null}
                                 </>
                             ) : (
-                                <SubmitButton form={FORM} name="intent" value="save">
-                                    Kaydet
+                                <SubmitButton form={FORM} name="intent" value="save" whenChanged>
+                                    {T.save}
                                 </SubmitButton>
                             )
                         ) : (
                             <SubmitButton form={FORM} name="intent" value="publish">
-                                Yayınla
+                                {T.publish}
                             </SubmitButton>
                         )}
                     </div>
@@ -213,15 +314,17 @@ export default async function RecordPage({ params }: Props) {
     );
 
     return (
-        <Sheet label={`${label}: ${title}`} layout="editor" head={head} aside={<AnchorNav anchors={anchors} label="Kartlar" />}>
+        <Sheet label={`${label}: ${title}`} layout="editor" head={head} aside={<AnchorNav anchors={anchors} label={T.cards} />}>
             <div className="pfa-sheet-col">
+                {/* Formun dışında: "Kargoya ver" penceresi kendi formunu taşır, iki form iç içe girmez */}
+                {order ? <OrderSummary record={order} mayShip={can(grants, collection.name, "update")} /> : null}
                 {/* Anahtar her kayda kendi form durumunu verir */}
-                <ActionForm id={FORM} action={submitRecord} className="pfc-form" key={`${collection.name}/${ref}`}>
+                <ActionForm id={FORM} action={submitRecord} className="pfc-form" key={`${collection.name}/${ref}`} track={mayWrite ? version : undefined}>
                     <input type="hidden" name="collection" value={collection.name} />
                     <input type="hidden" name="record" value={ref} />
                     <div className="pfc-cards">
                         {shortcuts.length ? (
-                            <Card id="g-links" title="Kısa yollar">
+                            <Card id="g-links" title={T.shortcuts}>
                                 <div className="pfc-links">
                                     {shortcuts.map((link) => (
                                         <a key={link.href} className="pfs-btn pfs-btn-outline pfs-btn-upper" href={link.href} {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
@@ -233,7 +336,7 @@ export default async function RecordPage({ params }: Props) {
                         ) : null}
                         {groups.map((group, index) => (
                             <Card key={group.id} id={group.id} title={group.label}>
-                                {index === 0 && !mayWrite ? <Notice kind="info">Rolünüz bu kaydı okuyabilir ama değiştiremez.</Notice> : null}
+                                {index === 0 && !mayWrite ? <Notice kind="info">{T.readOnly}</Notice> : null}
                                 {group.fields.map((field) => {
                                     // Kartın tek alanı kartın adını taşıyorsa ad yinelenmez ("Metin" kartında "Metin")
                                     const named = group.fields.length === 1 && !field.required && fieldLabel(field) === group.label;
@@ -248,11 +351,14 @@ export default async function RecordPage({ params }: Props) {
                                             disabled={!mayWrite}
                                             mayUpload={canMedia(grants, true)}
                                             labelHidden={named}
+                                            money={money && isMoneyField(collection, field) ? money : undefined}
                                         />
                                     ) : (
                                         <div className="pfc-field" key={field.name}>
                                             {named ? null : <span className="pfc-label">{fieldLabel(field)}</span>}
-                                            <p className="pfc-studio">{summary(record?.[field.name])}. Bu türdeki alan panelde düzenlenemez; kayıt onu olduğu gibi bırakır.</p>
+                                            <p className="pfc-studio">
+                                                {summary(record?.[field.name])}. {T.notEditable}
+                                            </p>
                                             {field.help ? <p className="pfc-help">{field.help}</p> : null}
                                         </div>
                                     );
@@ -260,16 +366,16 @@ export default async function RecordPage({ params }: Props) {
                             </Card>
                         ))}
                         {record ? (
-                            <Card id="g-record" title="Kayıt">
+                            <Card id="g-record" title={T.record}>
                                 <dl className="pfc-meta">
                                     <div>
-                                        <dt>Oluşturuldu</dt>
+                                        <dt>{T.created}</dt>
                                         <dd>
                                             <time dateTime={record.createdAt}>{dateLabel(record.createdAt)}</time>
                                         </dd>
                                     </div>
                                     <div>
-                                        <dt>Son değişiklik</dt>
+                                        <dt>{T.updated}</dt>
                                         <dd>
                                             <time dateTime={record.updatedAt}>{dateLabel(record.updatedAt)}</time>
                                         </dd>
@@ -279,20 +385,20 @@ export default async function RecordPage({ params }: Props) {
                                 {mayUnpublish ? (
                                     <div className="pfc-zone">
                                         <p className="pfc-zone-text">
-                                            <span className="pfc-zone-title">Yayından kaldır.</span> Kayıt siteden kalkar, taslak olarak durur.
+                                            <span className="pfc-zone-title">{T.unpublishTitle}</span> {T.unpublishText}
                                         </p>
                                         <SubmitButton name="intent" value="unpublish" variant="outline" formNoValidate>
-                                            Yayından kaldır
+                                            {T.unpublish}
                                         </SubmitButton>
                                     </div>
                                 ) : null}
                                 {mayDelete ? (
                                     <div className="pfc-zone">
                                         <p className="pfc-zone-text">
-                                            <span className="pfc-zone-title">Sil.</span> {deleteText}
+                                            <span className="pfc-zone-title">{T.deleteTitle}</span> {deleteText}
                                         </p>
                                         <ConfirmSubmit name="intent" value="delete" solid formNoValidate message={deleteQuestion}>
-                                            Bu kaydı sil
+                                            {T.deleteRecord}
                                         </ConfirmSubmit>
                                     </div>
                                 ) : null}

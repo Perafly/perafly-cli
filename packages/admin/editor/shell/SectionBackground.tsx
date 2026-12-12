@@ -23,12 +23,94 @@
  */
 import { useId, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { videoSource } from "../../core/video";
-import { ARTS, FILTERS, THEME_PAINT, filterCss, type BlockLook, type FilterKey } from "../../core/look";
+import { ARTS, THEME_PAINT, arts, filterCss, filters, type BlockLook, type FilterKey } from "../../core/look";
 import { safeSrc } from "../../core/url";
 import { Backdrop } from "../../react/Backdrop";
 import { phaseText, useImageUpload } from "../fields/upload";
 import { Icon } from "../icons";
 import { Button, ColorField, IconButton, Notice, Row, Segmented, Slider, Spinner, TextBox, type Palette } from "./ui";
+import { UI_LANG } from "../lang";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    image: "Görsel",
+    video: "Video",
+    art: "Sanat",
+    kind: "Arka planın türü",
+    addImage: "Görsel ekle",
+    width: "Arka plan genişliği",
+    full: "Boydan boya",
+    inset: "İçe çekik",
+    overlay: "Karartma",
+    overlayInfo: "Arka planın üstüne bölümün zemin renginde serilen örtü: bölümdeki yazı arka planın üstünde okunur kalsın.",
+    broken: "Önizleme açılamadı",
+    focal: "Odak noktası",
+    focalValue: (x: number, y: number) => `Yatay %${x}, dikey %${y}`,
+    focalHint: "Odak noktası için görsele tıklayın",
+    replace: "Değiştir",
+    removeImage: "Görseli kaldır",
+    uploading: "Yükleniyor…",
+    none: "Yok",
+    filter: "Süzgeç",
+    filterAmount: "Süzgeç gücü",
+    badUrl: "Adres https:// ile ya da sitedeki bir yolla (/…) başlamalı.",
+    frameUrl: "YouTube ve Vimeo bağlantıları arka planda oynatılamaz: videonun .mp4 ya da .webm dosyasının adresini yazın.",
+    notVideo: "Bu adres bir video dosyası değil: .mp4 ya da .webm ile biten bir adres yazın.",
+    videoUrl: "Video adresi",
+    videoHint: "Bir .mp4 ya da .webm dosyasının adresi: https://… ya da sitede /…",
+    videoNote: "Video sessiz ve döngüde oynar. Hareketi azaltmak isteyen ziyaretçiler kapak görselini görür.",
+    addCover: "Kapak görseli ekle",
+    pattern: "Desen",
+    color1: "Renk 1",
+    color2: "Renk 2",
+    themeColor: "Temanın rengine dön",
+    colorNote: "Değiştirmediğiniz renk bölümün renk temasından gelir: tema değişince o da değişir.",
+    speed: "Hız",
+    speedInfo: "Sıfırda desen durur.",
+    scale: "Ölçek",
+  },
+  en: {
+    image: "Image",
+    video: "Video",
+    art: "Pattern",
+    kind: "Background type",
+    addImage: "Add image",
+    width: "Background width",
+    full: "Full width",
+    inset: "Inset",
+    overlay: "Overlay",
+    overlayInfo: "A layer in the section's background color laid over the background, so the section's text stays readable on top of it.",
+    broken: "The preview couldn't be loaded",
+    focal: "Focal point",
+    focalValue: (x: number, y: number) => `Horizontal ${x}%, vertical ${y}%`,
+    focalHint: "Click the image to set the focal point",
+    replace: "Replace",
+    removeImage: "Remove image",
+    uploading: "Uploading…",
+    none: "None",
+    filter: "Filter",
+    filterAmount: "Filter strength",
+    badUrl: "The URL must start with https:// or be a path on the site (/…).",
+    frameUrl: "YouTube and Vimeo links can't play as a background: enter the URL of the video's .mp4 or .webm file.",
+    notVideo: "This URL isn't a video file: enter a URL ending in .mp4 or .webm.",
+    videoUrl: "Video URL",
+    videoHint: "The URL of an .mp4 or .webm file: https://… or /… on the site",
+    videoNote: "The video plays muted and on a loop. Visitors who prefer reduced motion see the cover image.",
+    addCover: "Add cover image",
+    pattern: "Pattern",
+    color1: "Color 1",
+    color2: "Color 2",
+    themeColor: "Use the theme color",
+    colorNote: "A color you don't change comes from the section's color theme and changes with it.",
+    speed: "Speed",
+    speedInfo: "At zero, the pattern stands still.",
+    scale: "Scale",
+  },
+});
+
+/** Sanat desenleri, adları arayüzün dilinde */
+const ART_TILES = arts(UI_LANG);
 
 const clampPercent = (value: number): number => Math.round(Math.min(100, Math.max(0, value)));
 
@@ -54,9 +136,9 @@ export interface SectionBackgroundProps {
 type Kind = "image" | "video" | "art";
 
 const KINDS: readonly { value: Kind; label: string }[] = [
-  { value: "image", label: "Görsel" },
-  { value: "video", label: "Video" },
-  { value: "art", label: "Sanat" },
+  { value: "image", label: T.image },
+  { value: "video", label: T.video },
+  { value: "art", label: T.art },
 ];
 
 const kindOf = (look: BlockLook): Kind => (look.media === "video" ? "video" : look.media === "art" ? "art" : "image");
@@ -78,10 +160,10 @@ export function SectionBackground({ look, onLook, palette }: SectionBackgroundPr
 
   return (
     <div className="pfn-bg">
-      <Segmented block label="Arka planın türü" value={tab} onChange={choose} options={KINDS} />
+      <Segmented block label={T.kind} value={tab} onChange={choose} options={KINDS} />
       {tab === "image" ? (
         <>
-          <ImageCard look={look} onLook={onLook} addLabel="Görsel ekle" />
+          <ImageCard look={look} onLook={onLook} addLabel={T.addImage} />
           {look.image ? <FilterTiles look={look} onLook={onLook} /> : null}
         </>
       ) : tab === "video" ? (
@@ -91,20 +173,20 @@ export function SectionBackground({ look, onLook, palette }: SectionBackgroundPr
       )}
       {filled ? (
         <>
-          <Row label="Arka plan genişliği" stack>
+          <Row label={T.width} stack>
             <Segmented
               block
-              label="Arka plan genişliği"
+              label={T.width}
               value={look.inset ? "inset" : "full"}
               onChange={(value) => onLook({ inset: value === "inset" ? true : undefined })}
               options={[
-                { value: "full", label: "Boydan boya", icon: "full-bleed" },
-                { value: "inset", label: "İçe çekik", icon: "inset" },
+                { value: "full", label: T.full, icon: "full-bleed" },
+                { value: "inset", label: T.inset, icon: "inset" },
               ]}
             />
           </Row>
-          <Row label="Karartma" stack info="Arka planın üstüne bölümün zemin renginde serilen örtü: bölümdeki yazı arka planın üstünde okunur kalsın.">
-            <Slider label="Karartma" min={0} max={100} unit="%" value={look.overlay ?? 0} onChange={(value) => onLook({ overlay: value })} />
+          <Row label={T.overlay} stack info={T.overlayInfo}>
+            <Slider label={T.overlay} min={0} max={100} unit="%" value={look.overlay ?? 0} onChange={(value) => onLook({ overlay: value })} />
           </Row>
         </>
       ) : null}
@@ -148,18 +230,18 @@ function ImageCard({ look, onLook, addLabel }: { look: BlockLook; onLook: OnLook
             {broken === src ? (
               <span className="pfn-bg-broken">
                 <Icon name="image" size={20} />
-                Önizleme açılamadı
+                {T.broken}
               </span>
             ) : (
               <div
                 className="pfn-bg-frame"
                 role="slider"
                 tabIndex={0}
-                aria-label="Odak noktası"
+                aria-label={T.focal}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={x}
-                aria-valuetext={`Yatay %${x}, dikey %${y}`}
+                aria-valuetext={T.focalValue(x, y)}
                 onPointerDown={(event) => {
                   if (event.button !== 0) return;
                   event.preventDefault();
@@ -191,19 +273,19 @@ function ImageCard({ look, onLook, addLabel }: { look: BlockLook; onLook: OnLook
             <span className="pfn-bg-name" title={src}>
               {fileName(src)}
             </span>
-            <span className="pfn-bg-hint">Odak noktası için görsele tıklayın</span>
+            <span className="pfn-bg-hint">{T.focalHint}</span>
           </div>
           <div className="pfn-bg-actions">
             <Button variant="ghost" size="sm" upper onClick={upload.open} busy={upload.busy}>
-              Değiştir
+              {T.replace}
             </Button>
-            <IconButton icon="trash" label="Görseli kaldır" tone="danger" size="sm" tip="top" disabled={upload.busy} onClick={() => onLook({ image: undefined })} />
+            <IconButton icon="trash" label={T.removeImage} tone="danger" size="sm" tip="top" disabled={upload.busy} onClick={() => onLook({ image: undefined })} />
           </div>
         </div>
       ) : (
         <button type="button" className="pfn-bg-add" onClick={upload.open} disabled={upload.busy} aria-busy={upload.busy || undefined}>
           {upload.busy ? <Spinner size={20} /> : <Icon name="plus" size={20} />}
-          <span>{upload.busy ? "Yükleniyor…" : addLabel}</span>
+          <span>{upload.busy ? T.uploading : addLabel}</span>
         </button>
       )}
       {upload.error ? (
@@ -227,7 +309,7 @@ const RING: CSSProperties = { boxShadow: "inset 0 0 0 2px var(--pfs-blue)" };
 /** Görseli olmayan videonun süzgeç karoları: süzgecin etkisi renkli bir örnekte görünür */
 const SAMPLE = "linear-gradient(135deg, #f2b33d, #e8553f 45%, #3a8fd6)";
 
-const FILTER_TILES: readonly { key: FilterKey | null; label: string }[] = [{ key: null, label: "Yok" }, ...FILTERS];
+const FILTER_TILES: readonly { key: FilterKey | null; label: string }[] = [{ key: null, label: T.none }, ...filters(UI_LANG)];
 
 /** Süzgeç karoları (görselle ya da kapakla çizilir) ve seçili süzgecin gücü */
 function FilterTiles({ look, onLook }: { look: BlockLook; onLook: OnLook }) {
@@ -235,8 +317,8 @@ function FilterTiles({ look, onLook }: { look: BlockLook; onLook: OnLook }) {
   const position = `${look.focalX ?? 50}% ${look.focalY ?? 50}%`;
   return (
     <>
-      <Row label="Süzgeç" stack>
-        <div className="pfn-presets" role="group" aria-label="Süzgeç">
+      <Row label={T.filter} stack>
+        <div className="pfn-presets" role="group" aria-label={T.filter}>
           {FILTER_TILES.map(({ key, label }) => {
             const on = (look.filter ?? null) === key;
             // Küçük karoda tam bulanıklık görseli siler: karo süzgecin türünü gösterir, gücünü değil
@@ -258,8 +340,8 @@ function FilterTiles({ look, onLook }: { look: BlockLook; onLook: OnLook }) {
         </div>
       </Row>
       {look.filter ? (
-        <Row label="Süzgeç gücü" stack>
-          <Slider label="Süzgeç gücü" min={1} max={100} unit="%" value={look.filterAmount ?? 100} onChange={(value) => onLook({ filterAmount: value })} />
+        <Row label={T.filterAmount} stack>
+          <Slider label={T.filterAmount} min={1} max={100} unit="%" value={look.filterAmount ?? 100} onChange={(value) => onLook({ filterAmount: value })} />
         </Row>
       ) : null}
     </>
@@ -270,11 +352,11 @@ function FilterTiles({ look, onLook }: { look: BlockLook; onLook: OnLook }) {
 
 /** Adres arka planda oynatılamıyorsa nedeni; oynatılabiliyorsa `null`. Kural Video bloğununkidir (`videoSource`) */
 const videoIssue = (text: string): string | null => {
-  if (!safeSrc(text)) return "Adres https:// ile ya da sitedeki bir yolla (/…) başlamalı.";
+  if (!safeSrc(text)) return T.badUrl;
   const source = videoSource(text);
   if (source?.kind === "file") return null;
-  if (source?.kind === "frame") return "YouTube ve Vimeo bağlantıları arka planda oynatılamaz: videonun .mp4 ya da .webm dosyasının adresini yazın.";
-  return "Bu adres bir video dosyası değil: .mp4 ya da .webm ile biten bir adres yazın.";
+  if (source?.kind === "frame") return T.frameUrl;
+  return T.notVideo;
 };
 
 function VideoTab({ look, onLook }: { look: BlockLook; onLook: OnLook }) {
@@ -306,14 +388,14 @@ function VideoTab({ look, onLook }: { look: BlockLook; onLook: OnLook }) {
 
   return (
     <>
-      <Row label="Video adresi" stack htmlFor={`${id}-video`} hint="Bir .mp4 ya da .webm dosyasının adresi: https://… ya da sitede /…">
+      <Row label={T.videoUrl} stack htmlFor={`${id}-video`} hint={T.videoHint}>
         <div onBlur={commit}>
           <TextBox
             id={`${id}-video`}
             type="url"
             icon="link"
             value={draft ?? saved}
-            label="Video adresi"
+            label={T.videoUrl}
             placeholder="https://…/video.mp4"
             invalid={issue !== null}
             native
@@ -327,8 +409,8 @@ function VideoTab({ look, onLook }: { look: BlockLook; onLook: OnLook }) {
         </div>
       </Row>
       {issue ? <Notice kind="error">{issue}</Notice> : null}
-      <p className="pfn-note">Video sessiz ve döngüde oynar. Hareketi azaltmak isteyen ziyaretçiler kapak görselini görür.</p>
-      <ImageCard look={look} onLook={onLook} addLabel="Kapak görseli ekle" />
+      <p className="pfn-note">{T.videoNote}</p>
+      <ImageCard look={look} onLook={onLook} addLabel={T.addCover} />
       {look.video || look.image ? <FilterTiles look={look} onLook={onLook} /> : null}
     </>
   );
@@ -366,8 +448,8 @@ function ArtTab({ look, onLook, palette }: { look: BlockLook; onLook: OnLook; pa
   const themed = (index: number): string => (palette?.length ? `@${index + 1}` : "");
   return (
     <>
-      <div className="pfn-presets" role="group" aria-label="Desen">
-        {ARTS.map(({ key, label }) => {
+      <div className="pfn-presets" role="group" aria-label={T.pattern}>
+        {ART_TILES.map(({ key, label }) => {
           const on = look.art === key;
           return (
             <button key={key} type="button" className="pfn-preset" aria-pressed={on} style={on ? RING : undefined} onClick={() => onLook({ media: "art", art: key })}>
@@ -381,20 +463,20 @@ function ArtTab({ look, onLook, palette }: { look: BlockLook; onLook: OnLook; pa
           );
         })}
       </div>
-      <Row label="Renk 1">
-        <ColorField label="Renk 1" value={look.artColor ?? themed(paint.ac)} palette={palette} onChange={(value) => onLook({ artColor: value || undefined })} />
-        {look.artColor ? <IconButton icon="refresh" label="Temanın rengine dön" size="sm" tip="top" onClick={() => onLook({ artColor: undefined })} /> : null}
+      <Row label={T.color1}>
+        <ColorField label={T.color1} value={look.artColor ?? themed(paint.ac)} palette={palette} onChange={(value) => onLook({ artColor: value || undefined })} />
+        {look.artColor ? <IconButton icon="refresh" label={T.themeColor} size="sm" tip="top" onClick={() => onLook({ artColor: undefined })} /> : null}
       </Row>
-      <Row label="Renk 2">
-        <ColorField label="Renk 2" value={look.artColor2 ?? themed(paint.fg)} palette={palette} onChange={(value) => onLook({ artColor2: value || undefined })} />
-        {look.artColor2 ? <IconButton icon="refresh" label="Temanın rengine dön" size="sm" tip="top" onClick={() => onLook({ artColor2: undefined })} /> : null}
+      <Row label={T.color2}>
+        <ColorField label={T.color2} value={look.artColor2 ?? themed(paint.fg)} palette={palette} onChange={(value) => onLook({ artColor2: value || undefined })} />
+        {look.artColor2 ? <IconButton icon="refresh" label={T.themeColor} size="sm" tip="top" onClick={() => onLook({ artColor2: undefined })} /> : null}
       </Row>
-      <p className="pfn-note">Değiştirmediğiniz renk bölümün renk temasından gelir: tema değişince o da değişir.</p>
-      <Row label="Hız" stack info="Sıfırda desen durur.">
-        <Slider label="Hız" min={0} max={200} unit="%" value={look.artSpeed ?? 100} onChange={(value) => onLook({ artSpeed: value })} />
+      <p className="pfn-note">{T.colorNote}</p>
+      <Row label={T.speed} stack info={T.speedInfo}>
+        <Slider label={T.speed} min={0} max={200} unit="%" value={look.artSpeed ?? 100} onChange={(value) => onLook({ artSpeed: value })} />
       </Row>
-      <Row label="Ölçek" stack>
-        <Slider label="Ölçek" min={50} max={200} unit="%" value={look.artScale ?? 100} onChange={(value) => onLook({ artScale: value })} />
+      <Row label={T.scale} stack>
+        <Slider label={T.scale} min={50} max={200} unit="%" value={look.artScale ?? 100} onChange={(value) => onLook({ artScale: value })} />
       </Row>
     </>
   );

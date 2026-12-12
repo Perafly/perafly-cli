@@ -12,7 +12,7 @@
  * değişen ayarlar (kırpma ve görseli, çerçeve ve köşesi) tek yamada gider.
  */
 import { useState, type ReactNode } from "react";
-import { EFFECTS, FITS, IMAGE_BLENDS, MAX_RADIUS, SHAPES, SHAPE_RATIOS, formatCrop, parseCrop, parseRadii, uniformRadius, type Crop, type ImageProps } from "../../core/image";
+import { MAX_RADIUS, SHAPE_RATIOS, effects, fits, formatCrop, imageBlends, parseCrop, parseRadii, shapes, uniformRadius, type Crop, type ImageProps } from "../../core/image";
 import { normalizeProps } from "../../core/normalize";
 import type { AnyMeta, Props } from "../../core/types";
 import { safeSrc } from "../../core/url";
@@ -22,6 +22,87 @@ import { CropShade, ImageCrop } from "./ImageCrop";
 import { EffectView, ShapeGlyph, ShapeView } from "./ImageViews";
 import { Button, ColorField, DrillRow, Group, IconButton, NumberBox, Row, Segmented, SelectBox, Slider, Toggle, type Palette } from "./ui";
 import "./image.css";
+import { UI_LANG } from "../lang";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    sameCorners: "Bütün köşeler aynı",
+    eachCorner: "Köşeler ayrı ayrı",
+    topLeft: "Sol üst",
+    topRight: "Sağ üst",
+    bottomLeft: "Sol alt",
+    bottomRight: "Sağ alt",
+    corner: (where: string) => `${where} köşe`,
+    broken: "Önizleme açılamadı",
+    noImage: "Görsel yok: İçerik sekmesinden ekleyin",
+    noFile: "Görsel seçilmedi",
+    cropped: "Kırpıldı",
+    removeCrop: "Kırpmayı kaldır",
+    edit: "Görseli düzenle",
+    image: "Görsel",
+    fit: "Yerleşim",
+    shape: "Şekil",
+    stretch: "Uzat",
+    stretchInfo: "Şekil kendi oranını bırakır, bloğun kutusuna gerilir.",
+    corners: "Köşeler",
+    radius: "Köşe yarıçapı",
+    line: "Çerçeve",
+    lineInfo: "Görselin çevresinde ince bir çizgi.",
+    effect: "Görsel efekti",
+    tint: "Kaplama",
+    tintInfo: "Görselin üstüne bir renk serer; ne kadar örteceği opaklıktadır.",
+    color: "Renk",
+    tintColor: "Kaplamanın rengi",
+    opacity: "Opaklık",
+    tintOpacity: "Kaplamanın opaklığı",
+    blend: "Karışım modu",
+    zoom: "Büyütme",
+    zoomInfo: "Sitede görsele tıklanınca görsel tam ekranda açılır; Escape ya da dışına tıklamak kapatır.",
+    linked: "Görselin bağlantısı var: tıklanınca bağlantıya gider, büyütülmez.",
+  },
+  en: {
+    sameCorners: "All corners the same",
+    eachCorner: "Each corner separately",
+    topLeft: "Top left",
+    topRight: "Top right",
+    bottomLeft: "Bottom left",
+    bottomRight: "Bottom right",
+    corner: (where: string) => `${where} corner`,
+    broken: "The preview couldn't be loaded",
+    noImage: "No image: add one in the Content tab",
+    noFile: "No image selected",
+    cropped: "Cropped",
+    removeCrop: "Remove crop",
+    edit: "Edit image",
+    image: "Image",
+    fit: "Fit",
+    shape: "Shape",
+    stretch: "Stretch",
+    stretchInfo: "The shape drops its own ratio and stretches to fill the block's box.",
+    corners: "Corners",
+    radius: "Corner radius",
+    line: "Border",
+    lineInfo: "A thin line around the image.",
+    effect: "Image effect",
+    tint: "Overlay",
+    tintInfo: "Lays a color over the image; the opacity sets how much it covers.",
+    color: "Color",
+    tintColor: "Overlay color",
+    opacity: "Opacity",
+    tintOpacity: "Overlay opacity",
+    blend: "Blend mode",
+    zoom: "Enlarge on click",
+    zoomInfo: "On the site, clicking the image opens it full screen; Escape or a click outside closes it.",
+    linked: "The image has a link: clicking it follows the link instead of enlarging it.",
+  },
+});
+
+/** Yerleşimler, şekiller, efektler ve karışım kipleri, adları arayüzün dilinde */
+const FITS = fits(UI_LANG);
+const SHAPES = shapes(UI_LANG);
+const EFFECTS = effects(UI_LANG);
+const IMAGE_BLENDS = imageBlends(UI_LANG);
 
 export interface ImageDesignProps {
   /** Bloğun türü: ayarları onun alanlarına göre okunur */
@@ -41,16 +122,16 @@ type View = "main" | "effect" | "shape";
 const FIRST_TINT = "#000000";
 
 const CORNER_MODES = [
-  { value: "all", label: "Bütün köşeler aynı", icon: "square" },
-  { value: "each", label: "Köşeler ayrı ayrı", icon: "fill" },
+  { value: "all", label: T.sameCorners, icon: "square" },
+  { value: "each", label: T.eachCorner, icon: "fill" },
 ] as const;
 
 /** Köşe kutuları ekrandaki yerleriyle; `index` köşenin `radii`'deki sırasıdır (sol üst, sağ üst, sağ alt, sol alt) */
 const CORNER_BOXES = [
-  { index: 0, label: "Sol üst" },
-  { index: 1, label: "Sağ üst" },
-  { index: 3, label: "Sol alt" },
-  { index: 2, label: "Sağ alt" },
+  { index: 0, label: T.topLeft },
+  { index: 1, label: T.topRight },
+  { index: 3, label: T.bottomLeft },
+  { index: 2, label: T.bottomRight },
 ] as const;
 
 /** Alt görünümden dönülünce odak, onu açan satıra döner */
@@ -86,18 +167,18 @@ function ImageCard({ src, name, crop, onEdit, onClear }: { src: string; name: st
         ) : (
           <span className="pfn-img-none">
             <Icon name="image" size={20} />
-            {src ? "Önizleme açılamadı" : "Görsel yok: İçerik sekmesinden ekleyin"}
+            {src ? T.broken : T.noImage}
           </span>
         )}
       </div>
       <div className="pfn-img-card-foot">
         <span className="pfn-img-name" title={name}>
-          <span className="pfn-img-file">{name || "Görsel seçilmedi"}</span>
-          {crop ? <span className="pfn-img-tag">Kırpıldı</span> : null}
+          <span className="pfn-img-file">{name || T.noFile}</span>
+          {crop ? <span className="pfn-img-tag">{T.cropped}</span> : null}
         </span>
-        {crop ? <IconButton icon="refresh" label="Kırpmayı kaldır" size="sm" tip="top" onClick={onClear} /> : null}
+        {crop ? <IconButton icon="refresh" label={T.removeCrop} size="sm" tip="top" onClick={onClear} /> : null}
         <Button variant="light" size="sm" icon="pencil" disabled={!shown} onClick={onEdit}>
-          Görseli düzenle
+          {T.edit}
         </Button>
       </div>
     </div>
@@ -147,16 +228,16 @@ export function ImageDesign({ def, props, onProps, palette, idPrefix }: ImageDes
 
   return (
     <div className="pfn-img">
-      <Group title="Görsel">
+      <Group title={T.image}>
         <ImageCard src={src} name={fileName(values.image.src)} crop={crop} onEdit={() => setCropping(true)} onClear={() => set({ crop: "", cropSrc: "" })} />
         <div className="pfn-img-fits">
-          <Segmented block label="Yerleşim" options={FITS} value={values.fit} onChange={(fit) => set({ fit })} />
+          <Segmented block label={T.fit} options={FITS} value={values.fit} onChange={(fit) => set({ fit })} />
         </div>
         {values.fit === "shape" ? (
           <>
             <div ref={refocus("shape")}>
               <DrillRow
-                label="Şekil"
+                label={T.shape}
                 value={
                   <span className="pfn-img-drill-value">
                     <ShapeGlyph path={shape.path} ratio={shapeRatio} size={16} />
@@ -166,22 +247,22 @@ export function ImageDesign({ def, props, onProps, palette, idPrefix }: ImageDes
                 onClick={() => setView("shape")}
               />
             </div>
-            <Row label="Uzat" htmlFor={ids.stretch} info="Şekil kendi oranını bırakır, bloğun kutusuna gerilir.">
-              <Toggle id={ids.stretch} label="Uzat" checked={values.stretch} onChange={(stretch) => set({ stretch })} />
+            <Row label={T.stretch} htmlFor={ids.stretch} info={T.stretchInfo}>
+              <Toggle id={ids.stretch} label={T.stretch} checked={values.stretch} onChange={(stretch) => set({ stretch })} />
             </Row>
           </>
         ) : (
           <>
-            <Row label="Köşeler">
+            <Row label={T.corners}>
               <Segmented
                 size="sm"
                 iconOnly
-                label="Köşeler"
+                label={T.corners}
                 options={CORNER_MODES}
                 value={radii ? "each" : "all"}
                 onChange={(mode) => set(mode === "each" ? { radii: [uniform, uniform, uniform, uniform].join(" ") } : { radii: "", radius: radii ? radii[0] : uniform })}
               />
-              {radii ? null : <NumberBox label="Köşe yarıçapı" unit="px" min={0} max={MAX_RADIUS} width={72} value={uniform} onChange={(radius) => set({ radius })} />}
+              {radii ? null : <NumberBox label={T.radius} unit="px" min={0} max={MAX_RADIUS} width={72} value={uniform} onChange={(radius) => set({ radius })} />}
             </Row>
             {radii ? (
               <div className="pfn-img-radii">
@@ -191,7 +272,7 @@ export function ImageDesign({ def, props, onProps, palette, idPrefix }: ImageDes
                       {corner.label}
                     </span>
                     <NumberBox
-                      label={`${corner.label} köşe`}
+                      label={T.corner(corner.label)}
                       unit="px"
                       min={0}
                       max={MAX_RADIUS}
@@ -202,38 +283,38 @@ export function ImageDesign({ def, props, onProps, palette, idPrefix }: ImageDes
                 ))}
               </div>
             ) : null}
-            <Row label="Çerçeve" htmlFor={ids.line} info="Görselin çevresinde ince bir çizgi.">
+            <Row label={T.line} htmlFor={ids.line} info={T.lineInfo}>
               {/* Köşe eski davranıştaysa (çerçeveyle gelen 16 px) yerinde kalsın: çizgi kalkınca köşe değişmez */}
-              <Toggle id={ids.line} label="Çerçeve" checked={values.rounded} onChange={(rounded) => set(values.radius < 0 ? { rounded, radius: uniform } : { rounded })} />
+              <Toggle id={ids.line} label={T.line} checked={values.rounded} onChange={(rounded) => set(values.radius < 0 ? { rounded, radius: uniform } : { rounded })} />
             </Row>
           </>
         )}
         <div ref={refocus("effect")}>
-          <DrillRow label="Görsel efekti" value={effect.label} onClick={() => setView("effect")} />
+          <DrillRow label={T.effect} value={effect.label} onClick={() => setView("effect")} />
         </div>
-        <Row label="Kaplama" htmlFor={ids.tint} info="Görselin üstüne bir renk serer; ne kadar örteceği opaklıktadır.">
-          <Toggle id={ids.tint} label="Kaplama" checked={values.overlay !== ""} onChange={(on) => set({ overlay: on ? FIRST_TINT : "" })} />
+        <Row label={T.tint} htmlFor={ids.tint} info={T.tintInfo}>
+          <Toggle id={ids.tint} label={T.tint} checked={values.overlay !== ""} onChange={(on) => set({ overlay: on ? FIRST_TINT : "" })} />
         </Row>
         {values.overlay !== "" ? (
           <>
-            <Row label="Renk">
-              <ColorField label="Kaplamanın rengi" value={values.overlay} palette={palette} onChange={(overlay) => set({ overlay })} />
+            <Row label={T.color}>
+              <ColorField label={T.tintColor} value={values.overlay} palette={palette} onChange={(overlay) => set({ overlay })} />
             </Row>
-            <Row label="Opaklık">
-              <Slider label="Kaplamanın opaklığı" min={0} max={100} unit="%" value={values.overlayOpacity} onChange={(overlayOpacity) => set({ overlayOpacity })} />
+            <Row label={T.opacity}>
+              <Slider label={T.tintOpacity} min={0} max={100} unit="%" value={values.overlayOpacity} onChange={(overlayOpacity) => set({ overlayOpacity })} />
             </Row>
-            <Row label="Karışım modu">
-              <SelectBox label="Karışım modu" value={values.blend} options={IMAGE_BLENDS} onChange={(blend) => set({ blend })} />
+            <Row label={T.blend}>
+              <SelectBox label={T.blend} value={values.blend} options={IMAGE_BLENDS} onChange={(blend) => set({ blend })} />
             </Row>
           </>
         ) : null}
         <Row
-          label="Büyütme"
+          label={T.zoom}
           htmlFor={ids.zoom}
-          info="Sitede görsele tıklanınca görsel tam ekranda açılır; Escape ya da dışına tıklamak kapatır."
-          hint={linked ? "Görselin bağlantısı var: tıklanınca bağlantıya gider, büyütülmez." : undefined}
+          info={T.zoomInfo}
+          hint={linked ? T.linked : undefined}
         >
-          <Toggle id={ids.zoom} label="Büyütme" checked={values.lightbox && !linked} disabled={linked} onChange={(lightbox) => set({ lightbox })} />
+          <Toggle id={ids.zoom} label={T.zoom} checked={values.lightbox && !linked} disabled={linked} onChange={(lightbox) => set({ lightbox })} />
         </Row>
       </Group>
       {cropping && src ? (

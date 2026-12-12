@@ -8,6 +8,7 @@ import { cache } from "react";
 import * as config from "@site/config";
 import type { SiteConfig } from "../../contract";
 import { resolveNav, type CollectionView, type NavSection, type ResolvedNav } from "../../core/admin";
+import { UI_LANG } from "../../i18n";
 import { PAGES } from "../../pages/admin";
 import { readableCollections } from "./load";
 
@@ -23,6 +24,7 @@ export const viewOf = (collection: string): CollectionView => site.VIEWS?.[colle
 
 /**
  * Oturumdaki rolün gördüğü kenar çubuğu: sitenin bölümleri, rolün okuyabildiği koleksiyonlarla. Sayfa düzenleyicisinin
- * koleksiyonu burada görünmez: kendi ekranı vardır (/admin/pages). İstek başına bir kez çözülür.
+ * koleksiyonu burada görünmez: kendi ekranı vardır (/admin/pages). İstek başına bir kez çözülür. Panelin koyduğu bölüm
+ * adı ("İçerik") arayüzün dilindedir.
  */
-export const adminNav = cache(async (): Promise<ResolvedNav> => resolveNav(NAV, await readableCollections(), [PAGES]));
+export const adminNav = cache(async (): Promise<ResolvedNav> => resolveNav(NAV, await readableCollections(), [PAGES], UI_LANG));

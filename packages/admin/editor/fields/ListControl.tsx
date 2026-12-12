@@ -18,6 +18,32 @@ import { Icon, type IconName } from "../icons";
 import { Button, IconButton } from "../shell/ui";
 import { ScalarControl } from "./ScalarControl";
 import { Shell, asText, isRecord, lower, type ControlProps } from "./shared";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    item: "Öge",
+    limit: (max: number, item: string) => `En çok ${max} ${lower(item)} olabilir`,
+    up: (n: number) => `${n}. ögeyi yukarı taşı`,
+    down: (n: number) => `${n}. ögeyi aşağı taşı`,
+    copyFull: (n: number, limit: string) => `${n}. ögeyi çoğalt (${lower(limit)})`,
+    copy: (n: number) => `${n}. ögeyi çoğalt`,
+    remove: (n: number) => `${n}. ögeyi sil`,
+    empty: (item: string) => `Henüz ${lower(item)} yok.`,
+    add: (item: string) => `${item} ekle`,
+  },
+  en: {
+    item: "Item",
+    limit: (max: number, _item: string) => `Limit of ${max} reached`,
+    up: (n: number) => `Move item ${n} up`,
+    down: (n: number) => `Move item ${n} down`,
+    copyFull: (n: number, limit: string) => `Duplicate item ${n} (${lower(limit)})`,
+    copy: (n: number) => `Duplicate item ${n}`,
+    remove: (n: number) => `Delete item ${n}`,
+    empty: (_item: string) => "Nothing added yet.",
+    add: (item: string) => `Add ${lower(item)}`,
+  },
+});
 
 interface Rows {
   /** Satırların anahtarları, ögelerle aynı sırada */
@@ -77,7 +103,7 @@ export function ListControl({ field, value, onChange, id, links }: ControlProps<
   const items: ListItem[] = Array.isArray(value) ? value.map((row) => (isRecord(row) ? row : {})) : [];
   const max = field.max ?? LIMITS.list;
   const full = items.length >= max;
-  const itemLabel = field.itemLabel ?? "Öge";
+  const itemLabel = field.itemLabel ?? T.item;
   const [rows, setRows] = useState<Rows>(() => ({ keys: items.map((_, index) => index), next: items.length, open: new Set() }));
   const root = useRef<HTMLDivElement>(null);
   const focus = useRef<FocusTarget | null>(null);
@@ -172,7 +198,7 @@ export function ListControl({ field, value, onChange, id, links }: ControlProps<
 
   const change = (index: number, name: string, next: unknown) => onChange(items.map((row, position) => (position === index ? { ...row, [name]: next } : row)));
 
-  const limit = `En çok ${max} ${lower(itemLabel)} olabilir`;
+  const limit = T.limit(max, itemLabel);
 
   return (
     <Shell
@@ -207,10 +233,10 @@ export function ListControl({ field, value, onChange, id, links }: ControlProps<
                       </span>
                     </button>
                     <div className="pfe-row-tools">
-                      <Tool act="up" icon="arrow-up" label={`${n}. ögeyi yukarı taşı`} disabled={index === 0} onClick={() => move(index, -1)} />
-                      <Tool act="down" icon="arrow-down" label={`${n}. ögeyi aşağı taşı`} disabled={index === items.length - 1} onClick={() => move(index, 1)} />
-                      <Tool act="copy" icon="duplicate" label={full ? `${n}. ögeyi çoğalt (${lower(limit)})` : `${n}. ögeyi çoğalt`} disabled={full} onClick={() => duplicate(index)} />
-                      <Tool act="remove" icon="trash" label={`${n}. ögeyi sil`} danger onClick={() => remove(index)} />
+                      <Tool act="up" icon="arrow-up" label={T.up(n)} disabled={index === 0} onClick={() => move(index, -1)} />
+                      <Tool act="down" icon="arrow-down" label={T.down(n)} disabled={index === items.length - 1} onClick={() => move(index, 1)} />
+                      <Tool act="copy" icon="duplicate" label={full ? T.copyFull(n, limit) : T.copy(n)} disabled={full} onClick={() => duplicate(index)} />
+                      <Tool act="remove" icon="trash" label={T.remove(n)} danger onClick={() => remove(index)} />
                     </div>
                   </div>
                   {/* Kapalı satırın denetimleri yerinde kalır, yalnız gizlenir: içinde süren bir görsel yüklemesi yarıda kalmasın */}
@@ -224,11 +250,11 @@ export function ListControl({ field, value, onChange, id, links }: ControlProps<
             })}
           </ol>
         ) : (
-          <p className="pfe-empty">Henüz {lower(itemLabel)} yok.</p>
+          <p className="pfe-empty">{T.empty(itemLabel)}</p>
         )}
         <div className="pfe-add">
           <Button variant="light" size="sm" icon="plus" data-act="add" onClick={add} disabled={full} title={full ? limit : undefined}>
-            {itemLabel} ekle
+            {T.add(itemLabel)}
           </Button>
         </div>
       </div>

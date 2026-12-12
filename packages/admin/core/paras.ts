@@ -20,6 +20,7 @@
  * İşaretsiz paragraflardan oluşan metin önceki biçimin aynısıdır: okunuşu da çizilişi de değişmez. Bu biçimi yalnız
  * `paras: true` olan metin alanları taşır (./types.ts `TextField`); öteki alanlarda `#` ve `-` yazıldığı gibidir.
  */
+import type { UiLang } from "./lang";
 
 export const PARA_STYLES = ["h1", "h2", "h3", "h4", "p1", "p2", "p3", "mono", "quote", "ul", "ol"] as const;
 export type ParaStyle = (typeof PARA_STYLES)[number];
@@ -35,20 +36,25 @@ export interface Para {
   text: string;
 }
 
+const FORMAT_LIST: readonly { style: ParaStyle; label: Readonly<Record<UiLang, string>>; key: string }[] = [
+  { style: "h1", label: { tr: "Başlık 1", en: "Heading 1" }, key: "1" },
+  { style: "h2", label: { tr: "Başlık 2", en: "Heading 2" }, key: "2" },
+  { style: "h3", label: { tr: "Başlık 3", en: "Heading 3" }, key: "3" },
+  { style: "h4", label: { tr: "Başlık 4", en: "Heading 4" }, key: "4" },
+  { style: "p1", label: { tr: "Paragraf 1", en: "Paragraph 1" }, key: "5" },
+  { style: "p2", label: { tr: "Paragraf 2", en: "Paragraph 2" }, key: "6" },
+  { style: "p3", label: { tr: "Paragraf 3", en: "Paragraph 3" }, key: "7" },
+  { style: "mono", label: { tr: "Eş aralıklı", en: "Monospace" }, key: "8" },
+];
+
+/** Biçim listesi `lang` dilindeki adlarıyla (düzenleyici `paraFormats(UI_LANG)` kullanır) */
+export const paraFormats = (lang: UiLang): readonly { style: ParaStyle; label: string; key: string }[] => FORMAT_LIST.map(({ style, label, key }) => ({ style, label: label[lang], key }));
+
 /**
  * Araç çubuğunun biçim listesi, sırasıyla. `key`: kısayolun rakamı (⌘/Ctrl + Alt + rakam). Alıntı ve listeler bu
  * listede değil, kendi düğmelerindedir.
  */
-export const PARA_FORMATS: readonly { style: ParaStyle; label: string; key: string }[] = [
-  { style: "h1", label: "Başlık 1", key: "1" },
-  { style: "h2", label: "Başlık 2", key: "2" },
-  { style: "h3", label: "Başlık 3", key: "3" },
-  { style: "h4", label: "Başlık 4", key: "4" },
-  { style: "p1", label: "Paragraf 1", key: "5" },
-  { style: "p2", label: "Paragraf 2", key: "6" },
-  { style: "p3", label: "Paragraf 3", key: "7" },
-  { style: "mono", label: "Eş aralıklı", key: "8" },
-];
+export const PARA_FORMATS: readonly { style: ParaStyle; label: string; key: string }[] = paraFormats("tr");
 
 export const isListStyle = (style: ParaStyle): style is "ul" | "ol" => style === "ul" || style === "ol";
 

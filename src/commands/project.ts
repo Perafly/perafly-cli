@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { CliError } from "../errors.js";
 import type { Context } from "../context.js";
 import { projectRefFromInput, readProjectLink, removeProjectLink, writeProjectLink } from "../config/index.js";
-import { defaultPeraflyConfig, PERAFLY_JSONC, readPeraflyConfig } from "../config/jsonc.js";
+import { defaultPeraflyConfig, detectFramework, PERAFLY_JSONC, readPeraflyConfig } from "../config/jsonc.js";
 import { readState, saveClaimResult } from "../publish/state.js";
 import { openUrl } from "../open.js";
 import { requireConfirmation, table } from "../output/index.js";
@@ -34,8 +34,9 @@ export const describeProject = (p: any) =>
 export const init = async (ctx: Context, opts: { create?: boolean; name?: string }) => {
     const file = join(ctx.cwd, PERAFLY_JSONC);
     const exists = await stat(file).then(() => true).catch(() => false);
+    const framework = exists ? null : await detectFramework(ctx.cwd);
     if (exists) await readPeraflyConfig(ctx.cwd);
-    else await writeFile(file, defaultPeraflyConfig(), { flag: "wx" });
+    else await writeFile(file, defaultPeraflyConfig(framework), { flag: "wx" });
     let project: any = null;
     if (opts.create) {
         if (ctx.settings.link) throw new CliError("validation_error", "This folder is already linked. Run perafly unlink first.", { exitCode: 2 });
@@ -43,8 +44,11 @@ export const init = async (ctx: Context, opts: { create?: boolean; name?: string
         project = (await client.post<any>("/v1/projects", { operationId: "createProject", body: opts.name ? { name: opts.name } : {}, idempotencyKey: true })).data;
         await writeProjectLink(ctx.cwd, { projectId: project.id, projectName: project.name, teamId: project.teamId ?? null, apiUrl: ctx.apiUrl });
     }
-    ctx.output.success({ file: PERAFLY_JSONC, created: !exists, project }, () =>
-        [exists ? `${PERAFLY_JSONC} already exists and is valid.` : `Wrote ${PERAFLY_JSONC}.`, project ? `Created and linked ${project.name} (${project.id}).` : ""].filter(Boolean).join("\n")
+    ctx.output.success({ file: PERAFLY_JSONC, created: !exists, framework: framework?.slug ?? null, project }, () =>
+        [
+            exists ? `${PERAFLY_JSONC} already exists and is valid.` : `Wrote ${PERAFLY_JSONC}${framework ? ` (${framework.label} app: the host builds it)` : ""}.`,
+            project ? `Created and linked ${project.name} (${project.id}).` : ""
+        ].filter(Boolean).join("\n")
     );
 };
 

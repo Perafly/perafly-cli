@@ -13,7 +13,7 @@ import { useState, type ReactNode } from "react";
 import { BLOCKS } from "@site/blocks";
 import type { BlockLook } from "../../core/look";
 import type { SectionTab } from "../../core/state";
-import { PALETTE_LABELS } from "../../core/theme";
+import { paletteLabels } from "../../core/theme";
 import { find } from "../../core/tree";
 import type { Props } from "../../core/types";
 import type { PanelSpot, Shell } from "../env";
@@ -24,6 +24,16 @@ import { SectionBackground } from "./SectionBackground";
 import { SectionColors } from "./SectionColors";
 import { FloatingPanel, Notice, Tabs } from "./ui";
 import "./panels.css";
+import { UI_LANG } from "../lang";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: { design: "Tasarım", content: "İçerik", background: "Arka plan", colors: "Renkler", title: "Bölümü düzenle", settings: "Bölüm ayarları" },
+  en: { design: "Design", content: "Content", background: "Background", colors: "Colors", title: "Edit section", settings: "Section settings" },
+});
+
+/** Paletin renklerinin adları, arayüzün dilinde */
+const PALETTE_NAMES = paletteLabels(UI_LANG);
 
 export interface SectionPanelProps {
   shell: Shell;
@@ -36,7 +46,7 @@ export interface SectionPanelProps {
   onClose: () => void;
 }
 
-const TAB_LABELS: Readonly<Record<SectionTab, string>> = { design: "Tasarım", content: "İçerik", background: "Arka plan", colors: "Renkler" };
+const TAB_LABELS: Readonly<Record<SectionTab, string>> = { design: T.design, content: T.content, background: T.background, colors: T.colors };
 
 export function SectionPanel({ shell, id, tab, at, onClose }: SectionPanelProps): ReactNode {
   const { bridge, env } = shell;
@@ -63,7 +73,7 @@ export function SectionPanel({ shell, id, tab, at, onClose }: SectionPanelProps)
   const look = block.look ?? {};
   const defaults = def.defaults as Props;
   const idPrefix = `pfn-${id}`;
-  const palette = theme.palette.map((color, index) => ({ token: `@${index + 1}`, color, label: PALETTE_LABELS[index] }));
+  const palette = theme.palette.map((color, index) => ({ token: `@${index + 1}`, color, label: PALETTE_NAMES[index] }));
   const onProp = (name: string, value: unknown) => store.dispatch({ type: "props", id, patch: { [name]: value }, at: Date.now() });
   const onLook = (patch: Partial<BlockLook>) => store.dispatch({ type: "look", id, patch, at: Date.now() });
   // İçerik sekmesi yoksa bölümün notu ilk sekmenin üstündedir: içeriğin nereden geldiği yine söylenir
@@ -87,12 +97,12 @@ export function SectionPanel({ shell, id, tab, at, onClose }: SectionPanelProps)
 
   return (
     <FloatingPanel
-      label="Bölümü düzenle"
+      label={T.title}
       initial={at}
       height={500}
       onClose={onClose}
       closable={false}
-      header={<Tabs label="Bölüm ayarları" value={current} onChange={(next) => setPicked({ id, from: tab, tab: next })} tabs={tabs.map((name) => ({ id: name, label: TAB_LABELS[name] }))} />}
+      header={<Tabs label={T.settings} value={current} onChange={(next) => setPicked({ id, from: tab, tab: next })} tabs={tabs.map((name) => ({ id: name, label: TAB_LABELS[name] }))} />}
     >
       <div className="pfn-body" key={`${id}:${current}`}>
         {note ? (

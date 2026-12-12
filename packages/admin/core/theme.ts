@@ -11,25 +11,37 @@
  * biçimi denetlenir, sayılar sınırlanır, yazı tipi listeden seçilir): temaya yazılan hiçbir metin CSS'e olduğu gibi
  * girmez.
  */
+import type { UiLang } from "./lang";
+
+/**
+ * İki dildeki ad. Dışa açılan listeler (`FONTS`, `FONT_PACKS`, `PALETTE_LABELS`) Türkçe adlarıyla bugünkü biçimindedir;
+ * düzenleyici aynı listeleri arayüzün dilinde alır: `fonts(UI_LANG)`, `fontPacks(UI_LANG)`, `paletteLabels(UI_LANG)`.
+ */
+type Label = Readonly<Record<UiLang, string>>;
 
 /* ─── Yazı tipleri ───
  * Dosyaları ../react/fonts.ts yükler (next/font) ve her anahtarın gerçek `font-family` değerini verir
  * (`FONT_STACKS`): `themeCss`'e o verilir. Buradaki `stack`, dosyalar yüklenmemişken (test, sunucusuz kullanım) geçerli
- * olan addır. İki liste aynı anahtarları taşır.
+ * olan addır. İki liste aynı anahtarları taşır. `label` yazı tipinin kendi adıdır (çevrilmez); `kind` türüdür.
  */
-export const FONTS = [
-  { key: "sora", label: "Sora", kind: "Geometrik", stack: 'var(--font-sora), "Sora", ui-sans-serif, system-ui, sans-serif' },
-  { key: "manrope", label: "Manrope", kind: "Yalın", stack: 'var(--font-manrope), "Manrope", ui-sans-serif, system-ui, sans-serif' },
-  { key: "inter", label: "Inter", kind: "Yalın", stack: '"Inter", ui-sans-serif, system-ui, sans-serif' },
-  { key: "poppins", label: "Poppins", kind: "Geometrik", stack: '"Poppins", ui-sans-serif, system-ui, sans-serif' },
-  { key: "montserrat", label: "Montserrat", kind: "Geometrik", stack: '"Montserrat", ui-sans-serif, system-ui, sans-serif' },
-  { key: "dm-sans", label: "DM Sans", kind: "Yalın", stack: '"DM Sans", ui-sans-serif, system-ui, sans-serif' },
-  { key: "space-grotesk", label: "Space Grotesk", kind: "Teknik", stack: '"Space Grotesk", ui-sans-serif, system-ui, sans-serif' },
-  { key: "oswald", label: "Oswald", kind: "Dar", stack: '"Oswald", ui-sans-serif, system-ui, sans-serif' },
-  { key: "playfair", label: "Playfair Display", kind: "Tırnaklı", stack: '"Playfair Display", ui-serif, Georgia, serif' },
-  { key: "lora", label: "Lora", kind: "Tırnaklı", stack: '"Lora", ui-serif, Georgia, serif' },
-  { key: "roboto-slab", label: "Roboto Slab", kind: "Kalın tırnaklı", stack: '"Roboto Slab", ui-serif, Georgia, serif' },
-] as const;
+const FONT_LIST = [
+  { key: "sora", label: "Sora", kind: { tr: "Geometrik", en: "Geometric" }, stack: 'var(--font-sora), "Sora", ui-sans-serif, system-ui, sans-serif' },
+  { key: "manrope", label: "Manrope", kind: { tr: "Yalın", en: "Clean" }, stack: 'var(--font-manrope), "Manrope", ui-sans-serif, system-ui, sans-serif' },
+  { key: "inter", label: "Inter", kind: { tr: "Yalın", en: "Clean" }, stack: '"Inter", ui-sans-serif, system-ui, sans-serif' },
+  { key: "poppins", label: "Poppins", kind: { tr: "Geometrik", en: "Geometric" }, stack: '"Poppins", ui-sans-serif, system-ui, sans-serif' },
+  { key: "montserrat", label: "Montserrat", kind: { tr: "Geometrik", en: "Geometric" }, stack: '"Montserrat", ui-sans-serif, system-ui, sans-serif' },
+  { key: "dm-sans", label: "DM Sans", kind: { tr: "Yalın", en: "Clean" }, stack: '"DM Sans", ui-sans-serif, system-ui, sans-serif' },
+  { key: "space-grotesk", label: "Space Grotesk", kind: { tr: "Teknik", en: "Technical" }, stack: '"Space Grotesk", ui-sans-serif, system-ui, sans-serif' },
+  { key: "oswald", label: "Oswald", kind: { tr: "Dar", en: "Condensed" }, stack: '"Oswald", ui-sans-serif, system-ui, sans-serif' },
+  { key: "playfair", label: "Playfair Display", kind: { tr: "Tırnaklı", en: "Serif" }, stack: '"Playfair Display", ui-serif, Georgia, serif' },
+  { key: "lora", label: "Lora", kind: { tr: "Tırnaklı", en: "Serif" }, stack: '"Lora", ui-serif, Georgia, serif' },
+  { key: "roboto-slab", label: "Roboto Slab", kind: { tr: "Kalın tırnaklı", en: "Slab serif" }, stack: '"Roboto Slab", ui-serif, Georgia, serif' },
+] as const satisfies readonly { key: string; label: string; kind: Label; stack: string }[];
+
+/** Yazı tipleri, türleri `lang` dilinde */
+export const fonts = (lang: UiLang) => FONT_LIST.map(({ key, label, kind, stack }) => ({ key, label, kind: kind[lang], stack }));
+
+export const FONTS = fonts("tr");
 export type FontKey = (typeof FONTS)[number]["key"];
 
 /** Yazı tipi → `font-family` değeri */
@@ -37,18 +49,31 @@ export type FontStacks = Readonly<Partial<Record<FontKey, string>>>;
 
 export const fontStack = (key: FontKey, stacks: FontStacks = {}): string => stacks[key] ?? FONTS.find((font) => font.key === key)?.stack ?? FONTS[0].stack;
 
-/** Hazır yazı tipi çiftleri: başlık ve metin */
-export const FONT_PACKS: readonly { name: string; heading: FontKey; body: FontKey }[] = [
-  { name: "Endüstriyel", heading: "sora", body: "manrope" },
-  { name: "Yalın", heading: "inter", body: "inter" },
-  { name: "Geometrik", heading: "poppins", body: "dm-sans" },
-  { name: "Güçlü", heading: "montserrat", body: "manrope" },
-  { name: "Teknik", heading: "space-grotesk", body: "inter" },
-  { name: "Afiş", heading: "oswald", body: "dm-sans" },
-  { name: "Klasik", heading: "playfair", body: "lora" },
-  { name: "Dergi", heading: "playfair", body: "inter" },
-  { name: "Kurumsal", heading: "roboto-slab", body: "manrope" },
+/** Yazı tipi çifti: `key` kalıcı adıdır (Site Stilleri'nin hazır görünümleri onunla bulur), `name` görünen adı */
+export interface FontPack {
+  key: string;
+  name: string;
+  heading: FontKey;
+  body: FontKey;
+}
+
+const PACK_LIST: readonly (Omit<FontPack, "name"> & { name: Label })[] = [
+  { key: "industrial", name: { tr: "Endüstriyel", en: "Industrial" }, heading: "sora", body: "manrope" },
+  { key: "clean", name: { tr: "Yalın", en: "Clean" }, heading: "inter", body: "inter" },
+  { key: "geometric", name: { tr: "Geometrik", en: "Geometric" }, heading: "poppins", body: "dm-sans" },
+  { key: "strong", name: { tr: "Güçlü", en: "Strong" }, heading: "montserrat", body: "manrope" },
+  { key: "technical", name: { tr: "Teknik", en: "Technical" }, heading: "space-grotesk", body: "inter" },
+  { key: "poster", name: { tr: "Afiş", en: "Poster" }, heading: "oswald", body: "dm-sans" },
+  { key: "classic", name: { tr: "Klasik", en: "Classic" }, heading: "playfair", body: "lora" },
+  { key: "magazine", name: { tr: "Dergi", en: "Magazine" }, heading: "playfair", body: "inter" },
+  { key: "corporate", name: { tr: "Kurumsal", en: "Corporate" }, heading: "roboto-slab", body: "manrope" },
 ];
+
+/** Hazır yazı tipi çiftleri, adları `lang` dilinde */
+export const fontPacks = (lang: UiLang): readonly FontPack[] => PACK_LIST.map((pack) => ({ ...pack, name: pack.name[lang] }));
+
+/** Hazır yazı tipi çiftleri: başlık ve metin */
+export const FONT_PACKS: readonly FontPack[] = fontPacks("tr");
 
 export type TextCase = "none" | "uppercase" | "capitalize";
 const CASES: readonly TextCase[] = ["none", "uppercase", "capitalize"];
@@ -67,7 +92,18 @@ export interface TypeStyle {
 /** Palet: en açık, açık, vurgu (marka), koyu, en koyu. Bölüm renk temaları bu beş renkten kurulur */
 export type Palette = readonly [string, string, string, string, string];
 
-export const PALETTE_LABELS = ["En açık", "Açık", "Vurgu", "Koyu", "En koyu"] as const;
+const PALETTE_LIST: readonly Label[] = [
+  { tr: "En açık", en: "Lightest" },
+  { tr: "Açık", en: "Light" },
+  { tr: "Vurgu", en: "Accent" },
+  { tr: "Koyu", en: "Dark" },
+  { tr: "En koyu", en: "Darkest" },
+];
+
+/** Paletin beş renginin adları `lang` dilinde, sırasıyla */
+export const paletteLabels = (lang: UiLang): readonly string[] => PALETTE_LIST.map((label) => label[lang]);
+
+export const PALETTE_LABELS: readonly string[] = paletteLabels("tr");
 
 export type Shape = "pill" | "rounded" | "square";
 const SHAPES: readonly Shape[] = ["pill", "rounded", "square"];

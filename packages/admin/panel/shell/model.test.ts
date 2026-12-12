@@ -1,11 +1,12 @@
 /*
  * Panelin çerçevesinin testleri: kenar çubuğunun satırları ve rozetleri, adresten etkin satır, arama penceresinin
- * hedefleri ve eşleştirmesi (Türkçe harflerle), hesap dairesinin harfleri.
+ * hedefleri ve eşleştirmesi (Türkçe harflerle), hesap dairesinin harfleri. Sonda iki dil: varsayılan Türkçedir,
+ * İngilizce panelin adları İngilizcedir (çerçevenin ve kayıt kartlarının panelden gelen adları, ../../core/admin.ts).
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { PendingCount, ResolvedItem, ResolvedSection } from "../../core/admin";
-import { currentOf, fold, initialsOf, inSidebarOrder, matchTargets, navRows, searchTargets, sectionShortcut, sectionTarget, websiteTools, type Access } from "./model";
+import { formGroups, resolveNav, type PendingCount, type ResolvedItem, type ResolvedSection } from "../../core/admin";
+import { analyticsShortcut, currentOf, fold, initialsOf, inSidebarOrder, matchTargets, navRows, searchTargets, sectionShortcut, sectionTarget, settingsShortcut, websiteTools, type Access } from "./model";
 
 const item = (collection: string, label: string, single = false): ResolvedItem => ({ collection, label, single, href: `/admin/content/${collection}${single ? "/single" : ""}` });
 const section = (id: string, label: string, group: "site" | "audience", items: ResolvedItem[], description = ""): ResolvedSection => ({
@@ -20,7 +21,8 @@ const waiting = (collection: string, count: number, word = "yeni", capped = fals
 
 const STORE = section("store", "Mağaza", "site", [item("products", "Ürünler"), item("orders", "Siparişler")]);
 const INBOX = section("inbox", "Talepler", "audience", [item("requests", "Talepler")]);
-const ALL: Access = { builder: true, media: true, styles: true, users: true };
+const ALL: Access = { builder: true, media: true, styles: true, users: true, analytics: true, store: true };
+const NONE: Access = { builder: false, media: false, styles: false, users: false, analytics: false, store: false };
 const keys = (list: readonly { key: string }[]): string[] => list.map((entry) => entry.key);
 
 test("web sitesinin araçları: rolün ve düzenleyicinin izin verdiği kadarı", () => {
@@ -29,12 +31,12 @@ test("web sitesinin araçları: rolün ve düzenleyicinin izin verdiği kadarı"
     assert.deepEqual(keys(websiteTools({ ...ALL, media: false })), ["pages", "styles", "seo"]);
     // Düzenleyici kapalı: yalnız Dosyalar; rol dosyaları da göremiyorsa hiçbiri
     assert.deepEqual(keys(websiteTools({ ...ALL, builder: false })), ["files"]);
-    assert.deepEqual(keys(websiteTools({ builder: false, media: false, styles: false, users: false })), []);
+    assert.deepEqual(keys(websiteTools(NONE)), []);
 });
 
-test("kenar çubuğu: Ana sayfa, Web sitesi ve araçları, sonra sitenin bölümleri", () => {
+test("kenar çubuğu: Ana sayfa, Web sitesi ve araçları, sonra sitenin bölümleri, en sonda Ölçüm", () => {
     const rows = navRows([STORE, INBOX], [], ALL);
-    assert.deepEqual(keys(rows), ["home", "website", "section:store", "section:inbox"]);
+    assert.deepEqual(keys(rows), ["home", "website", "section:store", "section:inbox", "analytics"]);
     assert.deepEqual(keys(rows[1].items), ["pages", "styles", "files", "seo"]);
     // Çok ögeli bölüm açılış sayfasına gider ve ögelerini taşır
     assert.equal(rows[2].href, "/admin/sections/store");
@@ -45,12 +47,26 @@ test("kenar çubuğu: Ana sayfa, Web sitesi ve araçları, sonra sitenin bölüm
     // Tek ögeli bölüm doğrudan ögesine gider; altında açılacak bir şey yoktur
     assert.equal(rows[3].href, "/admin/content/requests");
     assert.deepEqual(rows[3].items, []);
-    assert.deepEqual(rows.map((row) => row.group), ["site", "site", "site", "audience"]);
+    assert.deepEqual(rows.map((row) => row.group), ["site", "site", "site", "audience", "audience"]);
+    assert.deepEqual(rows[4], { key: "analytics", label: "Ölçüm", href: "/admin/analytics", badge: null, group: "audience", items: [] });
 });
 
 test("kenar çubuğu: düzenleyici kapalıyken Web sitesi yoktur, Dosyalar tek başına bir satırdır", () => {
-    assert.deepEqual(keys(navRows([INBOX], [], { ...ALL, builder: false })), ["home", "files", "section:inbox"]);
-    assert.deepEqual(keys(navRows([INBOX], [], { builder: false, media: false, styles: false, users: false })), ["home", "section:inbox"]);
+    assert.deepEqual(keys(navRows([INBOX], [], { ...ALL, builder: false })), ["home", "files", "section:inbox", "analytics"]);
+    assert.deepEqual(keys(navRows([INBOX], [], NONE)), ["home", "section:inbox"]);
+});
+
+test("Ölçüm: yalnız rol trafik özetini okuyabiliyorsa; bölüm olmasa da en sondadır", () => {
+    assert.deepEqual(keys(navRows([STORE, INBOX], [], { ...ALL, analytics: false })), ["home", "website", "section:store", "section:inbox"]);
+    assert.deepEqual(keys(navRows([], [], { ...NONE, analytics: true })), ["home", "analytics"]);
+    assert.equal(analyticsShortcut({ ...ALL, analytics: false }), null);
+    assert.deepEqual(analyticsShortcut(ALL), {
+        key: "analytics",
+        label: "Ölçüm",
+        href: "/admin/analytics",
+        description: "Sitenizin trafiği: sayfa görüntülemeleri, ziyaretçiler, en çok bakılan sayfalar.",
+        icon: "stat",
+    });
 });
 
 test("rozetler: ögede kendi sayısı, bölümde toplam; 99'dan fazlası 99+, sözcükler karışıksa genel ad", () => {
@@ -96,6 +112,10 @@ test("etkin satır: adresin kenar çubuğundaki karşılığı", () => {
     assert.deepEqual(at("/admin/content/settings/single"), { row: null, item: null });
     assert.deepEqual(at("/admin/websitex"), { row: null, item: null });
     assert.deepEqual(at("/admin/filesystem"), { row: null, item: null });
+    // Ölçüm kendi satırıdır; rol okuyamıyorsa (satır yokken) hiçbir satır yanmaz
+    assert.deepEqual(at("/admin/analytics"), { row: "analytics", item: null });
+    assert.deepEqual(at("/admin/analytics", { ...ALL, analytics: false }), { row: null, item: null });
+    assert.deepEqual(at("/admin/analyticsx"), { row: null, item: null });
 });
 
 test("arama hedefleri: sabit ekranlar, bölümler ve koleksiyonlar, ayarlar; rolün göremediği yoktur", () => {
@@ -113,8 +133,10 @@ test("arama hedefleri: sabit ekranlar, bölümler ve koleksiyonlar, ayarlar; rol
         "collection:products",
         "collection:orders",
         "collection:requests",
+        "analytics",
         "settings",
         "settings:site",
+        "settings:store",
         "collection:settings",
         "settings:users",
         "settings:roles",
@@ -126,8 +148,10 @@ test("arama hedefleri: sabit ekranlar, bölümler ve koleksiyonlar, ayarlar; rol
     assert.equal(by.get("collection:requests")?.where, "Bölüm");
     assert.equal(by.get("pages")?.where, "Web sitesi");
     assert.equal(by.get("collection:settings")?.href, "/admin/content/settings/single");
+    assert.deepEqual(by.get("analytics"), { key: "analytics", label: "Ölçüm", where: "Panel", href: "/admin/analytics", icon: "stat" });
+    assert.deepEqual(by.get("settings:store"), { key: "settings:store", label: "Mağaza", where: "Ayarlar", href: "/admin/settings/store", icon: "card" });
 
-    const limited = searchTargets([INBOX], settings, { builder: false, media: false, styles: false, users: false });
+    const limited = searchTargets([INBOX], settings, NONE);
     assert.deepEqual(keys(limited), ["home", "collection:requests", "settings", "settings:site", "collection:settings", "settings:account"]);
 });
 
@@ -173,4 +197,77 @@ test("hesap dairesi: adın ilk iki sözcüğünün baş harfleri; ad yoksa e-pos
     assert.equal(initialsOf("  Ali   Veli  Kaya ", "ali@example.com"), "AV");
     assert.equal(initialsOf("ipek", "ipek@example.com"), "İ");
     assert.equal(initialsOf("", "zeynep@example.com"), "Z");
+});
+
+/* ─── Arayüzün dili ─── */
+
+test("dil: Türkçe varsayılandır ve açıkça istenince aynıdır", () => {
+    const rows = navRows([STORE, INBOX], [waiting("orders", 2, "yeni"), waiting("products", 3, "taslak")], ALL);
+    assert.deepEqual(navRows([STORE, INBOX], [waiting("orders", 2, "yeni"), waiting("products", 3, "taslak")], ALL, "tr"), rows);
+    assert.deepEqual(rows.slice(0, 2).map((row) => row.label), ["Ana sayfa", "Web sitesi"]);
+    assert.deepEqual(rows[1].items.map((leaf) => leaf.label), ["Sayfalar", "Stiller", "Dosyalar", "SEO"]);
+    assert.deepEqual(websiteTools(ALL, "tr"), websiteTools(ALL));
+    assert.deepEqual(searchTargets([INBOX, STORE], [], ALL, "tr"), searchTargets([INBOX, STORE], [], ALL));
+    assert.deepEqual(settingsShortcut(), { key: "settings", label: "Ayarlar", href: "/admin/settings", description: "Site bilgileri, kullanıcılar ve hesabınız.", icon: "gear" });
+    assert.equal(initialsOf("ipek", "ipek@example.com", "tr"), "İ");
+});
+
+test("dil: İngilizce panelin ekranları, rozetleri ve arama hedefleri İngilizcedir; adresler ve anahtarlar aynıdır", () => {
+    const rows = navRows([STORE, INBOX], [waiting("orders", 2, "new"), waiting("products", 3, "drafts")], ALL, "en");
+    assert.deepEqual(keys(rows), keys(navRows([STORE, INBOX], [], ALL)));
+    assert.deepEqual(rows.slice(0, 2).map((row) => row.label), ["Home", "Website"]);
+    assert.deepEqual(rows[1].items.map((leaf) => [leaf.label, leaf.href]), [
+        ["Pages", "/admin/pages"],
+        ["Styles", "/admin/pages/edit?path=%2F&panel=styles"],
+        ["Files", "/admin/files"],
+        ["SEO", "/admin/seo"],
+    ]);
+    // Sitenin sözcüğü sitenindir; sözcükleri ayrı kayıtlar toplanınca panelin genel adı
+    assert.deepEqual(rows[2].badge, { text: "5", label: "5 pending records" });
+    assert.deepEqual(rows[2].items.map((leaf) => leaf.badge?.label ?? null), ["3 drafts", "2 new"]);
+    assert.deepEqual(websiteTools({ ...ALL, builder: false }, "en").map((tool) => [tool.label, tool.description]), [["Files", "Upload and organize images and documents."]]);
+    assert.deepEqual(settingsShortcut("en"), { key: "settings", label: "Settings", href: "/admin/settings", description: "Site details, users and your account.", icon: "gear" });
+
+    const all = searchTargets([INBOX, STORE], [item("settings", "Site settings", true)], ALL, "en");
+    assert.deepEqual(keys(all), keys(searchTargets([INBOX, STORE], [item("settings", "Site settings", true)], ALL)));
+    const by = new Map(all.map((target) => [target.key, [target.label, target.where]]));
+    assert.deepEqual(by.get("home"), ["Home", "Panel"]);
+    assert.deepEqual(by.get("pages"), ["Pages", "Website"]);
+    assert.deepEqual(by.get("collection:requests"), ["Talepler", "Section"]);
+    assert.deepEqual(by.get("settings:site"), ["Site status", "Settings"]);
+    assert.deepEqual(by.get("settings:users"), ["Users", "Settings"]);
+    assert.deepEqual(by.get("settings:roles"), ["Roles", "Settings"]);
+    assert.deepEqual(by.get("settings:account"), ["My account", "Settings"]);
+    assert.deepEqual(by.get("analytics"), ["Analytics", "Panel"]);
+    assert.deepEqual(by.get("settings:store"), ["Store", "Settings"]);
+    assert.deepEqual(rows[4].label, "Analytics");
+    assert.equal(analyticsShortcut(ALL, "en")?.description, "Your site's traffic: page views, visitors and top pages.");
+    // Düzenleyici kapalıyken Dosyalar panelin kendi yeridir
+    assert.deepEqual(searchTargets([], [], { ...ALL, builder: false }, "en").find((target) => target.key === "files")?.where, "Panel");
+});
+
+test("dil: hesap dairesinin harfleri dilin kuralıyla büyür", () => {
+    assert.equal(initialsOf("ipek ılgaz", "ipek@example.com", "en"), "II");
+    assert.equal(initialsOf("ipek ılgaz", "ipek@example.com"), "İI");
+    assert.equal(initialsOf("", "ivy@example.com", "en"), "I");
+});
+
+test("dil: panelin koyduğu bölüm ve kart adları (core/admin.ts)", () => {
+    const collections = [{ name: "posts", label: "Posts", kind: "list" as const }];
+    assert.equal(resolveNav([], collections).sections[0].label, "İçerik");
+    assert.equal(resolveNav([], collections, [], "en").sections[0].label, "Content");
+    // Sitenin kendi İçerik bölümü kendi adını korur
+    assert.equal(resolveNav([{ id: "content", label: "Yazılar", items: [] }], collections, [], "en").sections[0].label, "Yazılar");
+    const problems = resolveNav([{ id: "Bad", label: "x", items: [] }, { id: "a", label: "a", items: [{ collection: "posts" }] }, { id: "a", label: "b", items: [] }], collections, [], "en").problems;
+    assert.deepEqual(problems, ['Invalid section ID: "Bad".', 'Section ID appears twice: "a".']);
+
+    const fields = [
+        { name: "title", type: "text" },
+        { name: "cover", type: "image" },
+        { name: "body", type: "richtext", label: "Body" },
+    ];
+    assert.deepEqual(formGroups(fields).map((group) => group.label), ["Ayrıntılar", "Görseller", "Body"]);
+    assert.deepEqual(formGroups(fields, undefined, "en").map((group) => group.label), ["Details", "Images", "Body"]);
+    assert.deepEqual(formGroups(fields, { groups: [{ label: "Main", fields: ["title"] }] }, "en").map((group) => group.label), ["Main", "Other"]);
+    assert.deepEqual(formGroups(fields, { groups: [{ label: "Ana", fields: ["title"] }] }).map((group) => group.label), ["Ana", "Diğer"]);
 });

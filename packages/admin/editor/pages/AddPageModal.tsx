@@ -22,6 +22,44 @@ import { buildPage } from "../../templates";
 import { TemplatePicker, type PickerGroup, type PickerItem } from "../shell/TemplatePicker";
 import { Button, Modal, Notice, Row, TextBox } from "../shell/ui";
 import { call, fieldOf } from "./call";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    title: "Sayfa ekle",
+    blank: "Boş sayfa",
+    pathRule: "Küçük harf, rakam ve tire; en çok üç parça. Örnek: /kampanyalar",
+    noName: "Sayfaya bir ad verin.",
+    heading: "Yeni sayfa",
+    back: "Geri",
+    create: "Oluştur",
+    fromTemplate: (template: string) => `“${template}” şablonuyla açılır. Siz yayınlayana dek sitede görünmez.`,
+    fromBlank: "Bir sayfa başlığı ve boş bir bölümle açılır. Siz yayınlayana dek sitede görünmez.",
+    toMenu: " Menünün sonuna da eklenir; menüde yayınlanınca görünür.",
+    name: "Sayfa adı",
+    namePlaceholder: "Örnek: Yaz kampanyası",
+    path: "Adres",
+    suggested: (rule: string) => `Addan önerildi. ${rule}`,
+    pathPlaceholder: "/yeni-sayfa",
+  },
+  en: {
+    title: "Add page",
+    blank: "Blank page",
+    pathRule: "Lowercase letters, digits and hyphens; up to three parts. Example: /campaigns",
+    noName: "Give the page a name.",
+    heading: "New page",
+    back: "Back",
+    create: "Create",
+    fromTemplate: (template: string) => `Opens with the “${template}” template. It won't appear on the site until you publish it.`,
+    fromBlank: "Opens with a page title and an empty section. It won't appear on the site until you publish it.",
+    toMenu: " It's also added to the end of the menu and shows there once published.",
+    name: "Page name",
+    namePlaceholder: "Example: Summer sale",
+    path: "URL",
+    suggested: (rule: string) => `Suggested from the name. ${rule}`,
+    pathPlaceholder: "/new-page",
+  },
+});
 
 export interface AddPageModalProps {
   /** Sitenin içeriği: küçük resimlerdeki bloklar bununla çizilir */
@@ -54,8 +92,8 @@ export function AddPageModal({ source, theme, onClose, addToMenu }: AddPageModal
   if (choice === null) {
     return (
       <TemplatePicker
-        title="Sayfa ekle"
-        blankLabel="Boş sayfa"
+        title={T.title}
+        blankLabel={T.blank}
         groups={groups}
         onBlank={() => setChoice({ item: null })}
         onPick={(item) => setChoice({ item })}
@@ -74,7 +112,7 @@ const suggest = (name: string): string => {
   return slug ? `/${slug}` : "";
 };
 
-const PATH_RULE = "Küçük harf, rakam ve tire; en çok üç parça. Örnek: /kampanyalar";
+const PATH_RULE = T.pathRule;
 
 interface Problem {
   text: string;
@@ -99,7 +137,7 @@ function NameStep({ item, onBack, onClose, addToMenu }: { item: PickerItem | nul
   const submit = () => {
     if (busy) return;
     const title = name.trim();
-    if (!title) return setProblem({ text: "Sayfaya bir ad verin.", field: "title" });
+    if (!title) return setProblem({ text: T.noName, field: "title" });
     if (pathIssue) return setProblem({ text: pathIssue, field: "path" });
     const raw = path.trim();
     setProblem(null);
@@ -119,24 +157,24 @@ function NameStep({ item, onBack, onClose, addToMenu }: { item: PickerItem | nul
   return (
     <Modal
       size="small"
-      title="Yeni sayfa"
+      title={T.heading}
       onClose={onClose}
       footer={
         <>
           <Button variant="light" onClick={onBack} disabled={busy}>
-            Geri
+            {T.back}
           </Button>
           <Button busy={busy} onClick={submit}>
-            Oluştur
+            {T.create}
           </Button>
         </>
       }
     >
       <p className="pfp-new-lead">
-        {item ? `“${item.label}” şablonuyla açılır. Siz yayınlayana dek sitede görünmez.` : "Bir sayfa başlığı ve boş bir bölümle açılır. Siz yayınlayana dek sitede görünmez."}
-        {addToMenu ? " Menünün sonuna da eklenir; menüde yayınlanınca görünür." : null}
+        {item ? T.fromTemplate(item.label) : T.fromBlank}
+        {addToMenu ? T.toMenu : null}
       </p>
-      <Row label="Sayfa adı" stack htmlFor={`${id}-title`} hint={titleError ? <span className="pfp-hint-error">{titleError}</span> : undefined}>
+      <Row label={T.name} stack htmlFor={`${id}-title`} hint={titleError ? <span className="pfp-hint-error">{titleError}</span> : undefined}>
         <TextBox
           id={`${id}-title`}
           value={name}
@@ -144,15 +182,15 @@ function NameStep({ item, onBack, onClose, addToMenu }: { item: PickerItem | nul
             setName(value);
             if (problem?.field === "title") setProblem(null);
           }}
-          label="Sayfa adı"
-          placeholder="Örnek: Yaz kampanyası"
+          label={T.name}
+          placeholder={T.namePlaceholder}
           maxLength={PAGE_LIMITS.title}
           invalid={titleError !== null}
           autoFocus
           onEnter={submit}
         />
       </Row>
-      <Row label="Adres" stack htmlFor={`${id}-path`} hint={pathError ? <span className="pfp-hint-error">{pathError}</span> : typed === null && path ? `Addan önerildi. ${PATH_RULE}` : PATH_RULE}>
+      <Row label={T.path} stack htmlFor={`${id}-path`} hint={pathError ? <span className="pfp-hint-error">{pathError}</span> : typed === null && path ? T.suggested(PATH_RULE) : PATH_RULE}>
         <TextBox
           id={`${id}-path`}
           value={path}
@@ -160,9 +198,9 @@ function NameStep({ item, onBack, onClose, addToMenu }: { item: PickerItem | nul
             setTyped(value);
             if (problem?.field === "path") setProblem(null);
           }}
-          label="Adres"
+          label={T.path}
           icon="link"
-          placeholder="/yeni-sayfa"
+          placeholder={T.pathPlaceholder}
           maxLength={PAGE_LIMITS.path}
           invalid={pathError !== null}
           onEnter={submit}

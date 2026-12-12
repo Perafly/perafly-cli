@@ -18,12 +18,18 @@ import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStor
 import type { ResolvedItem, ResolvedSection } from "../../core/admin";
 import type { AdminImage } from "../../contract";
 import { IconButton } from "../../editor/shell/ui";
+import { UI_LANG, texts } from "../../i18n";
 import type { AccountUser } from "./Account";
 import { currentOf, navRows, searchTargets, type Access, type PageRef, type Waiting } from "./model";
 import { SearchDialog } from "./SearchDialog";
 import { Sidebar } from "./Sidebar";
 import { SiteMark } from "./SiteMark";
 import "./shell.css";
+
+const T = texts({
+    tr: { menu: "Menüyü aç", sidebar: "Kenar çubuğu" },
+    en: { menu: "Open menu", sidebar: "Sidebar" },
+});
 
 export interface FrameProps {
     site: { name: string; mark?: AdminImage };
@@ -104,7 +110,7 @@ export function Frame({ site, sections, settings, waiting, access, pages, user, 
         return () => document.removeEventListener("keydown", listener);
     }, []);
 
-    const rows = navRows(sections, waiting, access);
+    const rows = navRows(sections, waiting, access, UI_LANG);
     const current = currentOf(path, sections, access);
 
     return (
@@ -114,14 +120,14 @@ export function Frame({ site, sections, settings, waiting, access, pages, user, 
                     <SiteMark name={site.name} mark={site.mark} size={24} />
                     <span>{site.name}</span>
                 </Link>
-                <IconButton ref={menu} icon="menu" label="Menüyü aç" tip={false} aria-expanded={drawer} aria-controls={sideId} onClick={() => setOpen(true)} />
+                <IconButton ref={menu} icon="menu" label={T.menu} tip={false} aria-expanded={drawer} aria-controls={sideId} onClick={() => setOpen(true)} />
             </header>
             {drawer ? <div className="pfa-scrim" aria-hidden="true" onClick={close} /> : null}
             <aside
                 ref={side}
                 id={sideId}
                 className={open ? "pfa-side is-open" : "pfa-side"}
-                aria-label="Kenar çubuğu"
+                aria-label={T.sidebar}
                 tabIndex={-1}
                 onKeyDown={(event) => {
                     if (event.key === "Escape" && drawer) {
@@ -135,7 +141,7 @@ export function Frame({ site, sections, settings, waiting, access, pages, user, 
             <main id="admin-main" tabIndex={-1} className="pfa-main" inert={drawer}>
                 {children}
             </main>
-            {searching ? <SearchDialog targets={searchTargets(sections, settings, access)} pages={pages} onClose={() => setSearching(false)} /> : null}
+            {searching ? <SearchDialog targets={searchTargets(sections, settings, access, UI_LANG)} pages={pages} onClose={() => setSearching(false)} /> : null}
         </div>
     );
 }

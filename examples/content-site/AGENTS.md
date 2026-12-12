@@ -1,14 +1,15 @@
 # Notes for coding agents
 
 This folder is a Next.js site published with Perafly: its content lives in the project's collections, people edit it
-in Perafly Studio or in the site's own panel at `/admin`. `README.md` explains how the pieces fit; these are the rules
-to keep while changing it.
+in Perafly Studio or in the site's admin panel at `/admin` (the `@perafly/admin` package). `README.md` explains how
+the pieces fit; these are the rules to keep while changing it.
 
 ## Content
 
 - The content model is `content/schema.json`. After changing it, apply it (`perafly data apply content/schema.json`)
-  and keep three places in step: the shapes in `lib/content.ts`, the block renderer `components/site/Sections.tsx`,
-  and `content/seed.json`. A field's type cannot change once it is applied; add a new field instead.
+  and keep these in step: the shapes in `lib/content.ts`, the block renderer `components/site/Sections.tsx`,
+  `content/seed.json`, and the field names in `site/config.ts` (`VIEWS`). A field's type cannot change once it is
+  applied; add a new field instead.
 - Pages read content only through `lib/content.ts` (`serverClient()`): visitors get published content from the cache,
   a draft preview gets drafts, and no page has to know which. Do not call the API with `fetch` from a page.
 - Every element that renders a field carries `{...edit("field")}` from `editable(...)`. That is what lets Studio edit
@@ -16,23 +17,28 @@ to keep while changing it.
 - Rich text arrives as HTML the API has already cleaned. Render it as it is (`components/site/RichText.tsx`); do not
   run it through another sanitizer or build HTML from other fields.
 
-## The admin panel (`app/admin`, `lib/admin`, `components/admin`)
+## The admin panel (`app/admin`, `site/`)
 
-- The session token stays on the server, in the `HttpOnly` cookie that `lib/admin/session.ts` sets. Never pass it to
-  a client component, put it in an address, or log it.
-- The panel never uses the project's keys. Every call goes out as the signed-in user (`requireSession()`), so the API
-  refuses what the role does not grant. `can(...)` and `covers(...)` only decide what to show.
-- Each page and each Server Action starts with `requireSession()`. A new action that skips it is a hole.
-- A form has one action; its buttons say what to do with `name="intent"`. The first submit button in the DOM is the
-  one the Enter key presses, so keep the harmless one first ("Save draft", not "Publish" or "Delete").
-- Selects in these forms are uncontrolled with a `key` (React resets a form after its action); keep `key` before any
-  `{...spread}`.
+- `/admin` is the `@perafly/admin` package. Each file in `app/admin` is the one-line re-export that
+  `npx @perafly/admin init` wrote; do not edit them or put code there. After upgrading the package, run
+  `npx @perafly/admin routes --prune`, then `npx @perafly/admin doctor`.
+- What the panel knows about this site is in `site/` (the `@site/*` modules). Change `site/config.ts` for the panel's
+  name, language (`ADMIN.lang`), sidebar (`NAV`), lists and forms (`VIEWS`) and record pages (`publicPath`); write its
+  labels in the panel's language. `site/contract.ts` checks the modules against the package when the site compiles.
+- Keep `BUILDER = false`. This site has no page editor: its sections are components, not editor blocks. Do not add
+  the editor's routes (`routes --builder`) unless the site gets blocks first.
+- The panel signs people in as site users and calls the API with their session. Never give it, or anything in
+  `site/`, a project key.
+- Keep `withPeraflyAdmin` around the config in `next.config.ts`: it compiles the package and sets the headers that
+  keep `/admin` out of frames and search engines. Public pages link to `/admin` with a plain `<a>`
+  (`components/site/SmartLink.tsx`), not `<Link>`.
 
 ## Working here
 
-- `npm run dev`, `npm run typecheck`, `npm run build`. Without `PERAFLY_PROJECT_ID` the site builds and shows a setup
-  notice; that state must keep working, because the first publish builds before any content exists.
-- `vendor/perafly-site/` is a built copy of `@perafly/site`. Do not edit it.
+- `npm run dev`, `npm run typecheck`, `npm run build`, `npx @perafly/admin doctor`. Without `PERAFLY_PROJECT_ID` the
+  site builds and shows a setup notice; that state must keep working, because the first publish builds before any
+  content exists.
+- `@perafly/site` and `@perafly/admin` come from npm. Do not copy their code into the site.
 - `.env*` files hold local settings and are never committed or published. The site needs no secret key.
 
 <!-- BEGIN:nextjs-agent-rules -->

@@ -16,8 +16,8 @@ export const metadata: Metadata = { title: "Content site" };
 const display = Libre_Caslon_Display({ weight: "400", subsets: ["latin"], variable: "--font-caslon-display" });
 const text = Libre_Caslon_Text({ weight: ["400", "700"], style: ["normal", "italic"], subsets: ["latin"], variable: "--font-caslon-text" });
 
-/* The root layout holds only the document. The public pages and the admin panel bring their own chrome:
- * app/(site)/layout.tsx and app/admin/(panel)/layout.tsx. */
+/* The root layout holds only the document. The public pages bring their own chrome (app/(site)/layout.tsx), and so
+ * does the admin panel under app/admin, which comes from @perafly/admin. */
 export default function RootLayout({ children }: { children: ReactNode }) {
     return (
         <html lang="en" className={`${display.variable} ${text.variable}`}>

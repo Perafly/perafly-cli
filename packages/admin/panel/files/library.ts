@@ -6,12 +6,26 @@
  * ve her listede yalnız bir düzey verir; önek `/` ile bitmezse reddeder. Ekran yalnız sitenin herkese açık dosyalarını
  * gösterir: kök `public/`'tir, `private/` hiç açılmaz.
  */
+import { UI_LOCALE, formatNumber, texts } from "../../i18n";
 import { MAX_UPLOAD_BYTES } from "../lib/upload";
+
+const T = texts({
+    tr: {
+        accepts: (limit: number) => `JPEG, PNG, WebP, AVIF ya da GIF; en çok ${limit} MB.`,
+        root: "Tüm dosyalar",
+        file: "Dosya",
+    },
+    en: {
+        accepts: (limit: number) => `JPEG, PNG, WebP, AVIF or GIF; up to ${limit} MB.`,
+        root: "All files",
+        file: "File",
+    },
+});
 
 export const FILES = "/admin/files";
 
 /** Yüklenebilen dosyalar, kişiye söylendiği biçimiyle */
-export const ACCEPTS = `JPEG, PNG, WebP, AVIF ya da GIF; en çok ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB.`;
+export const ACCEPTS = T.accepts(MAX_UPLOAD_BYTES / (1024 * 1024));
 
 /**
  * Adresteki klasör ya da kök (`""`). Baştaki `/`, `..`, ters bölü, denetim karakteri, boş parça taşıyan değer
@@ -36,7 +50,7 @@ export const prefixOf = (folder: string): string => (folder ? `public/${folder}/
 export const folderOf = (prefix: string): string => prefix.replace(/^public\//, "").replace(/\/$/, "");
 
 /** Klasörün adı: son parçası; kök "Tüm dosyalar"dır */
-export const folderName = (folder: string): string => (folder ? folder.slice(folder.lastIndexOf("/") + 1) : "Tüm dosyalar");
+export const folderName = (folder: string): string => (folder ? folder.slice(folder.lastIndexOf("/") + 1) : T.root);
 
 /** Ekranın adresi; parçalar ayrı ayrı kodlanır, bölü işaretleri okunur kalır */
 export const filesHref = (folder: string, cursor?: string): string => {
@@ -65,7 +79,7 @@ export const treeOf = (chain: readonly string[], levels: readonly (readonly stri
     const rows: TreeRow[] = [{ folder: "", name: folderName(""), depth: 0 }];
     const walk = (level: number): void => {
         const next = chain[level + 1];
-        const names = [...(levels[level] ?? [])].sort((left, right) => left.localeCompare(right, "tr"));
+        const names = [...(levels[level] ?? [])].sort((left, right) => left.localeCompare(right, UI_LOCALE));
         if (next !== undefined && !names.includes(next)) names.push(next);
         for (const folder of names) {
             rows.push({ folder, name: folderName(folder), depth: level + 1 });
@@ -98,7 +112,7 @@ export const formatBytes = (bytes: number): string => {
         value /= 1024;
         unit += 1;
     }
-    return `${value.toLocaleString("tr-TR", { maximumFractionDigits: unit === 0 ? 0 : 1 })} ${UNITS[unit]}`;
+    return `${formatNumber(value, { maximumFractionDigits: unit === 0 ? 0 : 1 })} ${UNITS[unit]}`;
 };
 
 /** Tarayıcının küçük resim olarak çizebildiği türler; ötekiler tür kutusuyla görünür */
@@ -109,5 +123,5 @@ export const drawable = (contentType: string): boolean => DRAWABLE.has(contentTy
 /** Tür kutusundaki kısa ad: dosya uzantısı (`PDF`), yoksa "Dosya" */
 export const extensionOf = (name: string): string => {
     const dot = name.lastIndexOf(".");
-    return dot > 0 && dot < name.length - 1 ? name.slice(dot + 1, dot + 6).toUpperCase() : "Dosya";
+    return dot > 0 && dot < name.length - 1 ? name.slice(dot + 1, dot + 6).toUpperCase() : T.file;
 };

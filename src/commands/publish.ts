@@ -121,7 +121,8 @@ export const publish = async (ctx: Context, dir: string | undefined, flags: Publ
         }
         if (r.noop) return `No changes: ${r.project?.urls?.live ?? r.project?.name} already serves these files.`;
         const live = r.project?.urls?.live ?? "";
-        const head = r.version?.target === "preview" ? `Preview ready: ${r.version?.url ?? ""}` : r.live ? `Published: ${live}` : `Ready: ${r.version?.url ?? ""} (not live${r.project?.publishRule === "manual" ? ": the project publishes manually" : ""}; run perafly promote v${r.version?.number})`;
+        const notLive = r.operation?.status === "failed" && r.operation?.error?.message ? `: ${r.operation.error.message}` : r.project?.publishRule === "manual" ? ": the project publishes manually" : "";
+        const head = r.version?.target === "preview" ? `Preview ready: ${r.version?.url ?? ""}` : r.live ? `Published: ${live}` : `Ready: ${r.version?.url ?? ""} (not live${notLive}; run perafly promote v${r.version?.number})`;
         const rows: string[][] = [
             ["Live URL", live || "—"],
             ["Version URL", r.version?.url ?? "—"],

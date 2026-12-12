@@ -11,8 +11,16 @@
  * girmez: büyük görsel tıklanmadan indirilmez. Açıkken sayfa kaymaz: tekerlek ve dokunma kaydırması pencerede durur,
  * sitenin yumuşak kaydırması (Lenis) `data-lenis-prevent` ile dışarıda kalır. Görünüşü ./image.css'tedir: sitenin
  * sınıflarına (Tailwind) dayanmaz.
+ *
+ * Ekran okuyucunun adları panelin diliyle yazılır (`ADMIN.lang`): paket sitenin kendi dilini bilmez.
  */
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { texts } from "../i18n";
+
+const T = texts({
+  tr: { enlarge: "Görseli büyüt", enlargeOf: (alt: string) => `Görseli büyüt: ${alt}`, enlarged: "Büyütülmüş görsel", close: "Kapat" },
+  en: { enlarge: "Enlarge image", enlargeOf: (alt: string) => `Enlarge image: ${alt}`, enlarged: "Enlarged image", close: "Close" },
+});
 
 const stop = (event: Event) => event.preventDefault();
 
@@ -49,14 +57,14 @@ export function ImageLightbox({ href, alt, className, view, children }: { href: 
 
   return (
     <>
-      <a ref={trigger} href={href} className={className} aria-haspopup="dialog" aria-label={alt ? `Görseli büyüt: ${alt}` : "Görseli büyüt"} onClick={onTrigger}>
+      <a ref={trigger} href={href} className={className} aria-haspopup="dialog" aria-label={alt ? T.enlargeOf(alt) : T.enlarge} onClick={onTrigger}>
         {children}
       </a>
       {open ? (
         <dialog
           ref={attach}
           className="pf-img-dialog"
-          aria-label={alt || "Büyütülmüş görsel"}
+          aria-label={alt || T.enlarged}
           data-lenis-prevent=""
           onClose={onClose}
           onClick={(event) => {
@@ -68,7 +76,7 @@ export function ImageLightbox({ href, alt, className, view, children }: { href: 
           <button
             type="button"
             className="pf-img-close"
-            aria-label="Kapat"
+            aria-label={T.close}
             onClick={(event) => event.currentTarget.closest("dialog")?.close()}
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

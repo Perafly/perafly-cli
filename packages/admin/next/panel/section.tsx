@@ -10,7 +10,25 @@ import { adminNav, viewOf } from "../../panel/lib/site";
 import { CreateMenu } from "../../panel/shell/CreateMenu";
 import { tolerate } from "../../panel/shell/data";
 import { PageHeader } from "../../panel/shell/PageHeader";
+import { texts } from "../../i18n";
 import "../../panel/shell/cards.css";
+
+const T = texts({
+    tr: {
+        create: (label: string) => `Yeni kayıt: ${label}`,
+        question: "Neyi yönetmek istersiniz?",
+        single: "Tek sayfa",
+        count: (count: number) => `${count} kayıt`,
+        drafts: "Taslaklı",
+    },
+    en: {
+        create: (label: string) => `New record: ${label}`,
+        question: "What would you like to manage?",
+        single: "Single page",
+        count: (count: number) => (count === 1 ? "1 record" : `${count} records`),
+        drafts: "Drafts",
+    },
+});
 
 type Props = { params: Promise<{ section: string }> };
 
@@ -38,7 +56,7 @@ export default async function SectionPage({ params }: Props) {
     const byName = new Map(collections.map((collection) => [collection.name, collection]));
     const create = section.items
         .filter((item) => !item.single && !viewOf(item.collection).inbox && can(session.grants, item.collection, "create"))
-        .map((item) => ({ label: viewOf(item.collection).createLabel || `Yeni kayıt: ${item.label}`, href: `/admin/content/${item.collection}/new` }));
+        .map((item) => ({ label: viewOf(item.collection).createLabel || T.create(item.label), href: `/admin/content/${item.collection}/new` }));
     return (
         <>
             <PageHeader
@@ -52,7 +70,7 @@ export default async function SectionPage({ params }: Props) {
                     ) : undefined
                 }
             />
-            <h2 className="pfa-section-q">Neyi yönetmek istersiniz?</h2>
+            <h2 className="pfa-section-q">{T.question}</h2>
             <ul className="pfa-cards">
                 {section.items.map((item) => {
                     const collection = byName.get(item.collection);
@@ -66,8 +84,8 @@ export default async function SectionPage({ params }: Props) {
                                     {description ? <p className="pfa-card-text">{description}</p> : null}
                                 </div>
                                 <div className="pfa-card-facts">
-                                    <span>{item.single ? "Tek sayfa" : `${collection?.recordCount ?? 0} kayıt`}</span>
-                                    {collection?.drafts ? <Chip tone="light">Taslaklı</Chip> : null}
+                                    <span>{item.single ? T.single : T.count(collection?.recordCount ?? 0)}</span>
+                                    {collection?.drafts ? <Chip tone="light">{T.drafts}</Chip> : null}
                                     {pending ? <Chip>{pendingText(pending)}</Chip> : null}
                                 </div>
                             </Link>

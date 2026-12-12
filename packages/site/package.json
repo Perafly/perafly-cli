@@ -1,6 +1,6 @@
 {
   "name": "@perafly/site",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Content client, site-user auth and Studio visual editing for sites published with Perafly.",
   "type": "module",
   "license": "UNLICENSED",

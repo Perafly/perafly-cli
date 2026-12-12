@@ -36,7 +36,10 @@ export const HIDDEN_OPERATIONS = new Set([
     // Site oturumu site kullanıcısının kimliğidir (takım kimliğiyle çağrılmaz); kişi eklemek, rol vermek ve belirteç
     // üretmek kişinin kararıdır (backend docs/API.md §23.5–§23.7); barındırılan MCP ile aynı
     "siteLogin", "siteLogout", "getSiteSession", "updateSiteSession", "forgotSitePassword", "setSitePassword", "createPreviewSession",
-    "createSiteUser", "updateSiteUser", "deleteSiteUser", "createSitePasswordLink", "createSiteRole", "updateSiteRole", "deleteSiteRole"
+    "createSiteUser", "updateSiteUser", "deleteSiteUser", "createSitePasswordLink", "createSiteRole", "updateSiteRole", "deleteSiteRole",
+    // Mağaza (backend docs/API.md §24): ödeme anahtarını bağlamak kişinin kararıdır; sipariş ve sipariş görünümü sitenin
+    // tarayıcısınındır (yayınlanabilir anahtar, görüntüleme belirteci). Barındırılan MCP ile aynı
+    "connectStoreEfespay", "disconnectStoreEfespay", "storeCheckout", "getStoreOrder"
 ]);
 
 /** İşlem → gereken izin; `null` her kimlik görür. Listede olmayan işlem araç olmaz. */
@@ -62,7 +65,11 @@ export const OPERATION_PERMISSION: Record<string, string | null> = {
     getProjectGit: "projects.read", listGitBuilds: "projects.read", listProjectBranches: "projects.read",
     // Faz 11 (backend docs/API.md §15.3, §22.3, §22.4): adresten proje (CLI `inspect`), herkese açık planlar, belge
     // araması (CLI `docs`); barındırılan MCP ile aynı (app/mcp/hosted.ts)
-    listPlans: null, lookupUrl: "projects.read", searchDocs: null
+    listPlans: null, lookupUrl: "projects.read", searchDocs: null,
+    // Mağaza ve ölçüm (backend docs/API.md §24, §23.10): ajan mağazayı kurar, ayarları okur ve değiştirir, ödenmiş siparişi
+    // kargoya verir, sitenin trafik özetini okur. Barındırılan MCP ile aynı (app/mcp/hosted.ts)
+    setupStore: "projects.write", getStoreSettings: "projects.read", updateStoreSettings: "projects.write", fulfillStoreOrder: "projects.write",
+    getSiteAnalytics: "usage.read"
 };
 
 const resolveRefs = (schema: any, components: any, depth = 0): any => {

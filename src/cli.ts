@@ -21,6 +21,7 @@ import * as observe from "./commands/observe.js";
 import * as accessCmd from "./commands/access.js";
 import * as dataCmd from "./commands/data.js";
 import * as siteCmd from "./commands/site.js";
+import * as storeCmd from "./commands/store.js";
 import * as envCmd from "./commands/env.js";
 import * as storageCmd from "./commands/storage.js";
 import * as sftpCmd from "./commands/sftp.js";
@@ -348,9 +349,31 @@ export const run = async (argv: readonly string[], deps: ContextDeps = {}): Prom
     program.command("studio").description("Open Perafly Studio, the content editor of this project; or set where the site previews drafts")
         .option("--local [address]", "edit visually against the site running on this computer (default http://localhost:3000)")
         .option("--preview-path <path>", "the site's draft preview route, e.g. /api/perafly/preview (none clears it)")
-        .option("--set-password-path <path>", "the site's own set-password page for site users (none uses Studio's)")
+        .option("--set-password-path <path>", "the site's own set-password page for site users (none uses the panel's /admin/set-password)")
         .addHelpText("after", "\nWithout options it prints the Studio address; in an interactive terminal it also opens it in the browser.\nExamples:\n  perafly studio\n  perafly studio --local 3000\n  perafly studio --preview-path /api/perafly/preview")
         .action(action((ctx, opts: any) => siteCmd.studio(ctx, { previewPath: opts.previewPath, setPasswordPath: opts.setPasswordPath, local: opts.local })));
+
+    const store = program.command("store").description("The site's store: products, orders, discounts and customers, paid into the site owner's Efespay account");
+    store.command("setup").description("Create the store collections that are missing (products, orders, discounts, customers)").action(action((ctx) => storeCmd.setup(ctx)));
+    store.command("settings").description("Show or change currency, shipping, order emails and return paths")
+        .option("--currency <code>", "TRY, USD, EUR or GBP")
+        .option("--shipping <minor>", "flat shipping per order, in minor units (kuruş, cents)")
+        .option("--free-above <minor>", "free shipping from this subtotal after discount (none removes it)")
+        .option("--order-email <email>", "where new-order emails go (none: the team owner)")
+        .option("--success-path <path>", "the site page customers return to after paying, e.g. /siparis")
+        .option("--cancel-path <path>", "the site page customers return to when they cancel, e.g. /sepet")
+        .action(action((ctx, opts: any) => storeCmd.settings(ctx, { currency: opts.currency, shipping: opts.shipping, freeAbove: opts.freeAbove, orderEmail: opts.orderEmail, successPath: opts.successPath, cancelPath: opts.cancelPath })));
+    const payments = store.command("payments").description("The site owner's Efespay account");
+    payments.command("connect").description("Connect an Efespay secret key, read from stdin or a hidden prompt (never from arguments)")
+        .addHelpText("after", "\nPerafly tries the key, sets up the webhook endpoint and the site's return origins at Efespay and keeps the key encrypted.\nExample:\n  printf %s \"$EFESPAY_KEY\" | perafly store payments connect")
+        .action(action((ctx) => storeCmd.paymentsConnect(ctx)));
+    payments.command("disconnect").description("Remove the webhook endpoint at Efespay and forget the key (asks to confirm)").action(action((ctx) => storeCmd.paymentsDisconnect(ctx, { yes: ctx.flags.yes })));
+    store.command("fulfill <order>").description("Mark a paid order as shipped and email the customer the tracking details")
+        .option("--carrier <name>", "the shipping company")
+        .option("--tracking-number <number>", "the tracking number")
+        .option("--tracking-url <url>", "the tracking page (https)")
+        .option("--no-notify", "do not email the customer")
+        .action(action((ctx, order: string, opts: any) => storeCmd.fulfill(ctx, order, { carrier: opts.carrier, trackingNumber: opts.trackingNumber, trackingUrl: opts.trackingUrl, notify: opts.notify })));
 
     const envGroup = program.command("env").description("Environment variables of the project; changes apply from the next version");
     envGroup.command("ls").description("List variables (sensitive values are never shown)").action(action((ctx) => envCmd.ls(ctx)));

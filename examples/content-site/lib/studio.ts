@@ -25,15 +25,3 @@ export const studioOrigins = (): string[] => {
     });
     return [...new Set([STUDIO, ...extra])];
 };
-
-/**
- * Studio's address for this project, optionally at one record: where the panel sends people for the content it does
- * not edit itself. Site users sign in there with the same email and password.
- */
-export const studioUrl = (projectId: string, target?: { collection: string; record?: string }): string => {
-    const origins = studioOrigins();
-    // An extra origin means "my Studio runs there": prefer it over the default
-    const origin = origins[origins.length - 1];
-    const path = target ? `/content/${encodeURIComponent(target.collection)}${target.record ? `/${encodeURIComponent(target.record)}` : ""}` : "";
-    return `${origin}/studio/${encodeURIComponent(projectId)}${path}`;
-};

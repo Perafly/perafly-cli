@@ -14,9 +14,35 @@ import { useId, useRef, useState, type KeyboardEvent } from "react";
 import type { RecordStatus } from "@perafly/site";
 import { Icon } from "../../editor/icons";
 import { Button, LinkButton, Popover } from "../../editor/shell/ui";
+import { lower, texts } from "../../i18n";
 import { ImageThumb } from "../components/ImageInput";
 import { STATUS_LABEL, Status } from "../components/Status";
 import "../styles/list.css";
+
+const T = texts({
+    tr: {
+        search: "Bu listede ara",
+        filter: "Filtre",
+        filterOn: (count: number) => `Filtre, ${count} süzgeç açık`,
+        sort: "Sırala",
+        sortedBy: (label: string) => `Sırala: ${label}`,
+        noMatch: "Aramaya uyan kayıt yok.",
+        status: "Durum",
+        matching: (count: number) => `${count} kayıt eşleşiyor`,
+        none: "Aramaya uyan kayıt yok",
+    },
+    en: {
+        search: "Search this list",
+        filter: "Filter",
+        filterOn: (count: number) => `Filter, ${count} applied`,
+        sort: "Sort",
+        sortedBy: (label: string) => `Sort: ${label}`,
+        noMatch: "No records match your search.",
+        status: "Status",
+        matching: (count: number) => (count === 1 ? "1 record matches" : `${count} records match`),
+        none: "No records match your search",
+    },
+});
 
 /** Açılır kutudaki bir seçenek: süzgeç ya da sıra */
 export interface ListLink {
@@ -61,12 +87,11 @@ interface Props {
     empty: { title: string; text?: string; action?: { href: string; label: string } };
 }
 
-const LOCALE = "tr-TR";
-
-const words = (text: string): string[] => text.toLocaleLowerCase(LOCALE).split(/\s+/).filter(Boolean);
+/** Aranan sözcükler, arayüzün dilinin küçük harf kuralıyla (Türkçede "I" → "ı") */
+const words = (text: string): string[] => lower(text).split(/\s+/).filter(Boolean);
 
 /** Satırın aranan metni: hücreler, durum ve tarih */
-const haystack = (row: ListRow): string => [...row.cells, row.status ? STATUS_LABEL[row.status] : "", row.date.label].join(" ").toLocaleLowerCase(LOCALE);
+const haystack = (row: ListRow): string => lower([...row.cells, row.status ? STATUS_LABEL[row.status] : "", row.date.label].join(" "));
 
 /** Açılır kutudaki bağlantılar arasında ok tuşlarıyla gezinme (Tab da çalışır) */
 const moveFocus = (event: KeyboardEvent<HTMLElement>) => {
@@ -108,8 +133,8 @@ export function ListView({ columns, image, status, dateLabel, rows, filters, fil
             <div className="pfc-toolbar">
                 <label className="pfc-search">
                     <Icon name="search" size={18} />
-                    <span className="pfs-vh">Bu listede ara</span>
-                    <input type="search" className="pfc-search-input" placeholder="Bu listede ara" autoComplete="off" spellCheck={false} value={query} onChange={(event) => setQuery(event.target.value)} />
+                    <span className="pfs-vh">{T.search}</span>
+                    <input type="search" className="pfc-search-input" placeholder={T.search} autoComplete="off" spellCheck={false} value={query} onChange={(event) => setQuery(event.target.value)} />
                 </label>
                 <div className="pfc-tools">
                     {filters.length ? (
@@ -121,10 +146,10 @@ export function ListView({ columns, image, status, dateLabel, rows, filters, fil
                                 icon="sliders"
                                 aria-haspopup="dialog"
                                 aria-expanded={open === "filter"}
-                                aria-label={filterCount ? `Filtre, ${filterCount} süzgeç açık` : "Filtre"}
+                                aria-label={filterCount ? T.filterOn(filterCount) : T.filter}
                                 onClick={() => setOpen(open === "filter" ? null : "filter")}
                             >
-                                Filtre
+                                {T.filter}
                                 {filterCount ? (
                                     <>
                                         {" "}
@@ -142,15 +167,15 @@ export function ListView({ columns, image, status, dateLabel, rows, filters, fil
                         icon="sort"
                         aria-haspopup="dialog"
                         aria-expanded={open === "sort"}
-                        aria-label={sorted && sorted !== sorts[0] ? `Sırala: ${sorted.label}` : "Sırala"}
+                        aria-label={sorted && sorted !== sorts[0] ? T.sortedBy(sorted.label) : T.sort}
                         onClick={() => setOpen(open === "sort" ? null : "sort")}
                     >
-                        Sırala
+                        {T.sort}
                     </Button>
                 </div>
             </div>
 
-            <Popover open={open === "filter"} onClose={close} anchor={filterButton} align="end" label="Filtre" width={260}>
+            <Popover open={open === "filter"} onClose={close} anchor={filterButton} align="end" label={T.filter} width={260}>
                 <div className="pfc-pop" onKeyDown={moveFocus}>
                     {filters.map((group) => (
                         <div key={group.name} role="group" aria-labelledby={`${base}-${group.name}`}>
@@ -167,7 +192,7 @@ export function ListView({ columns, image, status, dateLabel, rows, filters, fil
                 </div>
             </Popover>
 
-            <Popover open={open === "sort"} onClose={close} anchor={sortButton} align="end" label="Sırala" width={220}>
+            <Popover open={open === "sort"} onClose={close} anchor={sortButton} align="end" label={T.sort} width={220}>
                 <div className="pfc-pop" onKeyDown={moveFocus}>
                     <ul>
                         {sorts.map((option) => (
@@ -190,7 +215,7 @@ export function ListView({ columns, image, status, dateLabel, rows, filters, fil
                     ) : null}
                 </div>
             ) : visible.length === 0 ? (
-                <p className="pfc-no-match">Aramaya uyan kayıt yok.</p>
+                <p className="pfc-no-match">{T.noMatch}</p>
             ) : (
                 <div className="pfc-table-wrap">
                     <table className="pfc-table">
@@ -201,7 +226,7 @@ export function ListView({ columns, image, status, dateLabel, rows, filters, fil
                                         {column}
                                     </th>
                                 ))}
-                                {status ? <th scope="col">Durum</th> : null}
+                                {status ? <th scope="col">{T.status}</th> : null}
                                 <th scope="col" className="pfc-col-date">
                                     {dateLabel}
                                 </th>
@@ -239,7 +264,7 @@ export function ListView({ columns, image, status, dateLabel, rows, filters, fil
             )}
 
             <p className="pfs-vh" aria-live="polite">
-                {wanted.length && rows.length ? (visible.length ? `${visible.length} kayıt eşleşiyor` : "Aramaya uyan kayıt yok") : ""}
+                {wanted.length && rows.length ? (visible.length ? T.matching(visible.length) : T.none) : ""}
             </p>
         </div>
     );

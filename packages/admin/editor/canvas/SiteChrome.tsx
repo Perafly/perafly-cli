@@ -9,8 +9,12 @@
 import type { Bridge, Box } from "../bridge";
 import { Button } from "../shell/ui";
 import type { SitePart } from "./frame";
+import { texts } from "../../i18n";
 
-const LABEL: Record<SitePart, string> = { header: "Site üst bilgisini düzenle", footer: "Site alt bilgisini düzenle", page: "Sayfayı düzenle" };
+const LABEL: Record<SitePart, string> = texts({
+  tr: { header: "Site üst bilgisini düzenle", footer: "Site alt bilgisini düzenle", page: "Sayfayı düzenle" },
+  en: { header: "Edit site header", footer: "Edit site footer", page: "Edit page" },
+});
 
 export function SiteChrome({ bridge, part, box, onLeave }: { bridge: Bridge; part: SitePart; box: Box; onLeave: () => void }) {
   return (

@@ -1,4 +1,5 @@
 import type { RecordStatus } from "@perafly/site";
+import { texts } from "../../i18n";
 import "../styles/fields.css";
 
 /*
@@ -7,10 +8,16 @@ import "../styles/fields.css";
  */
 
 /** Çipteki kısa ad */
-export const STATUS_LABEL: Record<RecordStatus, string> = { draft: "Taslak", published: "Yayında", changed: "Yayında · değişiklik var" };
+export const STATUS_LABEL: Record<RecordStatus, string> = texts<Record<RecordStatus, string>>({
+    tr: { draft: "Taslak", published: "Yayında", changed: "Yayında · değişiklik var" },
+    en: { draft: "Draft", published: "Published", changed: "Published · has changes" },
+});
 
 /** Baş satırdaki uzun ad */
-export const STATUS_LINE: Record<RecordStatus, string> = { draft: "Taslak", published: "Yayında", changed: "Yayında · yayınlanmamış değişiklik var" };
+export const STATUS_LINE: Record<RecordStatus, string> = texts<Record<RecordStatus, string>>({
+    tr: { draft: "Taslak", published: "Yayında", changed: "Yayında · yayınlanmamış değişiklik var" },
+    en: { draft: "Draft", published: "Published", changed: "Published · unpublished changes" },
+});
 
 /** Taslağı olmayan bir içerikte hiçbir şey çizmez */
 export function Status({ status }: { status: RecordStatus | undefined }) {

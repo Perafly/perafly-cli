@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { actionsFor, can, canManageUsers, canMedia, covers, type Grants } from "../src/index";
+import { actionsFor, can, canManageUsers, canMedia, canReadAnalytics, covers, type Grants } from "../src/index";
 
 const grants = (input: Partial<Grants>): Grants => ({ content: {}, media: "none", users: false, ...input });
 const ALL = ["read", "create", "update", "delete", "publish"] as const;
@@ -24,6 +24,13 @@ describe("what a session may do", () => {
         expect(can(grants({ content: { "*": ["read"] } }), "constructor", "read")).toBe(true);
         expect(can(grants({}), "constructor", "read")).toBe(false);
         expect(can(grants({}), "__proto__", "read")).toBe(false);
+    });
+
+    test("traffic summary: only with `analytics`; a role without it cannot hand it out", () => {
+        expect(canReadAnalytics(grants({}))).toBe(false);
+        expect(canReadAnalytics(grants({ analytics: true }))).toBe(true);
+        expect(covers(EDITOR, { ...EDITOR, analytics: true })).toBe(false);
+        expect(covers({ ...ADMIN, analytics: true }, { ...EDITOR, analytics: true })).toBe(true);
     });
 
     test("media levels and user management", () => {

@@ -25,6 +25,12 @@ import type { Block } from "../../core/types";
 import { FONT_STACKS } from "../../react/fonts";
 import { Blocks } from "../../react/render";
 import "./picker.css";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: { broken: "Önizleme çizilemedi" },
+  en: { broken: "The preview couldn't be displayed" },
+});
 
 // Modül yüklenirken, hiçbir blok çizilmeden önce (tuvalde de böyledir: ../canvas/Canvas.tsx)
 if (typeof window !== "undefined") disableMotion();
@@ -103,7 +109,7 @@ class Guard extends Component<GuardProps, GuardState> {
   }
 
   render() {
-    return this.state.failed ? <p className="pft-broken">Önizleme çizilemedi</p> : this.props.children;
+    return this.state.failed ? <p className="pft-broken">{T.broken}</p> : this.props.children;
   }
 }
 

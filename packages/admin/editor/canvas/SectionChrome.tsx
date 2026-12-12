@@ -22,6 +22,44 @@ import { duplicateBlock, toggleLayers } from "../shortcuts";
 import { canCopy } from "./BlockChrome";
 import type { SectionTools } from "./frame";
 import { ROWS, minRows } from "./gesture";
+import { texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    content: "Bölümün içeriği",
+    layers: "Katmanlar",
+    addBlock: "Blok ekle",
+    addSection: "Bölüm ekle",
+    card: (name: string) => `Bölüm: ${name}`,
+    edit: "Bölümü düzenle",
+    layouts: "Yerleşimler",
+    duplicate: "Bölümü çoğalt",
+    save: "Bölümü kaydet",
+    noSave: "Sitenin alt bilgisi kaydedilemez",
+    up: "Yukarı taşı",
+    down: "Aşağı taşı",
+    remove: "Kaldır",
+    rows: (count: number) => `Satırlar: ${count} · sürükleyin`,
+    rowCount: "Satır sayısı",
+  },
+  en: {
+    content: "Section content",
+    layers: "Layers",
+    addBlock: "Add block",
+    addSection: "Add section",
+    card: (name: string) => `Section: ${name}`,
+    edit: "Edit section",
+    layouts: "Layouts",
+    duplicate: "Duplicate section",
+    save: "Save section",
+    noSave: "The site footer can't be saved",
+    up: "Move up",
+    down: "Move down",
+    remove: "Remove",
+    rows: (count: number) => `Rows: ${count} · drag to change`,
+    rowCount: "Number of rows",
+  },
+});
 
 /** Araçların bölüm kenarından ve görünüm alanının tepesinden uzaklığı */
 const INSET = 16;
@@ -62,11 +100,11 @@ export function SectionChrome({ store, doc, ui, id, box, tools, width }: Section
       <div className="pfb-section" style={box} />
 
       {slots ? (
-        <div className="pfb-tools pfb-live" style={place(box.left + INSET, topOf(box, TOOLS))} role="group" aria-label="Bölümün içeriği">
-          <IconButton icon="layers" label="Katmanlar" keys={["L"]} variant="card" size="lg" active={layersOpen} onClick={() => toggleLayers(store, id)} />
+        <div className="pfb-tools pfb-live" style={place(box.left + INSET, topOf(box, TOOLS))} role="group" aria-label={T.content}>
+          <IconButton icon="layers" label={T.layers} keys={["L"]} variant="card" size="lg" active={layersOpen} onClick={() => toggleLayers(store, id)} />
           {compact ? null : (
             <Button variant="card" size="lg" upper icon="plus" onClick={() => openPanel(store, { kind: "add-block", section: id })}>
-              Blok ekle
+              {T.addBlock}
             </Button>
           )}
         </div>
@@ -95,16 +133,16 @@ function SectionActions({ store, doc, id, box, width }: Omit<SectionChromeProps,
     <>
       <div className="pfb-pill pfb-live" style={place(middle, box.top)}>
         <Button variant="blue" size="sm" upper onClick={() => openPanel(store, { kind: "add-section", index })}>
-          Bölüm ekle
+          {T.addSection}
         </Button>
       </div>
       <div className="pfb-pill pfb-live" style={place(middle, box.top + box.height)}>
         <Button variant="blue" size="sm" upper onClick={() => openPanel(store, { kind: "add-section", index: index + 1 })}>
-          Bölüm ekle
+          {T.addSection}
         </Button>
       </div>
 
-      <div className="pfb-card pfb-live" style={{ right, top: topOf(box, cardHeight) }} role="group" aria-label={`Bölüm: ${def?.label ?? block.type}`}>
+      <div className="pfb-card pfb-live" style={{ right, top: topOf(box, cardHeight) }} role="group" aria-label={T.card(def?.label ?? block.type)}>
         <Button
           variant="outline"
           upper
@@ -115,28 +153,28 @@ function SectionActions({ store, doc, id, box, width }: Omit<SectionChromeProps,
             openPanel(store, { kind: "section", id });
           }}
         >
-          Bölümü düzenle
+          {T.edit}
         </Button>
         {layouts ? (
           <Button variant="outline" upper icon="columns" block onClick={() => openPanel(store, { kind: "layouts", id })}>
-            Yerleşimler
+            {T.layouts}
           </Button>
         ) : null}
         <div className="pfb-card-icons">
-          <IconButton icon="duplicate" label="Bölümü çoğalt" tip="left" disabled={!canCopy(doc, id)} onClick={() => duplicateBlock(store, id)} />
+          <IconButton icon="duplicate" label={T.duplicate} tip="left" disabled={!canCopy(doc, id)} onClick={() => duplicateBlock(store, id)} />
           {/* "Kaydedilenler"e: pencereyi kabuk açar (shell/SaveSectionModal.tsx). Ortak parçanın bölümü kaydedilemez */}
           <IconButton
             icon="heart"
-            label="Bölümü kaydet"
+            label={T.save}
             tip="bottom"
-            off={def?.part ? "Sitenin alt bilgisi kaydedilemez" : undefined}
+            off={def?.part ? T.noSave : undefined}
             onClick={() => openPanel(store, { kind: "save-section", id })}
           />
-          <IconButton icon="arrow-up" label="Yukarı taşı" tip="bottom" disabled={index === 0} onClick={() => store.dispatch({ type: "shift", id, by: -1 })} />
-          <IconButton icon="arrow-down" label="Aşağı taşı" tip="bottom" disabled={index >= last} onClick={() => store.dispatch({ type: "shift", id, by: 1 })} />
+          <IconButton icon="arrow-up" label={T.up} tip="bottom" disabled={index === 0} onClick={() => store.dispatch({ type: "shift", id, by: -1 })} />
+          <IconButton icon="arrow-down" label={T.down} tip="bottom" disabled={index >= last} onClick={() => store.dispatch({ type: "shift", id, by: 1 })} />
         </div>
         <Button variant="danger" upper icon="trash" block onClick={() => store.dispatch({ type: "remove", id })}>
-          Kaldır
+          {T.remove}
         </Button>
       </div>
     </>
@@ -161,8 +199,8 @@ export function RowsHandle({ store, doc, id, grid, onDrag }: { store: EditorStor
   };
   return (
     <div className="pfb-rows pfb-live" style={place(grid.left + grid.width, grid.top + grid.height)}>
-      <Tooltip label={`Satırlar: ${Math.max(current, min)} · sürükleyin`} side="left">
-        <Button variant="blue" size="sm" icon="rows" aria-label="Satır sayısı" onPointerDown={onDrag} onKeyDown={onKey} />
+      <Tooltip label={T.rows(Math.max(current, min))} side="left">
+        <Button variant="blue" size="sm" icon="rows" aria-label={T.rowCount} onPointerDown={onDrag} onKeyDown={onKey} />
       </Tooltip>
     </div>
   );

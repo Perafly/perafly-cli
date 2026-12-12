@@ -1,6 +1,6 @@
 {
   "name": "perafly",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "description": "Publish a folder to a live URL with Perafly, and connect agents to it.",
   "type": "module",
   "license": "UNLICENSED",
@@ -25,7 +25,6 @@
     "build:binary": "node scripts/build-binary.mjs",
     "checksums": "node scripts/checksums.mjs",
     "homebrew:formula": "node scripts/homebrew-formula.mjs",
-    "example:sync": "node scripts/sync-example-sdk.mjs",
     "admin:test": "npm test --prefix packages/admin",
     "admin:pack": "node scripts/admin-pack.mjs",
     "admin:routes": "node scripts/admin-routes.mjs",

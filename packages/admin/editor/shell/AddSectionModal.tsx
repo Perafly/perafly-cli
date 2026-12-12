@@ -33,6 +33,36 @@ import type { Shell } from "../env";
 import { useStore } from "../useStore";
 import { PickerWindow, SECTION_SHELVES, type PickerGroup, type PickerItem, type PickerView } from "./TemplatePicker";
 import { Notice } from "./ui";
+import { UI_LOCALE, texts, upper } from "../../i18n";
+
+const T = texts({
+  tr: {
+    offline: "Sunucuya ulaşılamadı. Bağlantınızı denetleyip yeniden deneyin.",
+    justNow: "Az önce",
+    noRoom: (footer: boolean, sections: number, blocks: number) =>
+      `Bu bölüm buraya sığmıyor. ${footer ? "Alt bilgide" : "Bir sayfada"} en çok ${sections} bölüm ve toplam ${blocks} blok olabilir; yer açmak için bir bölümü kaldırın.`,
+    deleteFailed: (error: string) => `Bölüm silinemedi: ${error}`,
+    saved: "Kaydedilenler",
+    noSaved: "Kaydedilen bölüm yok",
+    noSavedText: "Sayfadaki bir bölümü, kartındaki kalp düğmesiyle buraya kaydedebilirsiniz.",
+    footer: "Alt bilgi",
+    title: "Bölüm ekle",
+    blank: "Boş bölüm",
+  },
+  en: {
+    offline: "Couldn't reach the server. Check your connection and try again.",
+    justNow: "Just now",
+    noRoom: (footer: boolean, sections: number, blocks: number) =>
+      `This section doesn't fit here. ${footer ? "The footer" : "A page"} can have at most ${sections} sections and ${blocks} blocks in total; remove a section to make room.`,
+    deleteFailed: (error: string) => `Couldn't delete the section: ${error}`,
+    saved: "Saved",
+    noSaved: "No saved sections",
+    noSavedText: "Save a section from the page with the heart button on its card, and it appears here.",
+    footer: "Footer",
+    title: "Add section",
+    blank: "Blank section",
+  },
+});
 
 export interface AddSectionModalProps {
   shell: Shell;
@@ -41,7 +71,7 @@ export interface AddSectionModalProps {
   onClose: () => void;
 }
 
-const OFFLINE = "Sunucuya ulaşılamadı. Bağlantınızı denetleyip yeniden deneyin.";
+const OFFLINE = T.offline;
 
 /** Ayrı görünümlerin adları (kategori kimlikleriyle karışmaz) */
 const SAVED = "saved";
@@ -81,7 +111,7 @@ const partBlocks = (part: Part): Block[] => {
   });
 };
 
-const TIME = new Intl.RelativeTimeFormat("tr", { numeric: "auto" });
+const TIME = new Intl.RelativeTimeFormat(UI_LOCALE, { numeric: "auto" });
 
 /** Birimler ve bir üst birime geçilen değer: 60 dakika bir saattir… */
 const STEPS: readonly (readonly [Intl.RelativeTimeFormatUnit, number])[] = [
@@ -97,11 +127,11 @@ const STEPS: readonly (readonly [Intl.RelativeTimeFormatUnit, number])[] = [
 const ago = (at: string, now: number): string => {
   let amount = (now - Date.parse(at)) / 60_000;
   // Bir dakikadan yeni, saati ileride ya da okunamayan an
-  if (!(amount >= 1)) return "Az önce";
+  if (!(amount >= 1)) return T.justNow;
   for (const [unit, step] of STEPS) {
     if (amount < step) {
       const text = TIME.format(-Math.floor(amount), unit);
-      return text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
+      return upper(text.charAt(0)) + text.slice(1);
     }
     amount /= step;
   }
@@ -124,8 +154,7 @@ export function AddSectionModal({ shell, index, onClose }: AddSectionModalProps)
     const state = store.getState();
     const place = { parent: ROOT, slot: ROOT_SLOT, index: Math.max(0, Math.min(index, state.doc.blocks.length)) };
     if (!block || !canPlace(state.doc, BLOCKS, block, place) || !hasRoom(state.doc, block)) {
-      const where = state.part === "footer" ? "Alt bilgide" : "Bir sayfada";
-      setProblem(`Bu bölüm buraya sığmıyor. ${where} en çok ${LIMITS.root} bölüm ve toplam ${LIMITS.blocks} blok olabilir; yer açmak için bir bölümü kaldırın.`);
+      setProblem(T.noRoom(state.part === "footer", LIMITS.root, LIMITS.blocks));
       return;
     }
     const { bridge } = shell;
@@ -138,7 +167,7 @@ export function AddSectionModal({ shell, index, onClose }: AddSectionModalProps)
   const remove = async (item: PickerItem) => {
     const answer = await deleteSection(item.id).catch((): SectionsAnswer => ({ ok: false, error: OFFLINE }));
     if (!answer.ok) {
-      setProblem(`Bölüm silinemedi: ${answer.error}`);
+      setProblem(T.deleteFailed(answer.error));
       return;
     }
     setProblem(null);
@@ -150,14 +179,14 @@ export function AddSectionModal({ shell, index, onClose }: AddSectionModalProps)
   const views: PickerView[] = [
     {
       id: SAVED,
-      label: "Kaydedilenler",
+      label: T.saved,
       icon: "heart",
       items: library.map((entry) => ({ id: entry.id, label: entry.label, description: ago(entry.at, now), blocks: [entry.block] })),
       onPick: (item) => {
         const entry = library.find((saved) => saved.id === item.id);
         add(entry ? clone(entry.block, newId) : null);
       },
-      empty: { title: "Kaydedilen bölüm yok", text: "Sayfadaki bir bölümü, kartındaki kalp düğmesiyle buraya kaydedebilirsiniz." },
+      empty: { title: T.noSaved, text: T.noSavedText },
       // Liste sitenin ayarlarındadır: ayarları değiştiremeyen rol silemez
       onRemove: shell.env.styles ? remove : undefined,
     },
@@ -165,7 +194,7 @@ export function AddSectionModal({ shell, index, onClose }: AddSectionModalProps)
   if (offered.length) {
     views.push({
       id: PART,
-      label: "Alt bilgi",
+      label: T.footer,
       icon: "section",
       items: offered.map((block) => ({ id: block.type, label: BLOCKS.get(block.type)?.label ?? block.type, description: BLOCKS.get(block.type)?.description, blocks: [block] })),
       onPick: (item) => add(offered.find((block) => block.type === item.id) ?? null),
@@ -174,8 +203,8 @@ export function AddSectionModal({ shell, index, onClose }: AddSectionModalProps)
 
   return (
     <PickerWindow
-      title="Bölüm ekle"
-      blankLabel="Boş bölüm"
+      title={T.title}
+      blankLabel={T.blank}
       groups={groups}
       shelves={SECTION_SHELVES}
       views={views}

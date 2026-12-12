@@ -2,7 +2,7 @@
 
 **`perafly` komutu (kısa adı `pf`): bir klasörü canlı adrese çevirir, ajanları Perafly'a bağlar.**
 
-> **Durum (10 Aralık 2026): Faz 3–12 komutları çalışıyor. npm'de `perafly@0.10.0` (8 Aralık 2026); `0.10.1` hazır, yayımlanmadı.** Faz 3: `login`
+> **Durum (10 Aralık 2026): Faz 3–12 komutları çalışıyor. npm'de `perafly@0.10.1`; `0.10.2` hazır, yayımlanmadı.** Faz 3: `login`
 > (cihaz akışı, `--token-stdin`), `logout`, `whoami`, `teams ls`, `profiles`, `switch`, `init`, `link`, `unlink`,
 > `status`, `open`, `publish` (hesapsız yayın dahil), `versions`, `promote`, `rollback`, `operations get|wait`,
 > `projects ls|get|create|update|rm|claim`, `logs build`. Faz 4: onay bekleme (`publish`, `promote`, `rollback`;
@@ -123,6 +123,7 @@ kodda yoktur; komut ya da bayrak verilirse CLI onu tanımaz.
 | `users [ls]\|get\|invite\|update\|rm\|password-link` | Site kullanıcıları (Perafly hesabı değil; yalnız projenin içeriği): davet e-postayla gider, parola bağlantısı çıktıya yazılmaz (`--show-link` yalnız insan çıktısında); `<kullanıcı>` `usr_…` ya da e-posta (§2.10) | 12 (bitti) |
 | `roles [ls]\|show\|create\|update\|rm` | Site kullanıcılarının rolleri: koleksiyon başına işler, medya, kullanıcı yönetimi; `--content`, `--media`, `--manage-users` ya da `--grants <dosya>` (§2.10) | 12 (bitti) |
 | `studio` | Stüdyo'nun (içerik editörü) adresi; terminalde tarayıcıda açar. `--local [adres]` görsel düzenlemeyi bu bilgisayardaki siteyle açar; `--preview-path`, `--set-password-path` içerik ayarları (§2.10) | 12 (bitti) |
+| `store setup`, `store settings`, `store payments connect\|disconnect`, `store fulfill <sipariş>` | Mağaza: ürün, sipariş, indirim ve müşteri koleksiyonları; para birimi, kargo, dönüş yolları; site sahibinin Efespay anahtarı (stdin'den; Perafly webhook ucunu ve dönüş kökenlerini kurar); ödenmiş siparişi kargoya verme (§2.11) | 13 (bitti) |
 | **Gözlem** | | |
 | `logs [access\|runtime\|build]` | Logları gösterir ve izler (§2.2); `logs build` barındırıcının derleme logu | `build` 3; diğerleri 7 |
 | `metrics`, `top` | Projenin trafiği (istek, görüntüleme, ziyaretçi, yollar) ve çalışma ölçümleri (§2.3); `top` takımın projelerini sıralar | 7 |
@@ -451,6 +452,23 @@ perafly studio --preview-path /api/perafly/preview    # sitenin taslak önizleme
 | Rol izinleri | `--content <koleksiyon\|*>=<işler>` yinelenir. İşler: `read`, `create`, `update`, `delete`, `publish`; ya da `all`, `none`, `inherit`. `*` kendi satırı olmayan bütün koleksiyonlardır; koleksiyonun satırı `*`'ın yerine geçer (`posts=none` kapatır, `posts=inherit` satırı kaldırır). `--media none\|read\|write`, `--manage-users` / `--no-manage-users`. Sunucuya her zaman tam `grants` gider: `roles update` bayrakla çağrılınca rolün bugünkü izinlerini okur ve üstüne uygular (verilmeyen bölüm sunucuda en dar değere çekildiği için). `--grants <dosya\|->` izinlerin tamamıdır. `admin` yerleşik roldür, değişmez |
 | `studio` | Adres sunucudan gelir (`getContentSettings`'in `studioUrl`'i; `?team=` taşır). Etkileşimli terminalde tarayıcıda açılır, değilse yalnız yazılır. `--local [adres\|port]` yalnız geri döngü `http` adresi alır (`localhost`, `127.0.0.1`, `[::1]`); Stüdyo çerçevede açmadan önce ekranda onay ister. `--preview-path` ve `--set-password-path` sitenin içindeki yoldur (`/` ile başlar; `none` kaldırır) |
 
+### 2.11 Mağaza: `store`
+
+Site satış yapabilir (backend `docs/API.md` §24). Ödeme site sahibinin kendi Efespay hesabına gider; para Perafly'a
+uğramaz. Sipariş ve teşekkür sayfası sitenin tarayıcısınındır (`@perafly/site`: `store.checkout`, `store.order`,
+`createCart`); komutları yoktur.
+
+```bash
+perafly store setup                                   # products, orders, discounts, customers (olana dokunmaz)
+printf %s "$EFESPAY_KEY" | perafly store payments connect   # anahtar stdin'den; argümanda verilmez
+perafly store settings --shipping 4990 --free-above 100000 --success-path /siparis --cancel-path /sepet
+perafly store fulfill rec_… --carrier Aras --tracking-number 123456   # müşteriye kargo e-postası
+perafly store payments disconnect --yes
+```
+
+Anahtar şifreli saklanır ve hiçbir çıktıda görünmez (sunucu son dört karakteri döner). Ajan (MCP) mağazayı kurar,
+ayarları okur ve değiştirir, siparişi kargoya verir; anahtarı bağlayamaz ve sipariş açamaz.
+
 ## 3. Genel bayraklar, ortam değişkenleri, dosyalar
 
 ### 3.1 Genel bayraklar ve ortam değişkenleri
@@ -673,7 +691,7 @@ perafly-cli/
 ├── schemas/content.json   # içerik şeması dosyasının JSON Şeması (`data apply`; tek kaynak)
 ├── packages/site/         # @perafly/site: sitelerin içerik istemcisi, site kullanıcısı girişi, Stüdyo köprüsü
 ├── packages/admin/        # @perafly/admin: sitelerin yönetim paneli ve sayfa düzenleyicisi (TypeScript kaynağı)
-├── examples/content-site/ # örnek tema: içerik şeması, önizleme, görsel düzenleme, kendi admin paneli
+├── examples/content-site/ # örnek tema: içerik şeması, önizleme, görsel düzenleme, @perafly/admin paneli (İngilizce)
 ├── plugins/               # claude-code/, cursor/, codex/
 ├── skills/perafly/        # beceri
 └── test/                  # birim, sözleşme (OpenAPI) ve uçtan uca testler
@@ -694,13 +712,14 @@ modüllerini (`@site/*`) içe aktarır ve onu sitenin derleyicisi derler. Mimari
 | Komut | İş |
 | --- | --- |
 | `npm run admin:test` | Paketin testleri: kurulum komutu ve çekirdek (React ve Next.js'siz yarısı) |
-| `npm run admin:pack [-- --to <site> [--install]]` | Testleri koşar, `.tgz` üretir; `--to` ile onu ve site SDK'sını (`@perafly/site`) sitenin `vendor/` klasörüne koyar, `--install` ile sitede kurar (kilit dosyasındaki özeti de yeniler). Paket npm'de yayınlanana dek siteler bu dosyalardan kurar (`file:` bağımlılığı) |
+| `npm run admin:pack [-- --to <site> [--install]]` | Testleri koşar, `.tgz` üretir; `--to` ile onu ve site SDK'sını (`@perafly/site`) sitenin `vendor/` klasörüne koyar, `--install` ile sitede kurar (kilit dosyasındaki özeti de yeniler). Yayınlanmamış bir değişikliği sitede denemek içindir: siteler paketleri npm'den kurar, deneme bitince site npm sürümüne döner |
 | `npm run admin:routes -- <site>/app` | Rota haritasını (`packages/admin/routes.json`) başvuru sitenin `app/admin` ağacından üretir |
 | `npm run admin:dev -- --site <site>` | Geliştirirken: kaynağı sitenin `node_modules/@perafly/admin` klasörüne kopyalar ve değiştikçe eşitler (`next dev` canlı görür) |
 
-İki paket npm'e kendi etiketleriyle gider (`.github/workflows/packages.yml`, kaynak doğrulamalı): `site-v<sürüm>`
-`@perafly/site`'ı, `admin-v<sürüm>` `@perafly/admin`'i yayımlar; etiketteki sürüm paketin `package.json`'ıyla aynı
-olmalıdır. Önce `@perafly/site` yayımlanır (panelin eş bağımlılığı). Elle yayın: paketin klasöründe `npm publish`.
+İki paket npm'e kendi etiketleriyle gider (`.github/workflows/packages.yml`; belirteçsiz, aşamalı ve kaynak
+doğrulamalı, §8.3): `site-v<sürüm>` `@perafly/site`'ı, `admin-v<sürüm>` `@perafly/admin`'i npm'de onaya düşürür;
+etiketteki sürüm paketin `package.json`'ıyla aynı olmalıdır. Önce `@perafly/site` yayımlanır (panelin eş bağımlılığı).
+Elle yayın: paketin klasöründe `npm publish` (ya da onaya düşürmek için `npm stage publish`).
 
 Paketin kendi komutu sitede çalışır: `npx @perafly/admin init` (rota dosyaları, boş sitede başlangıç bağdaştırıcıları,
 `tsconfig` yolu), `routes`, `doctor`.
@@ -713,8 +732,8 @@ MCP sunucusu ve köprü resmî TypeScript SDK'sıyla (`@modelcontextprotocol/sdk
 
 ## 8. Dağıtım ve sürümleme
 
-- **npm** (Faz 3): paket `perafly`; ad 13 Kasım 2026'da npm'de boştu. `bin`: `perafly` ve `pf`. Yayın CI'dan, kaynak
-  doğrulamasıyla (provenance) yapılır. En düşük Node sürümü 22'dir.
+- **npm** (Faz 3): paket `perafly`; ad 13 Kasım 2026'da npm'de boştu. `bin`: `perafly` ve `pf`. Yayın CI'dan, npm'in
+  güvenilir yayıncısıyla (belirteçsiz) ve kaynak doğrulamasıyla (provenance) yapılır (§8.3). En düşük Node sürümü 22'dir.
 - **Tek dosya ikililer** (Faz 11): `perafly-darwin-arm64`, `perafly-darwin-x64`, `perafly-linux-x64`,
   `perafly-linux-arm64`, `perafly-windows-x64.exe`. Node SEA ile yapılır: içinde resmî Node derlemesi (şu an 24) ve
   bütün bağımlılıklar vardır, makinede Node gerekmez. Linux ikilileri glibc ister (musl, ör. Alpine: npm). macOS
@@ -776,8 +795,18 @@ Yayımlamak kişinin kararıdır: iş akışı yalnız taslak açar; taslağı y
    yayımlanmaz.
 3. Etiketi it: `git tag v<sürüm> && git push origin v<sürüm>`. İş akışı etiketi `package.json` sürümüyle karşılaştırır,
    aynı denetimleri yapar ve dosyaları **taslak** GitHub Release'e yükler (yayımlanmış sürümün dosyalarını değiştirmez).
-4. npm yayını yalnız etikette ve `--provenance` ile yapılır; `NPM_TOKEN` sırrı yoksa ya da `package.json`
-   `private: true` ise adım atlanır.
+4. npm yayını yalnız etikette yapılır ve belirteç kullanmaz: npm'in güvenilir yayıncısı (OIDC) ile aşamalı yayın
+   (`npm stage publish`). Sürüm npm'de onaya düşer; paket sahibi npmjs.com'da **Staged Packages** sekmesinden ya da
+   `npm stage approve <kimlik>` ile iki adımlı doğrulamayla açar. Kaynak doğrulaması kendiliğinden eklenir. Sürüm npm'de
+   zaten varsa ya da `package.json` `private: true` ise adım atlanır.
+   **Bir kez kurulur** (paket başına, hesapta iki adımlı doğrulama gerekir): npmjs.com → Packages → paket →
+   Settings → Trusted publishing → GitHub Actions: kuruluş `Perafly`, depo `perafly-cli`, iş akışı dosyası
+   `release.yml` (`perafly`) ya da `packages.yml` (`@perafly/site`, `@perafly/admin`), ortam boş. Yeni tanım aşamalı
+   yayına kendiliğinden izinlidir; doğrudan `npm publish` iznini açmayın. Komut satırından aynısı npm 11.15 ister
+   (Node 24.15'ten eski Node'da npm 12 kurulmaz: `npm install -g npm@11`):
+   `npm trust github <paket> --file <dosya> --repo Perafly/perafly-cli --allow-stage-publish`; denetim
+   `npm trust list <paket>`. Paket başına bir tanım vardır: değiştirmek için `npm trust revoke --id=<kimlik> <paket>`.
+   Yeni tanım iki gün içinde bir yayınla kullanılmazsa düşer: tanımı etiketi atmadan hemen önce yapın.
 5. Taslağı gözden geçir: bir ikiliyi indir, `SHA256SUMS` ile doğrula, `--version`'ı dene; sonra el ile yayımla.
 6. Homebrew: taslaktaki `perafly.rb`'yi tap deposundaki `Formula/perafly.rb`'ye kopyala ve işle.
 
@@ -827,7 +856,7 @@ OpenAPI'ye dayanır. Bitti ölçütleri backend §13'ten kısaltılmıştır; 5 
 | 10 | `git` (durum, ayarlar, uzak adres, kimlik yardımcısı, derlemeler, çatal onayı), `branches`; CI'dan yayın (`PERAFLY_TOKEN` + `perafly publish`, dal algılama) (bitti; elle derleme ucu yok) | Ana dala itiş canlıya, diğer dal önizlemeye gidiyor; `git push perafly HEAD:main` GitHub olmadan yayınlıyor |
 | 11 | `api`, `inspect`, `docs`, `doctor`, `publish --access`, `agent --session\|--new\|--detach`, yerel MCP'de `lookupUrl` ve `searchDocs` (bitti); tek dosya ikililer ve kurulum betikleri (§8). Planlanan: `projects transfer`, `publish --build-command` ve diğer `build` bayrakları, `skills status\|remove`, `plugins` | `perafly doctor` kurulumu açıklıyor; `perafly inspect <adres>` projeyi buluyor |
 | 12 | `data apply`, `data publish\|unpublish`, `data revisions`, `--draft`, `--publish`, `users`, `roles`, `studio` (§2.10); `schemas/content.json`; `@perafly/site` (`packages/site`); örnek tema (`examples/content-site`); yerel MCP'de içerik araçları (bitti) | Şema dosyası tek komutla uygulanıyor; davet edilen site kullanıcısı Stüdyo'da rolü kadarını düzenliyor; `perafly studio --local` yerel siteyi görsel düzenlemede açıyor |
-| 13 | `@perafly/admin` (`packages/admin`): yönetim paneli ve sayfa düzenleyicisi, `withPeraflyAdmin`, `perafly-admin init\|routes\|doctor`, paketleme ve eşitleme betikleri, başlangıç bağdaştırıcıları ve boş sitede kurulum kanıtı (bitti); örnek temanın pakete geçmesi ve npm yayını (sırada) | Boş bir Next.js sitesi `npx @perafly/admin init` ile panele kavuşuyor |
+| 13 | `@perafly/admin` (`packages/admin`): yönetim paneli ve sayfa düzenleyicisi, `withPeraflyAdmin`, `perafly-admin init\|routes\|doctor`, paketleme ve eşitleme betikleri, başlangıç bağdaştırıcıları, boş sitede kurulum kanıtı ve örnek temanın pakete geçmesi (bitti; örnek yalnız panel ve İngilizcedir, `@perafly/admin` `^0.3.0` ile `@perafly/site` `^0.2.0`'ı npm'den kurar); bu iki sürümün npm yayını (sırada) | Boş bir Next.js sitesi `npx @perafly/admin init` ile panele kavuşuyor |
 
 ## 11. Geliştirme düzeni
 

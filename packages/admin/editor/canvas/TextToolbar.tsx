@@ -17,9 +17,9 @@
 import { useEffectEvent, useLayoutEffect, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { BLOCKS } from "@site/blocks";
 import { VARIABLES } from "@site/text";
-import { HIGHLIGHTS } from "../../core/markup";
-import { PARA_FORMATS, type ParaStyle } from "../../core/paras";
-import { PALETTE_LABELS } from "../../core/theme";
+import { highlights } from "../../core/markup";
+import { paraFormats, type ParaStyle } from "../../core/paras";
+import { paletteLabels } from "../../core/theme";
 import type { SelectField } from "../../core/types";
 import { safeHref } from "../../core/url";
 import type { PageLink } from "../../pages/types";
@@ -29,6 +29,85 @@ import { Button, ColorField, cx, IconButton, Menu, Popover, Segmented, SelectBox
 import { useStore } from "../useStore";
 import type { TextController, ToolbarState } from "./TextController";
 import { UI_LANG } from "../lang";
+import { lower, texts } from "../../i18n";
+
+const T = texts({
+  tr: {
+    quote: "Alıntı",
+    bullet: "Madde",
+    numbered: "Numaralı madde",
+    mixed: "Karışık",
+    highlight: "Vurgu kalemi",
+    none: "Yok",
+    linkUrl: "Bağlantı adresi",
+    linkPlaceholder: "/sayfa, #bölüm ya da https://…",
+    linkInvalid: "Geçerli bir adres yazın: /sayfa, #bölüm, https://, mailto: ya da tel:",
+    pages: "Sitenin sayfaları",
+    unlink: "Bağlantıyı kaldır",
+    apply: "Uygula",
+    toolbar: "Metin araç çubuğu",
+    paraStyle: "Paragraf biçimi",
+    paraStyleOf: (style: string) => `Paragraf biçimi: ${style}`,
+    paraStyles: "Paragraf biçimleri",
+    bold: "Kalın",
+    italic: "Eğik",
+    color: "Yazı rengi",
+    linkFirst: "Bağlantı (önce metin seçin)",
+    link: "Bağlantı",
+    addVariable: "Değişken ekle",
+    variables: "Değişkenler",
+    plain: "Düz metin",
+    bulleted: "Madde işaretli liste",
+    numberedList: "Numaralı liste",
+    outdent: "Girintiyi azalt",
+    indent: "Girintiyi artır",
+    mark: "Vurgu",
+    strike: "Üstü çizili",
+    clear: "Biçimi temizle",
+    limit: (max: number) => `En çok ${max} karakter`,
+    done: "Bitti",
+  },
+  en: {
+    quote: "Quote",
+    bullet: "Bullet",
+    numbered: "Numbered item",
+    mixed: "Mixed",
+    highlight: "Highlight",
+    none: "None",
+    linkUrl: "Link URL",
+    linkPlaceholder: "/page, #section or https://…",
+    linkInvalid: "Enter a valid URL: /page, #section, https://, mailto: or tel:",
+    pages: "Site pages",
+    unlink: "Remove link",
+    apply: "Apply",
+    toolbar: "Text toolbar",
+    paraStyle: "Paragraph style",
+    paraStyleOf: (style: string) => `Paragraph style: ${style}`,
+    paraStyles: "Paragraph styles",
+    bold: "Bold",
+    italic: "Italic",
+    color: "Text color",
+    linkFirst: "Link (select some text first)",
+    link: "Link",
+    addVariable: "Insert variable",
+    variables: "Variables",
+    plain: "Plain text",
+    bulleted: "Bulleted list",
+    numberedList: "Numbered list",
+    outdent: "Decrease indent",
+    indent: "Increase indent",
+    mark: "Accent",
+    strike: "Strikethrough",
+    clear: "Clear formatting",
+    limit: (max: number) => `Maximum ${max} characters`,
+    done: "Done",
+  },
+});
+
+/** Paletin renklerinin adları, paragraf biçimleri ve vurgu kalemleri, arayüzün dilinde */
+const PALETTE_NAMES = paletteLabels(UI_LANG);
+const PARA_FORMATS = paraFormats(UI_LANG);
+const HIGHLIGHTS = highlights(UI_LANG);
 
 /** Şeridin ögeyle arası ve görünüm alanının kenarıyla en az arası */
 const GAP = 8;
@@ -43,10 +122,10 @@ const MOD = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navi
 const FORMAT_KEYS: readonly string[] = MOD === "⌘" ? ["⌘", "⌥"] : ["Ctrl", "Alt"];
 
 /** Biçim listesinde olmayan biçimlerin düğmedeki adı (alıntı ve maddelerin kendi düğmeleri vardır) */
-const OTHER_STYLES: Partial<Record<ParaStyle, string>> = { quote: "Alıntı", ul: "Madde", ol: "Numaralı madde" };
+const OTHER_STYLES: Partial<Record<ParaStyle, string>> = { quote: T.quote, ul: T.bullet, ol: T.numbered };
 
 /** Biçim düğmesinin yazısı: seçimin paragraflarının ortak biçimi; karışıksa "Karışık" */
-const styleLabel = (style: ParaStyle | null): string => (style === null ? "Karışık" : (PARA_FORMATS.find((format) => format.style === style)?.label ?? OTHER_STYLES[style] ?? style));
+const styleLabel = (style: ParaStyle | null): string => (style === null ? T.mixed : (PARA_FORMATS.find((format) => format.style === style)?.label ?? OTHER_STYLES[style] ?? style));
 
 /** Hizalama seçeneklerinin simgeleri; biri eksikse hizalama da seçim kutusudur */
 const ALIGN_ICONS: Readonly<Record<string, IconName>> = { left: "align-left", start: "align-left", center: "align-center", right: "align-right", end: "align-right" };
@@ -71,12 +150,12 @@ function QuickField({ field, value, onChange }: { field: SelectField; value: str
 /** Vurgu kaleminin seçimi: "Yok" ve altı kalem, her biri küçük bir örnekle */
 function HighlightPicker({ current, onPick }: { current: number; onPick: (index: number | null) => void }) {
   return (
-    <div className="pfw-hl-list" role="group" aria-label="Vurgu kalemi">
+    <div className="pfw-hl-list" role="group" aria-label={T.highlight}>
       <Button variant="ghost" size="sm" block className={cx("pfw-hl-option", !current && "is-active")} aria-pressed={!current} onClick={() => onPick(null)}>
         <span className="pfw-hl-sample" aria-hidden="true">
           Abc
         </span>
-        Yok
+        {T.none}
       </Button>
       {HIGHLIGHTS.map((entry, index) => (
         <Button
@@ -101,8 +180,8 @@ function HighlightPicker({ current, onPick }: { current: number; onPick: (index:
 function LinkBox({ initial, links, onApply, onRemove }: { initial: string; links: readonly PageLink[]; onApply: (href: string) => void; onRemove: (() => void) | null }) {
   const [draft, setDraft] = useState(initial);
   const [invalid, setInvalid] = useState(false);
-  const query = draft.trim().toLocaleLowerCase("tr");
-  const suggestions = links.filter((link) => !query || link.href.toLocaleLowerCase("tr").includes(query) || link.label.toLocaleLowerCase("tr").includes(query)).slice(0, SUGGESTIONS);
+  const query = lower(draft.trim());
+  const suggestions = links.filter((link) => !query || lower(link.href).includes(query) || lower(link.label).includes(query)).slice(0, SUGGESTIONS);
   const apply = (value: string) => {
     const href = safeHref(value);
     if (href) onApply(href);
@@ -116,8 +195,8 @@ function LinkBox({ initial, links, onApply, onRemove }: { initial: string; links
           setDraft(value);
           setInvalid(false);
         }}
-        label="Bağlantı adresi"
-        placeholder="/sayfa, #bölüm ya da https://…"
+        label={T.linkUrl}
+        placeholder={T.linkPlaceholder}
         icon="link"
         type="url"
         size="sm"
@@ -128,18 +207,18 @@ function LinkBox({ initial, links, onApply, onRemove }: { initial: string; links
       />
       {invalid ? (
         <p className="pfw-error" role="alert">
-          Geçerli bir adres yazın: /sayfa, #bölüm, https://, mailto: ya da tel:
+          {T.linkInvalid}
         </p>
       ) : null}
-      {suggestions.length ? <Menu label="Sitenin sayfaları" items={suggestions.map((link) => ({ id: link.href, label: `${link.label} · ${link.href}` }))} onSelect={apply} /> : null}
+      {suggestions.length ? <Menu label={T.pages} items={suggestions.map((link) => ({ id: link.href, label: `${link.label} · ${link.href}` }))} onSelect={apply} /> : null}
       <div className="pfw-link-actions">
         {onRemove ? (
           <Button variant="ghost" size="sm" icon="unlink" onClick={onRemove}>
-            Bağlantıyı kaldır
+            {T.unlink}
           </Button>
         ) : null}
         <Button variant="dark" size="sm" onClick={() => apply(draft)}>
-          Uygula
+          {T.apply}
         </Button>
       </div>
     </div>
@@ -194,7 +273,7 @@ export function TextToolbar({ view, controller, store, links }: { view: ToolbarS
     const field = meta?.fields.find((entry) => entry.name === name);
     return field?.type === "select" ? [field] : [];
   });
-  const palette = theme.palette.map((color, index) => ({ token: `@${index + 1}`, color, label: PALETTE_LABELS[index] }));
+  const palette = theme.palette.map((color, index) => ({ token: `@${index + 1}`, color, label: PALETTE_NAMES[index] }));
   const { marks, para } = view;
   // Hizalama örnekteki yerinde, bağlantıdan sonra durur; öteki hızlı alanlar şeridin başında
   const align = quick.find((field) => field.name === "align");
@@ -202,7 +281,7 @@ export function TextToolbar({ view, controller, store, links }: { view: ToolbarS
   const current = styleLabel(para?.style ?? null);
 
   return (
-    <div ref={bar} lang={UI_LANG} className="pfs pfw-bar" data-pfb-ui="" role="toolbar" aria-label="Metin araç çubuğu" onPointerDown={keepSelection} onMouseDown={keepSelection}>
+    <div ref={bar} lang={UI_LANG} className="pfs pfw-bar" data-pfb-ui="" role="toolbar" aria-label={T.toolbar} onPointerDown={keepSelection} onMouseDown={keepSelection}>
       {lead.length ? (
         <>
           {lead.map((field) => (
@@ -214,14 +293,14 @@ export function TextToolbar({ view, controller, store, links }: { view: ToolbarS
 
       {para ? (
         <>
-          <Tooltip label="Paragraf biçimi" side="top">
+          <Tooltip label={T.paraStyle} side="top">
             <Button
               ref={formatButton}
               variant="ghost"
               size="sm"
               trailing="chevron-down"
               className="pfw-format"
-              aria-label={`Paragraf biçimi: ${current}`}
+              aria-label={T.paraStyleOf(current)}
               aria-haspopup="menu"
               aria-expanded={formats}
               onClick={() => setFormats((open) => !open)}
@@ -235,15 +314,15 @@ export function TextToolbar({ view, controller, store, links }: { view: ToolbarS
 
       {view.markup ? (
         <>
-          <IconButton icon="bold" label="Kalın" keys={[MOD, "B"]} tip="top" active={Boolean(marks.strong)} onClick={() => controller.toggle("strong")} />
-          <IconButton icon="italic" label="Eğik" keys={[MOD, "I"]} tip="top" active={Boolean(marks.em)} onClick={() => controller.toggle("em")} />
+          <IconButton icon="bold" label={T.bold} keys={[MOD, "B"]} tip="top" active={Boolean(marks.strong)} onClick={() => controller.toggle("strong")} />
+          <IconButton icon="italic" label={T.italic} keys={[MOD, "I"]} tip="top" active={Boolean(marks.em)} onClick={() => controller.toggle("em")} />
           <span className="pfw-color">
-            <ColorField label="Yazı rengi" value={marks.color ?? ""} onChange={(value) => controller.color(value)} palette={palette} allowNone />
+            <ColorField label={T.color} value={marks.color ?? ""} onChange={(value) => controller.color(value)} palette={palette} allowNone />
           </span>
           <IconButton
             ref={linkButton}
             icon="link"
-            label={view.collapsed && !view.link ? "Bağlantı (önce metin seçin)" : "Bağlantı"}
+            label={view.collapsed && !view.link ? T.linkFirst : T.link}
             keys={[MOD, "K"]}
             tip="top"
             active={view.link !== null}
@@ -255,7 +334,7 @@ export function TextToolbar({ view, controller, store, links }: { view: ToolbarS
           <IconButton
             ref={variableButton}
             icon="variable"
-            label="Değişken ekle"
+            label={T.addVariable}
             tip="top"
             className={variables ? "is-active" : undefined}
             aria-haspopup="menu"
@@ -264,7 +343,7 @@ export function TextToolbar({ view, controller, store, links }: { view: ToolbarS
           />
         </>
       ) : (
-        <span className="pfw-hint">Düz metin</span>
+        <span className="pfw-hint">{T.plain}</span>
       )}
 
       {align ? (
@@ -277,13 +356,13 @@ export function TextToolbar({ view, controller, store, links }: { view: ToolbarS
       {para ? (
         <>
           <span className="pfw-sep" aria-hidden="true" />
-          <IconButton icon="list" label="Madde işaretli liste" tip="top" active={para.style === "ul"} onClick={() => controller.toggleParas("ul")} />
-          <IconButton icon="list-ordered" label="Numaralı liste" tip="top" active={para.style === "ol"} onClick={() => controller.toggleParas("ol")} />
-          <IconButton icon="quote" label="Alıntı" tip="top" active={para.style === "quote"} onClick={() => controller.toggleParas("quote")} />
+          <IconButton icon="list" label={T.bulleted} tip="top" active={para.style === "ul"} onClick={() => controller.toggleParas("ul")} />
+          <IconButton icon="list-ordered" label={T.numberedList} tip="top" active={para.style === "ol"} onClick={() => controller.toggleParas("ol")} />
+          <IconButton icon="quote" label={T.quote} tip="top" active={para.style === "quote"} onClick={() => controller.toggleParas("quote")} />
           {para.list ? (
             <>
-              <IconButton icon="outdent" label="Girintiyi azalt" keys={["⇧", "Tab"]} tip="top" disabled={!para.canOutdent} onClick={() => controller.indent(-1)} />
-              <IconButton icon="indent" label="Girintiyi artır" keys={["Tab"]} tip="top" disabled={!para.canIndent} onClick={() => controller.indent(1)} />
+              <IconButton icon="outdent" label={T.outdent} keys={["⇧", "Tab"]} tip="top" disabled={!para.canOutdent} onClick={() => controller.indent(-1)} />
+              <IconButton icon="indent" label={T.indent} keys={["Tab"]} tip="top" disabled={!para.canIndent} onClick={() => controller.indent(1)} />
             </>
           ) : null}
         </>
@@ -295,25 +374,25 @@ export function TextToolbar({ view, controller, store, links }: { view: ToolbarS
           <IconButton
             ref={highlightButton}
             icon="highlight"
-            label="Vurgu kalemi"
+            label={T.highlight}
             tip="top"
             active={Boolean(marks.highlight) || highlights}
             aria-haspopup="dialog"
             aria-expanded={highlights}
             onClick={() => setHighlights((open) => !open)}
           />
-          <IconButton icon="sparkle" label="Vurgu" tip="top" active={Boolean(marks.mark)} onClick={() => controller.toggle("mark")} />
-          <IconButton icon="strike" label="Üstü çizili" tip="top" active={Boolean(marks.strike)} onClick={() => controller.toggle("strike")} />
-          <IconButton icon="clearFormat" label="Biçimi temizle" tip="top" disabled={view.collapsed} onClick={() => controller.clear()} />
+          <IconButton icon="sparkle" label={T.mark} tip="top" active={Boolean(marks.mark)} onClick={() => controller.toggle("mark")} />
+          <IconButton icon="strike" label={T.strike} tip="top" active={Boolean(marks.strike)} onClick={() => controller.toggle("strike")} />
+          <IconButton icon="clearFormat" label={T.clear} tip="top" disabled={view.collapsed} onClick={() => controller.clear()} />
         </>
       ) : null}
 
       <span className="pfw-limit" role="status">
-        {view.limit ? `En çok ${view.max} karakter` : ""}
+        {view.limit ? T.limit(view.max) : ""}
       </span>
       <span className="pfw-sep" aria-hidden="true" />
       <Button variant="dark" size="sm" onClick={() => controller.done()}>
-        Bitti
+        {T.done}
       </Button>
 
       <Popover
@@ -323,7 +402,7 @@ export function TextToolbar({ view, controller, store, links }: { view: ToolbarS
           controller.focus();
         }}
         anchor={linkButton}
-        label="Bağlantı"
+        label={T.link}
         side="bottom"
         align="start"
         width={300}
@@ -355,12 +434,12 @@ export function TextToolbar({ view, controller, store, links }: { view: ToolbarS
           controller.focus();
         }}
         anchor={variableButton}
-        label="Değişken ekle"
+        label={T.addVariable}
         side="bottom"
         align="start"
       >
         <Menu
-          label="Değişkenler"
+          label={T.variables}
           items={VARIABLES.map((entry) => ({ id: entry.name, label: entry.label }))}
           onSelect={(name) => {
             setVariables(false);
@@ -376,12 +455,12 @@ export function TextToolbar({ view, controller, store, links }: { view: ToolbarS
           controller.focus();
         }}
         anchor={formatButton}
-        label="Paragraf biçimi"
+        label={T.paraStyle}
         side="bottom"
         align="start"
       >
         <Menu
-          label="Paragraf biçimleri"
+          label={T.paraStyles}
           items={PARA_FORMATS.map((format) => ({ id: format.style, label: format.label, keys: [...FORMAT_KEYS, format.key], checked: para?.style === format.style }))}
           onSelect={(id) => {
             setFormats(false);
@@ -398,7 +477,7 @@ export function TextToolbar({ view, controller, store, links }: { view: ToolbarS
           controller.focus();
         }}
         anchor={highlightButton}
-        label="Vurgu kalemi"
+        label={T.highlight}
         side="bottom"
         align="start"
       >

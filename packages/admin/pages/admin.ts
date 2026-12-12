@@ -20,10 +20,17 @@ import { normalizeSaved } from "../core/saved";
 import { isDefaultTheme, normalizeTheme } from "../core/theme";
 import type { PageSettings } from "../core/state";
 import { EMPTY_DOC } from "../core/types";
+import { UI_LANG, texts } from "../i18n";
 import type { BuiltinPage } from "./builtin";
 import { footerOf, withoutParts } from "./footer";
 import { pathProblem } from "./paths";
 import type { AdminPage, AdminPages, PageLink, PageRecord, PageRights, PageSummary, StrayRecord } from "./types";
+
+/** Sitede sayfası olmayan kaydın nedeni, panelde gösterildiği gibi */
+const T = texts({
+  tr: { badPath: "Adresi geçersiz.", older: "Aynı adreste daha eski bir sayfa var." },
+  en: { badPath: "Its URL isn't valid.", older: "An older page already uses the same URL." },
+});
 
 /** Sayfaların durduğu koleksiyon (content/schema.json) */
 export const PAGES = "pages";
@@ -119,7 +126,7 @@ export const loadPages = cache(async (): Promise<AdminPages> => {
   const strays: StrayRecord[] = [];
   for (const record of read?.records ?? []) {
     const path = normalizePath(record.path);
-    const reason = path === null ? "Adresi geçersiz." : byPath.has(path) ? "Aynı adreste daha eski bir sayfa var." : BUILTIN.has(path) ? null : pathProblem(path);
+    const reason = path === null ? T.badPath : byPath.has(path) ? T.older : BUILTIN.has(path) ? null : pathProblem(path);
     if (path === null || reason !== null) strays.push({ id: record.id, title: text(record.title), path: text(record.path), reason: reason ?? "" });
     else byPath.set(path, record);
   }
@@ -145,7 +152,7 @@ export const loadPages = cache(async (): Promise<AdminPages> => {
     // Varsayılana döndürülmüş tema kaydedilmemiş sayılır: hiçbir CSS üretmez (./theme.ts)
     themeSaved: chrome?.theme !== undefined && chrome.theme !== null && !isDefaultTheme(normalizeTheme(chrome.theme)),
     footer: footerOf(chrome?.footer),
-    library: normalizeSaved(chrome?.sections, BLOCKS),
+    library: normalizeSaved(chrome?.sections, BLOCKS, UI_LANG),
   };
 });
 
