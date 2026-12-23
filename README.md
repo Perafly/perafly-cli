@@ -826,13 +826,13 @@ MCP sunucusu ve köprü resmî TypeScript SDK'sıyla (`@modelcontextprotocol/sdk
 - **npm** (Faz 3): paket `perafly`; ad 13 Kasım 2026'da npm'de boştu. `bin`: `perafly` ve `pf`. Yayın CI'dan, npm'in
   güvenilir yayıncısıyla (belirteçsiz) ve kaynak doğrulamasıyla (provenance) yapılır (§8.3). En düşük Node sürümü 22'dir.
 - **Tek dosya ikililer** (Faz 11): `perafly-darwin-arm64`, `perafly-darwin-x64`, `perafly-linux-x64`,
-  `perafly-linux-arm64`, `perafly-windows-x64.exe`. Node SEA ile yapılır: içinde resmî Node derlemesi (şu an 24) ve
-  bütün bağımlılıklar vardır, makinede Node gerekmez. Linux ikilileri glibc ister (musl, ör. Alpine: npm). macOS
-  ikilileri yalnız ad-hoc imzalıdır (notarization yok); Windows ikilisi imzasızdır. **İkilide işletim sisteminin
-  anahtar zinciri yoktur**: yerel modül (`@napi-rs/keyring`) ikiliye girmez, kimlik `~/.perafly/credentials/` altındaki
-  `0600` dosyaya yazılır (`perafly login` "Stored in the credentials file" der, `--json`'da `store: "plaintext"`);
-  `PERAFLY_CREDENTIAL_STORE=keyring` ikilide `credential_keyring_unavailable` verir. Anahtar zinciri isteyen npm
-  paketini kullanır.
+  `perafly-linux-arm64`, `perafly-windows-x64.exe`. Node SEA ile yapılır: içinde resmî Node derlemesi (şu an 24;
+  macOS Intel ikilisinde 22, §8.2) ve bütün bağımlılıklar vardır, makinede Node gerekmez. Linux ikilileri glibc ister
+  (musl, ör. Alpine: npm). macOS ikilileri yalnız ad-hoc imzalıdır (notarization yok); Windows ikilisi imzasızdır.
+  **İkilide işletim sisteminin anahtar zinciri yoktur**: yerel modül (`@napi-rs/keyring`) ikiliye girmez, kimlik
+  `~/.perafly/credentials/` altındaki `0600` dosyaya yazılır (`perafly login` "Stored in the credentials file" der,
+  `--json`'da `store: "plaintext"`); `PERAFLY_CREDENTIAL_STORE=keyring` ikilide `credential_keyring_unavailable` verir.
+  Anahtar zinciri isteyen npm paketini kullanır.
 - **Homebrew**: tap deposundan, aynı ikililerle (macOS ve Linux).
 - **Yapılandırma**: GitHub deposu ve tap adı `packaging/release.json`'dadır (tek kaynak). GitHub örgütü henüz karar
   değildir; değişirse burası ve kurulum betiklerindeki varsayılan depo satırı değişir (test eşliği denetler).
@@ -871,6 +871,12 @@ Windows'ta `Get-FileHash -Algorithm SHA256 perafly-windows-x64.exe` çıktısı 
   betiği çalıştıran Node'dur; resmî derleme olmalı (nodejs.org, nvm, `actions/setup-node`), paylaşımlı kütüphaneye bağlı
   Node (ör. Homebrew'unki) taşınabilir ikili vermez. Başka bir Node: `--node <yol>` ya da `PERAFLY_SEA_NODE`.
   `--expect-target <hedef>` makine başka hedef derlerse düşer.
+- macOS Intel (darwin-x64): Node ikilisinin Mach-O başlığındaki boş yer sürümden sürüme değişir, gömme 152 bayt ister.
+  Node 24.24.0'da yer yok (112 bayt): öyle derlenen ikili açılmaz (`dyld: … unsupported thread-local, larger than 4GB`);
+  22.24.0 ve 24.23.0 ile açılır. Yayın hattı bu hedefi 22.24.0'a sabitler (`release.yml`, ikili matrisindeki `node`;
+  24.24.0'la aynı güvenlik sürümünün Node 22 karşılığı), öteki hedefler `BINARY_NODE_VERSION`'ı kullanır. Sabit
+  kendiliğinden yükselmez: Node 22'nin her güvenlik sürümünde elle yükseltilir, önce dry run'la denenir (§8.3, adım 2).
+  Node 24 bu hedefte yeniden çalışınca sabit kalkar; Node 22'nin bakımı Nisan 2027'de biter.
 - `npm run checksums`: `dist-bin/SHA256SUMS` (GNU `sha256sum` biçimi).
 - `npm run homebrew:formula`: `packaging/homebrew/perafly.rb` şablonunu sürüm, depo ve `SHA256SUMS` ile doldurur →
   `dist-bin/perafly.rb` (macOS ve Linux'un dört ikilisinin özeti gerekir).

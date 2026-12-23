@@ -198,6 +198,16 @@ Bu sürümle birlikte `@perafly/site` 0.3.0 ve `@perafly/admin` 0.4.0 çıkar (a
 - Şablonların `npm run seed` betiği CLI hatasını bir cümleyle anlatır; koleksiyonlar henüz yoksa önce `perafly data
   apply content/schema.json` (gerekirse `--no-hooks`) çalıştırmayı söyler.
 
+### Dağıtım
+
+- macOS Intel ikilisi (`perafly-darwin-x64`) Node 22.24.0 gömer; öteki dört ikili Node 24'ü. Node 24.24.0'ın darwin-x64
+  derlemesinde Mach-O başlığında NODE_SEA kesimini ekleyecek boş yer yok (112 bayt; gömme 152 ister): öyle derlenen
+  ikili açılmıyor (`dyld: … unsupported thread-local, larger than 4GB`; nodejs/node#68460). 22.24.0 aynı güvenlik
+  sürümünün (Aralık 2026) Node 22 karşılığıdır; 24.23.0 da çalışır ama o düzeltmeleri taşımaz. Yayın hattı bu hedefi
+  tam sürüme sabitler (`release.yml`, ikili matrisindeki `node`; README §8.2); Node 24 bu hedefte yeniden çalışınca
+  sabit kalkar. CLI'nin en düşük Node sürümü 22'dir: komutların davranışı değişmez, `doctor` ve User-Agent gömülü Node
+  sürümünü gösterir.
+
 ## 0.10.2 — 12 Aralık 2026
 
 ### Değişenler

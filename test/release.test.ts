@@ -106,6 +106,11 @@ describe("release configuration", () => {
         const workflow = await read(".github/workflows/release.yml");
         const targets = [...workflow.matchAll(/^\s+- target: (\S+)$/gm)].map((m) => m[1]);
         expect([...targets].sort()).toEqual([...TARGETS].sort());
+        // İkili işi hedefin kendi Node'unu kurar (matristeki `node`), yoksa ortak sürümü; hedefe özel sürüm tam yazılır
+        expect(workflow).toMatch(/node-version: \$\{\{ matrix\.node \|\| env\.BINARY_NODE_VERSION \}\}/);
+        for (const m of workflow.matchAll(/^\s+node: (.+)$/gm)) expect(m[1]).toMatch(/^"\d+\.\d+\.\d+"$/);
+        // darwin-x64 sabitlidir (README §8.2). Sabit bilerek kaldırılınca bu satır da kalkar
+        expect(workflow).toMatch(/- target: darwin-x64\n(?:\s+#.*\n|\s+runner: .*\n)*\s+node: "\d+\.\d+\.\d+"\n/);
         // Eylemler sürümüyle sabitlenir (tam SHA)
         for (const m of workflow.matchAll(/uses: (\S+)/g)) expect(m[1]).toMatch(/@[0-9a-f]{40}$/);
         // npm yayını yalnız etikette, belirteçsiz (güvenilir yayıncı, OIDC) ve aşamalı: sürüm npm'de onaya düşer

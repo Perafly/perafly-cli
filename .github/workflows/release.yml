@@ -27,6 +27,7 @@ concurrency:
 
 env:
   # İkiliye gömülen Node: resmî derleme (actions/setup-node). Değişirse ikilinin çalışma zamanı değişir; CHANGELOG'a yazılır.
+  # Bir hedef başka sürüm isterse ikili matrisinde `node` anahtarıyla verir (aşağıda darwin-x64).
   BINARY_NODE_VERSION: "24"
 
 jobs:
@@ -74,6 +75,14 @@ jobs:
             runner: macos-15
           - target: darwin-x64
             runner: macos-15-intel
+            # Bu hedef tam sürüme sabitlenir: darwin-x64'te Node ikilisinin Mach-O başlığındaki boş yer derlemeden
+            # derlemeye değişir (24.23.0: 2096 bayt, 24.24.0: 112, 22.24.0: 3712) ve NODE_SEA kesimi 152 bayt ister.
+            # Yer yetmeyince postject düzeni kaydırır, ikili açılmaz (dyld: "unsupported thread-local, larger than
+            # 4GB"; nodejs/node#68460). 22.24.0, 24.24.0'la aynı güvenlik sürümünün (Aralık 2026) Node 22 karşılığıdır;
+            # 24.23.0 da çalışır ama o düzeltmeleri taşımaz. Sabit kendiliğinden yükselmez: Node 22'nin her güvenlik
+            # sürümünde elle yükseltilir, önce dry run'la denenir. Node 24 bu hedefte yeniden çalışınca anahtar kalkar;
+            # Node 22'nin bakımı Nisan 2027'de biter, o güne dek ya bu olur ya da hedef için karar verilir.
+            node: "22.24.0"
           - target: linux-x64
             runner: ubuntu-24.04
           - target: linux-arm64
@@ -92,7 +101,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ env.BINARY_NODE_VERSION }}
+          node-version: ${{ matrix.node || env.BINARY_NODE_VERSION }}
           cache: npm
       - run: npm ci
       - name: Build
