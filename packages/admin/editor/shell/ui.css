@@ -7,8 +7,10 @@
  * de yüklüdür. Bu yüzden:
  *
  *   - Sıfırlamalar (başlık, liste, düğme, girdi, seçim, odak, kaydırma çubuğu) `:where()` içindedir, ağırlıkları
- *     sıfırdır: tüketicinin kendi sınıfı her zaman kazanır. globals.css'in kuralları kaskad katmanındadır, bu dosya
- *     katmansızdır: ağırlığı sıfır olan kural bile onları yener.
+ *     sıfırdır: tüketicinin kendi sınıfı her zaman kazanır. globals.css'in kuralları kaskad katmanındaysa (Tailwind'in
+ *     temeli gibi) bu dosya katmansız olduğundan ağırlığı sıfır olan kural bile onları yener. Katmansız yazılmış bir
+ *     site kuralı ise ağırlıksız sıfırlamayı ezer: panelin kökü kendi yazısını, rengini ve ölçüsünü ağırlıkla kurar
+ *     (../../panel/shell/base.css), odak halkası aşağıda bir öge ağırlığıyla yinelenir.
  *   - Bileşen kuralları en az `.pfs .pfs-…` (0,2,0) ağırlığındadır; doğal girdilerin kuralları bir ata sınıfı daha
  *     taşır (0,3,0), odak halkası da öyle: sitenin katmansız yazılmış bir öge kuralı (`a:hover`, `:focus-visible`)
  *     takımın parçalarını bozamaz.
@@ -153,10 +155,47 @@
   max-width: 100%;
 }
 
+/* Alan kümesi: tarayıcının çerçevesi, iç boşluğu ve en dar genişliği yoktur; `legend`'in yan boşluğu da (çevresindeki
+   etiketlerle hizasını bozar). Sitenin genel stilleri bunu sıfırlamış olmayabilir, ya da küme için kendi kuralını
+   yazmış olabilir: iki öge ağırlığıyla (0,0,2) yazılır, sitenin çıplak `fieldset` kuralını yener, takımın sınıflı
+   kurallarının (en az 0,1,0) altında kalır */
+html :where(.pfs) fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+html :where(.pfs) legend {
+  padding: 0;
+}
+
+/* `hidden` özniteliği tarayıcıda yalnız `display: none` önerisidir: bileşenin kendi `display`'i (düğme, satır, çubuk)
+   onu ezer ve gizlenen parça görünür kalır. Burada kesinleşir; aranınca açılan içerik (`until-found`) dışarıdadır */
+.pfs [hidden]:not([hidden="until-found"]) {
+  display: none !important;
+}
+
 /* Klavye odağı: 2 piksellik mavi halka, 2 piksel açıkta. Bileşenler aşağıda aynısını daha ağır yazar */
 :where(.pfs :focus-visible) {
   outline: 2px solid var(--pfs-blue);
   outline-offset: 2px;
+}
+
+/* Sitenin genel stilleri katmansız da yazılmış olabilir (`:focus-visible { outline: 3px solid … }`): öyle bir kural
+   yukarıdaki ağırlıksız halkayı ezer ve takımın bileşen olmayan ögeleri (düz bağlantı, `summary`) sitenin halkasını
+   çizer. Aynı halka burada bir öge ağırlığıyla (0,1,1) yinelenir: sitenin çıplak kuralını yener, bileşenlerin kendi
+   odak kurallarının (en az 0,2,0) altında kalır */
+html :where(.pfs) :focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 2px;
+}
+
+/* Programla odaklanan kaplar (açılan pencere, "içeriğe atla"nın hedefi) halka çizmez: klavyeyle gezilen öge değildir,
+   halka bütün paneli çerçeveler */
+.pfs [role="dialog"]:focus-visible,
+.pfs main:focus-visible {
+  outline: none;
 }
 
 /* Seçim: sitenin turuncusu yerine açık mavi */

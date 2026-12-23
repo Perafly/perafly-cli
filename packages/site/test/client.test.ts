@@ -258,6 +258,189 @@ describe("users, roles and media", () => {
         expect(calls[0]!.headers.get("authorization")).toBe(`Bearer ${TOKEN}`);
     });
 
+    test("store: the 0.2.0 calls keep their paths and bodies", async () => {
+        const { fetch, calls } = fakeFetch({ body: {} });
+        const perafly = client(fetch, { token: TOKEN });
+        await perafly.store.checkout({ lines: [{ product: "rec_a", quantity: 1 }], email: "a@b.co", name: "A", shippingAddress: { line1: "x", city: "y" }, discountCode: "YAZ", locale: "tr" });
+        await perafly.store.settings();
+        await perafly.store.updateSettings({ shipping: { flatMinor: 4990, freeAboveMinor: 50000 }, orderEmail: null });
+        await perafly.store.fulfill("rec_1");
+        expect(calls.map((c) => `${c.method} ${c.url.pathname}`)).toEqual([
+            "POST /v1/projects/prj_demo/store/checkout", "GET /v1/projects/prj_demo/store/settings", "PATCH /v1/projects/prj_demo/store/settings",
+            "POST /v1/projects/prj_demo/store/orders/rec_1/fulfill"
+        ]);
+        expect(calls[0]!.body).toEqual({ lines: [{ product: "rec_a", quantity: 1 }], email: "a@b.co", name: "A", shippingAddress: { line1: "x", city: "y" }, discountCode: "YAZ", locale: "tr" });
+        expect(calls[2]!.body).toEqual({ shipping: { flatMinor: 4990, freeAboveMinor: 50000 }, orderEmail: null });
+        expect(calls[3]!.body).toEqual({});
+    });
+
+    test("store.products.get: a product that is not on sale is null; any other answer is still an error", async () => {
+        const gone = { status: 404, body: { type: "https://perafly.com/docs/errors/not_found", title: "Not found", status: 404, code: "not_found" } };
+        const closed = { status: 409, body: { type: "https://perafly.com/docs/errors/store_not_set_up", title: "The store is not set up", status: 409, code: "store_not_set_up" } };
+        const { fetch } = fakeFetch(gone, closed);
+        const store = client(fetch).store;
+        expect(await store.products.get("yok")).toBeNull();
+        await expect(store.products.get("yok")).rejects.toMatchObject({ code: "store_not_set_up", status: 409 });
+    });
+
+    test("store: storefront, catalogue and categories read with the key and are not marked no-store", async () => {
+        const page = { data: [{ id: "prd_1" }], total: 30, limit: 2, offset: 4 };
+        const { fetch, calls } = fakeFetch({ body: { ready: true } }, { body: page }, { body: { id: "prd_1" } }, { body: { data: [{ id: "cat_1" }] } });
+        const store = client(fetch).store;
+        expect((await store.storefront()).ready).toBe(true);
+        expect(await store.products.list({ q: "çay", category: "bardak", ids: ["prd_1", "prd_2"], onSale: true, featured: false, sort: "price", limit: 2, offset: 4 })).toEqual(page);
+        await store.products.get("çay-bardağı");
+        expect(await store.categories()).toEqual([{ id: "cat_1" }]);
+        expect(calls.map((c) => `${c.method} ${c.url.pathname}${c.url.search}`)).toEqual([
+            "GET /v1/projects/prj_demo/store/storefront",
+            "GET /v1/projects/prj_demo/store/catalog/products?q=%C3%A7ay&category=bardak&ids=prd_1%2Cprd_2&onSale=true&featured=false&sort=price&limit=2&offset=4",
+            "GET /v1/projects/prj_demo/store/catalog/products/%C3%A7ay-barda%C4%9F%C4%B1",
+            "GET /v1/projects/prj_demo/store/catalog/categories"
+        ]);
+        expect(calls.every((c) => c.headers.get("authorization") === "Bearer pfp_publishable")).toBe(true);
+        expect(calls.every((c) => c.init.cache === undefined)).toBe(true);
+    });
+
+    test("store: quote, checkout with variants, setup; never cached", async () => {
+        const { fetch, calls } = fakeFetch({ body: { canCheckout: true, totalMinor: 1000 } }, { status: 201, body: { order: { id: "ord_1" }, paymentUrl: "https://pay.example/s/1", expiresAt: "t" } }, { body: { created: ["settings"], existing: [] } });
+        const store = client(fetch).store;
+        const lines = [{ product: "prd_a", variant: "var_m", quantity: 2 }];
+        expect((await store.quote({ lines, country: "TR", discountCode: "YAZ" })).canCheckout).toBe(true);
+        await store.checkout({ lines, email: "a@b.co", name: "A", shippingOption: "pickup", acceptPolicies: true, expectedTotalMinor: 1000 });
+        await store.setup();
+        expect(calls.map((c) => `${c.method} ${c.url.pathname}`)).toEqual(["POST /v1/projects/prj_demo/store/quote", "POST /v1/projects/prj_demo/store/checkout", "POST /v1/projects/prj_demo/store/setup"]);
+        expect(calls[0]!.body).toEqual({ lines, country: "TR", discountCode: "YAZ" });
+        expect(calls[1]!.body).toMatchObject({ lines, shippingOption: "pickup", expectedTotalMinor: 1000 });
+        expect(calls.every((c) => c.init.cache === "no-store")).toBe(true);
+    });
+
+    test("store: the order view sends no credential, even from a signed-in client", async () => {
+        const { fetch, calls } = fakeFetch({ body: { id: "ord_1", paymentStatus: "paid" } });
+        expect((await client(fetch, { token: TOKEN }).store.order("ord_1", "pfv_x")).paymentStatus).toBe("paid");
+        expect(`${calls[0]!.method} ${calls[0]!.url.pathname}${calls[0]!.url.search}`).toBe("GET /v1/projects/prj_demo/store/orders/ord_1?token=pfv_x");
+        expect(calls[0]!.headers.get("authorization")).toBeNull();
+        expect(calls[0]!.init.cache).toBe("no-store");
+    });
+
+    test("store admin: products, stock, bulk, import and export", async () => {
+        const { fetch, calls } = fakeFetch({ body: { data: [], total: 0, limit: 50, offset: 0 } }, { body: {} });
+        const products = client(fetch, { token: TOKEN }).store.admin.products;
+        expect(await products.list({ visibility: ["public", "scheduled"], type: "physical", category: ["cat_1", "cat_2"], tag: [], stock: "low", sort: "-stock" })).toEqual({ data: [], total: 0, limit: 50, offset: 0 });
+        await products.get("prd_1");
+        await products.create({ name: "Mug", priceMinor: 25000, stock: 10 });
+        await products.update("prd_1", { optionNames: ["Renk"], variants: [{ id: "var_1", options: { Renk: "Mavi" } }, { options: { Renk: "Yeşil" }, priceMinor: 26000 }] });
+        await products.delete("prd_1");
+        await products.duplicate("prd_1");
+        await products.adjustStock("prd_1", { variant: "var_1", set: 4, expected: 5 });
+        await products.bulk({ action: "add_tags", ids: ["prd_1"], tags: ["yeni"] });
+        await products.import({ csv: "slug\nmug", dryRun: true });
+        await products.export();
+        expect(calls.map((c) => `${c.method} ${c.url.pathname}${c.url.search}`)).toEqual([
+            "GET /v1/projects/prj_demo/store/products?visibility=public%2Cscheduled&type=physical&category=cat_1%2Ccat_2&stock=low&sort=-stock",
+            "GET /v1/projects/prj_demo/store/products/prd_1", "POST /v1/projects/prj_demo/store/products", "PATCH /v1/projects/prj_demo/store/products/prd_1",
+            "DELETE /v1/projects/prj_demo/store/products/prd_1", "POST /v1/projects/prj_demo/store/products/prd_1/duplicate",
+            "POST /v1/projects/prj_demo/store/products/prd_1/stock", "POST /v1/projects/prj_demo/store/products/bulk",
+            "POST /v1/projects/prj_demo/store/products/import", "POST /v1/projects/prj_demo/store/products/export"
+        ]);
+        expect(calls[6]!.body).toEqual({ variant: "var_1", set: 4, expected: 5 });
+        expect(calls[9]!.body).toEqual({});
+        expect(calls.every((c) => c.init.cache === "no-store" && c.headers.get("authorization") === `Bearer ${TOKEN}`)).toBe(true);
+    });
+
+    test("store admin: summary, categories, tags, discounts and customers", async () => {
+        const { fetch, calls } = fakeFetch(
+            { body: { setUp: true } }, { body: { data: [{ id: "cat_1" }] } }, { body: {} }, { body: {} }, { status: 204 },
+            { body: { data: [{ tag: "yeni", count: 2 }] } }, { body: { data: [], total: 0, limit: 10, offset: 0 } }, { body: {} }
+        );
+        const admin = client(fetch, { token: TOKEN }).store.admin;
+        expect((await admin.summary()).setUp).toBe(true);
+        expect(await admin.categories.list()).toEqual([{ id: "cat_1" }]);
+        await admin.categories.create({ name: "Bardak", parentId: null });
+        await admin.categories.update("cat_1", { position: 2 });
+        await admin.categories.delete("cat_1");
+        expect(await admin.tags()).toEqual([{ tag: "yeni", count: 2 }]);
+        await admin.discounts.list({ status: "active", automatic: false, limit: 10 });
+        await admin.discounts.get("dsc_1");
+        await admin.discounts.create({ name: "Yaz", code: "YAZ", kind: "percent", value: 10 });
+        await admin.discounts.update("dsc_1", { enabled: false });
+        await admin.discounts.delete("dsc_1");
+        await admin.customers.list({ q: "ayşe", marketing: true, sort: "-spent", offset: 50 });
+        await admin.customers.get("cus_1");
+        await admin.customers.update("cus_1", { tags: ["vip"], note: null });
+        expect(calls.map((c) => `${c.method} ${c.url.pathname}${c.url.search}`)).toEqual([
+            "GET /v1/projects/prj_demo/store/summary", "GET /v1/projects/prj_demo/store/categories", "POST /v1/projects/prj_demo/store/categories",
+            "PATCH /v1/projects/prj_demo/store/categories/cat_1", "DELETE /v1/projects/prj_demo/store/categories/cat_1", "GET /v1/projects/prj_demo/store/tags",
+            "GET /v1/projects/prj_demo/store/discounts?status=active&automatic=false&limit=10", "GET /v1/projects/prj_demo/store/discounts/dsc_1",
+            "POST /v1/projects/prj_demo/store/discounts", "PATCH /v1/projects/prj_demo/store/discounts/dsc_1", "DELETE /v1/projects/prj_demo/store/discounts/dsc_1",
+            "GET /v1/projects/prj_demo/store/customers?q=ay%C5%9Fe&marketing=true&sort=-spent&offset=50", "GET /v1/projects/prj_demo/store/customers/cus_1",
+            "PATCH /v1/projects/prj_demo/store/customers/cus_1"
+        ]);
+        expect(calls.every((c) => c.init.cache === "no-store")).toBe(true);
+    });
+
+    test("store admin: orders; refund and paid cancel carry the Idempotency-Key", async () => {
+        const { fetch, calls } = fakeFetch({ body: { data: [], total: 0, limit: 50, offset: 0 } }, { body: { id: "ord_1" } });
+        const orders = client(fetch, { token: TOKEN }).store.admin.orders;
+        await orders.list({ view: "unfulfilled", paymentStatus: ["paid", "partially_refunded"], status: "paid", attention: true, from: "2026-12-01T00:00:00Z" });
+        await orders.get("ord_1");
+        await orders.fulfill("ord_1", { lines: [{ line: "l1", quantity: 1 }], carrier: "Kargo", notify: false });
+        await orders.cancel("ord_1");
+        await orders.cancel("ord_1", { reason: "Müşteri vazgeçti", restock: true }, { idempotencyKey: "cancel-ord_1-1" });
+        await orders.refund("ord_1", { amountMinor: 1500, restock: [{ line: "l1", quantity: 1 }] }, { idempotencyKey: "refund-ord_1-1" });
+        await orders.note("ord_1", "Aradı");
+        await orders.export({ view: "fulfilled" });
+        expect(calls.map((c) => `${c.method} ${c.url.pathname}${c.url.search}`)).toEqual([
+            "GET /v1/projects/prj_demo/store/orders?view=unfulfilled&paymentStatus=paid%2Cpartially_refunded&status=paid&attention=true&from=2026-12-01T00%3A00%3A00Z",
+            "GET /v1/projects/prj_demo/store/orders/ord_1/details", "POST /v1/projects/prj_demo/store/orders/ord_1/fulfill",
+            "POST /v1/projects/prj_demo/store/orders/ord_1/cancel", "POST /v1/projects/prj_demo/store/orders/ord_1/cancel",
+            "POST /v1/projects/prj_demo/store/orders/ord_1/refund", "POST /v1/projects/prj_demo/store/orders/ord_1/notes", "POST /v1/projects/prj_demo/store/orders/export"
+        ]);
+        expect(calls.map((c) => c.headers.get("idempotency-key"))).toEqual([null, null, null, null, "cancel-ord_1-1", "refund-ord_1-1", null, null]);
+        expect(calls[3]!.body).toEqual({});
+        expect(calls[6]!.body).toEqual({ text: "Aradı" });
+        expect(calls.every((c) => c.init.cache === "no-store" && c.headers.get("authorization") === `Bearer ${TOKEN}`)).toBe(true);
+    });
+
+    test("store admin: a refund without a usable Idempotency-Key is refused before any request", async () => {
+        const { fetch, calls } = fakeFetch({ body: {} });
+        const orders = client(fetch, { token: TOKEN }).store.admin.orders;
+        await expect(orders.refund("ord_1", {}, { idempotencyKey: "" })).rejects.toThrow(/idempotencyKey/);
+        await expect(orders.refund("ord_1", {}, undefined as never)).rejects.toThrow(/idempotencyKey/);
+        await expect(orders.cancel("ord_1", {}, { idempotencyKey: "short" })).rejects.toThrow(/idempotencyKey/);
+        await expect(async () => orders.get("")).rejects.toThrow(/order is required/);
+        expect(calls).toHaveLength(0);
+    });
+
+    test("store errors come through with their extras", async () => {
+        const { fetch } = fakeFetch(problem(409, "store_cart_invalid", { errors: [{ index: 1, product: "prd_b", variant: null, code: "variant_required" }] }));
+        const error = await client(fetch).store.checkout({ lines: [{ product: "prd_b", quantity: 1 }], email: "a@b.co", name: "A" }).catch((e: unknown) => e);
+        expect(isPeraflyError(error, "store_cart_invalid")).toBe(true);
+        expect((error as PeraflyError).problem).toMatchObject({ errors: [{ code: "variant_required" }] });
+    });
+
+    test("extensions and assistant connections", async () => {
+        const { fetch, calls } = fakeFetch(
+            { body: { data: [{ slug: "webhooks" }] } }, { body: { slug: "webhooks" } }, { body: { slug: "webhooks", secret: "pfw_once" } }, { body: { ok: true, message: null } },
+            { body: { data: [{ id: "d1" }], total: 41, limit: 20, offset: 40 } }, { status: 204 }, { body: { url: "https://api.test/mcp/sites/prj_demo", enabled: true, data: [] } }, { status: 204 }
+        );
+        const perafly = client(fetch, { token: TOKEN });
+        expect(await perafly.extensions.list()).toEqual([{ slug: "webhooks" }]);
+        await perafly.extensions.get("webhooks");
+        expect((await perafly.extensions.connect("webhooks", { url: "https://shop.example/hook", events: ["order.paid"] })).secret).toBe("pfw_once");
+        await perafly.extensions.action("webhooks", "rotate-secret");
+        expect(await perafly.extensions.deliveries("webhooks", { limit: 20, offset: 40 })).toEqual({ data: [{ id: "d1" }], total: 41, limit: 20, offset: 40 });
+        await perafly.extensions.disconnect("webhooks");
+        expect((await perafly.assistant.connections()).url).toBe("https://api.test/mcp/sites/prj_demo");
+        await perafly.assistant.revoke("sac_1");
+        expect(calls.map((c) => `${c.method} ${c.url.pathname}${c.url.search}`)).toEqual([
+            "GET /v1/projects/prj_demo/extensions", "GET /v1/projects/prj_demo/extensions/webhooks", "PUT /v1/projects/prj_demo/extensions/webhooks",
+            "POST /v1/projects/prj_demo/extensions/webhooks/actions/rotate-secret", "GET /v1/projects/prj_demo/extensions/webhooks/deliveries?limit=20&offset=40",
+            "DELETE /v1/projects/prj_demo/extensions/webhooks", "GET /v1/projects/prj_demo/assistant/connections", "DELETE /v1/projects/prj_demo/assistant/connections/sac_1"
+        ]);
+        expect(calls[2]!.body).toEqual({ settings: { url: "https://shop.example/hook", events: ["order.paid"] } });
+        expect(calls.every((c) => c.init.cache === "no-store")).toBe(true);
+    });
+
     test("traffic summary: range in the query, never cached", async () => {
         const { fetch, calls } = fakeFetch({ body: { range: "30d", measured: true, pageViews: 3 } }, { body: { range: "7d" } });
         const perafly = client(fetch, { token: TOKEN });

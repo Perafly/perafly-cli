@@ -1,0 +1,85 @@
+{
+  "settings": {
+    "storeName": "Nilva",
+    "tagline": "Ev için el yapımı, uzun ömürlü ve sade eşyalar.",
+    "announcement": "1.500 ₺ ve üzeri siparişlerde kargo ücretsiz · 14 gün içinde koşulsuz iade",
+    "navigation": [],
+    "email": "merhaba@ornek-magaza.test",
+    "phone": "+90 212 000 00 00",
+    "address": "Örnek Mahallesi, Atölye Sokak No: 1, Kadıköy / İstanbul",
+    "social": [],
+    "footerLinks": [
+      { "href": "/admin", "label": "Yönetim" }
+    ],
+    "footerNote": "Nilva hayalî bir mağazadır; bu site Perafly'ın hazır mağaza örneğidir. Ürün, fiyat ve adresler örnektir."
+  },
+  "home": {
+    "eyebrow": "Yeni sezon",
+    "title": "Her gün kullanılacak, yıllarca saklanacak eşyalar",
+    "lead": "Küçük atölyelerde elde yapılan seramik, keten ve ahşap. Az ama iyi: sofranız, banyonuz ve rafınız için.",
+    "cta": { "href": "/urunler", "label": "Alışverişe başla" },
+    "secondaryCta": { "href": "/hakkimizda", "label": "Hikâyemiz" },
+    "hero": { "src": "/images/hero.svg", "alt": "Atölye masasında seramik bir kupa, bir kase ve vazoda dallar", "width": 1600, "height": 1000 },
+    "promises": [
+      { "title": "Ücretsiz kargo", "text": "1.500 ₺ ve üzeri siparişlerde. Altındaysa sabit ücret." },
+      { "title": "14 gün iade", "text": "Kullanılmamış ürünü 14 gün içinde geri gönderin." },
+      { "title": "Güvenli ödeme", "text": "Kart bilgileriniz ödeme sağlayıcısının sayfasında kalır." },
+      { "title": "Atölyeden teslim", "text": "İsterseniz siparişinizi atölyemizden alın." }
+    ],
+    "featuredHeading": "Öne çıkanlar",
+    "featuredCount": 4,
+    "showCategories": true,
+    "categoriesHeading": "Kategorilere göz atın",
+    "bannerTitle": "Kendi kupanızı boyayın",
+    "bannerText": "Cumartesileri atölyemizde iki saatlik seramik boyama buluşması. Malzemeler bizden, fırınlanmış parçanız bir hafta sonra sizde.",
+    "bannerLink": { "href": "/urun/seramik-atolyesi", "label": "Yerinizi ayırın" },
+    "bannerImage": { "src": "/images/banner.svg", "alt": "Boyanmış seramik bir kase", "width": 1200, "height": 800 }
+  },
+  "info_pages": [
+    {
+      "title": "Hakkımızda",
+      "slug": "hakkimizda",
+      "kind": "Sayfa",
+      "position": 1,
+      "summary": "Nilva, ev için az sayıda ama iyi yapılmış eşya seçen küçük bir mağazadır.",
+      "body": "<p>Nilva'yı, her gün elimize aldığımız eşyaların da özenle yapılabileceğine inandığımız için kurduk. Seramikleri küçük atölyelerden, tekstilleri el tezgâhlarından, ahşabı yerel ustalardan seçiyoruz.</p><h2>Nasıl seçiyoruz</h2><ul><li>Uzun süre kullanılabilecek mi?</li><li>Onarılabilir ya da yeniden kullanılabilir mi?</li><li>Yapan kişi emeğinin karşılığını alıyor mu?</li></ul><p>Bu sayfa örnek metindir. Mağazanızın hikâyesini yönetim panelinden yazın.</p>",
+      "showContact": false
+    },
+    {
+      "title": "İletişim",
+      "slug": "iletisim",
+      "kind": "Sayfa",
+      "position": 2,
+      "summary": "Sipariş, iade ya da atölye için bize yazın; iş günlerinde aynı gün yanıtlarız.",
+      "body": "<p>Siparişinizle ilgili yazarken sipariş numaranızı eklemeyi unutmayın. Atölyemiz hafta içi 10.00–18.00, cumartesi 11.00–16.00 arasında açıktır.</p>",
+      "showContact": true
+    },
+    {
+      "title": "İade ve değişim",
+      "slug": "iade-ve-degisim",
+      "kind": "Politika",
+      "position": 10,
+      "summary": "Kullanılmamış ürünleri teslimden sonraki 14 gün içinde iade edebilirsiniz.",
+      "body": "<p><strong>Bu metin örnektir; mağazanızın koşullarına ve yürürlükteki mevzuata göre bir hukukçuyla birlikte yeniden yazın.</strong></p><h2>İade süresi</h2><p>Ürünü teslim aldığınız günden başlayarak 14 gün içinde, gerekçe göstermeden iade edebilirsiniz.</p><h2>Nasıl iade edilir</h2><ol><li>Bize sipariş numaranızla yazın.</li><li>Ürünü kullanılmamış hâlde, mümkünse kutusuyla gönderin.</li><li>Ürün bize ulaştıktan sonra ödemeniz, ödeme yaptığınız karta iade edilir.</li></ol><h2>İade edilemeyenler</h2><p>Atölye katılımları, tarihinden 48 saat öncesine kadar iptal edilebilir.</p>",
+      "showContact": false
+    },
+    {
+      "title": "Mesafeli satış sözleşmesi",
+      "slug": "mesafeli-satis-sozlesmesi",
+      "kind": "Politika",
+      "position": 11,
+      "summary": "Siparişinizi verirken kabul ettiğiniz satış koşulları.",
+      "body": "<p><strong>Bu metin örnektir ve hukuki bir belge yerine geçmez. Satıcı bilgilerinizi ve koşullarınızı ekleyerek bir hukukçuyla birlikte yeniden yazın.</strong></p><h2>Taraflar</h2><p>Satıcı: [Mağaza unvanı, adresi, vergi numarası]. Alıcı: Siparişi veren kişi.</p><h2>Konu</h2><p>Bu sözleşme, alıcının sitede sipariş ettiği ürün ya da hizmetin satışı ve teslimiyle ilgili hak ve yükümlülükleri düzenler.</p><h2>Ödeme ve teslim</h2><p>Ödeme, siparişte gösterilen toplam tutar üzerinden alınır. Ürünler ödeme onayından sonra belirtilen sürede kargoya verilir.</p><h2>Cayma hakkı</h2><p>Alıcı, teslimden itibaren 14 gün içinde cayma hakkını kullanabilir. Ayrıntılar iade ve değişim sayfasındadır.</p>",
+      "showContact": false
+    },
+    {
+      "title": "Gizlilik ve kişisel veriler",
+      "slug": "gizlilik",
+      "kind": "Politika",
+      "position": 12,
+      "summary": "Siparişiniz için hangi bilgileri neden işlediğimiz.",
+      "body": "<p><strong>Bu metin örnektir; veri sorumlusu bilgilerinizi ve işleme amaçlarınızı ekleyerek yeniden yazın.</strong></p><h2>Hangi bilgiler</h2><p>Siparişinizi teslim edebilmek için adınızı, e-posta adresinizi, telefonunuzu ve adresinizi işleriz. Kart bilgileriniz bu siteye gelmez; ödeme, ödeme sağlayıcısının sayfasında alınır.</p><h2>Ne kadar süre</h2><p>Bilgileri yasal saklama süreleri boyunca tutarız.</p><h2>Haklarınız</h2><p>Bilgilerinize erişmek, düzeltmek ya da silinmesini istemek için bize yazabilirsiniz.</p>",
+      "showContact": true
+    }
+  ]
+}

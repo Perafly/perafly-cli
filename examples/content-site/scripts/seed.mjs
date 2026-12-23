@@ -20,6 +20,24 @@ import { readFileSync } from "node:fs";
 /** `PERAFLY_BIN` runs another build of the CLI, for example "node ../../dist/cli.js" */
 const [bin, ...prefix] = (process.env.PERAFLY_BIN || "perafly").split(" ");
 
+/**
+ * With `--json` the CLI answers an error as { "error": { code, message, recovery } }. This turns it into what to read
+ * and what to do next; anything else is passed on as it is.
+ */
+const explain = (text) => {
+    let problem = null;
+    try {
+        problem = JSON.parse(text.split("\n").pop()).error;
+    } catch {
+        // not JSON: the text itself is the message
+    }
+    if (!problem?.message) return text;
+    if (problem.code === "collection_not_found") {
+        return "The project has no content collections yet. Create them first: perafly data apply content/schema.json\n(on a plan without change hooks add --no-hooks), then run npm run seed again.";
+    }
+    return `${problem.message}${problem.recovery ? `\nNext: ${problem.recovery}` : ""}`;
+};
+
 const perafly = (args, input) => {
     try {
         const out = execFileSync(bin, [...prefix, ...args, "--json"], { input: input === undefined ? undefined : JSON.stringify(input), encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
@@ -27,7 +45,7 @@ const perafly = (args, input) => {
     } catch (error) {
         if (error.code === "ENOENT") throw new Error("The `perafly` command was not found. Install it (npm install -g perafly) and sign in with `perafly login`.");
         // The CLI's own message says what is wrong (not signed in, no project linked, a validation error)
-        throw new Error(String(error.stderr || error.stdout || error.message).trim());
+        throw new Error(explain(String(error.stderr || error.stdout || error.message).trim()));
     }
 };
 

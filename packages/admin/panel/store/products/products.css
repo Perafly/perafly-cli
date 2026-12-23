@@ -1,0 +1,722 @@
+/*
+ * Ürünler ekranlarının kendi görünüşü (liste, ürün düzenleyicisi, içe aktarma, kategoriler). Ortak parçalar
+ * ../../styles/kit.css'tedir; burada yalnız bu ekranlara özgü yerleşim durur. Renkler ve ölçüler arayüz takımının
+ * değişkenleridir (../../../editor/shell/ui.css).
+ */
+
+/* ─── Liste ─── */
+
+.pfp-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pfp-name-text {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pfp-sub {
+  color: var(--pfs-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+}
+
+.pfp-out {
+  color: var(--pfs-red);
+}
+
+/* Tutar, adet ve kod hücreleri tek satırdır: sütun daralınca değer bölünmez, tablo kendi kabında yana kayar */
+.pfp-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.pfp-code {
+  white-space: nowrap;
+}
+
+/* Satır içi girdi: alan ve onay düğmesi yan yana iki sütun, hata ikisinin altında. Düğmenin yeri hep ayrılıdır:
+   değer değişince görünür ve alanı yerinden oynatmaz */
+.pfp-inline {
+  display: inline-grid;
+  grid-template-columns: auto 28px;
+  align-items: center;
+  justify-content: end;
+  gap: 4px;
+  max-width: 220px;
+  white-space: normal;
+}
+
+/* Takımın `.pfs .pfs-field` kuralından özgül: sütunun genişliği dosyaların yüklenme sırasına bağlı kalmaz */
+.pfs .pfp-inline .pfs-field {
+  width: 112px;
+}
+
+.pfs .pfp-inline-stock .pfs-field {
+  width: 80px;
+}
+
+.pfp-inline .pfs-input {
+  text-align: right;
+}
+
+.pfp-inline-symbol {
+  flex: none;
+  padding-inline-start: 8px;
+  color: var(--pfs-muted);
+}
+
+.pfp-inline-error {
+  grid-column: 1 / -1;
+  color: var(--pfs-red);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: right;
+}
+
+.pfp-menu-col {
+  width: 48px;
+}
+
+.pfp-row-menu .pfk-drop-menu ul,
+.pfp-more .pfk-drop-menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfp-row-menu .pfk-drop-menu form {
+  margin: 0;
+}
+
+.pfp-row-menu .pfs-menu-item,
+.pfp-more .pfs-menu-item {
+  width: 100%;
+}
+
+.pfp-row-menu .pfc-form-msg {
+  padding: 4px;
+}
+
+.pfp-columns {
+  min-width: 240px;
+}
+
+.pfp-columns fieldset {
+  margin: 0;
+  padding: 4px;
+  border: 0;
+}
+
+/* Seçeneksiz ürünün ölçüleri (ağırlığın altında) */
+.pfp-dimensions {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.pfp-dimensions legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.pfp-columns-foot,
+.pfp-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 4px 4px;
+}
+
+.pfp-bulk {
+  display: contents;
+}
+
+/* Genişlik sabittir: içeriğine göre genişleyen panel, etiketler eklendikçe alt satıra inmek yerine yana büyürdü */
+.pfp-bulk-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  padding: 10px;
+}
+
+.pfp-bulk-panel .pfs-menu-item {
+  width: 100%;
+}
+
+/* ─── Ürün düzenleyicisi ─── */
+
+.pfp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 16px;
+}
+
+/* İki sabit sütun: tek alan da yarım genişlikte kalır (fiyatın yanına indirimli fiyat gelir, stok yalnız durur) */
+.pfp-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px 16px;
+}
+
+/* Bir alan ve onu açıp kapatan onay kutusu: kutu alanın hemen altındadır */
+.pfp-pair {
+  display: grid;
+  gap: 4px;
+}
+
+@media (max-width: 520px) {
+  .pfp-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Kayıtlı ürünün stoku: sayı ve yanında "Stoku düzenle" (stok kaydetmekten ayrı, kendi penceresinde değişir) */
+.pfp-stock-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  min-height: 36px;
+  padding-top: 6px;
+}
+
+.pfp-stock-value {
+  color: var(--pfs-ink);
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Boş görsel listesi yığında yer tutmaz */
+.pfp-images:empty {
+  display: none;
+}
+
+.pfp-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.pfp-hint {
+  margin: 0;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Yalnız duyuru için duran satır boşken yer tutmaz (yığının aralığını iki kez açardı) */
+.pfp-live:empty {
+  display: none;
+}
+
+/* Onay kutusu ve açıklaması tek parçadır: açıklama kutunun yazısının altında, hemen yanında durur */
+.pfp-option-help {
+  display: grid;
+}
+
+.pfs .pfp-option-help > .pfc-help {
+  margin: -4px 0 0 26px;
+}
+
+.pfp-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+/* Koşullu alanlar: JavaScript'siz de çalışır (seçim değişince CSS gösterir ya da gizler); tarayıcı `:has`'ı bilmiyorsa
+   alanlar görünür kalır, sunucu kullanılmayanı yok sayar */
+.pfp-form:has(input[name="onSale"]:not(:checked)) .pfp-sale,
+.pfp-form:has(input[name="qlimit"]:not(:checked)) .pfp-qlimit,
+.pfp-form:has(input[name="unlimited"]:checked) .pfp-stock-count,
+.pfp-form:has(select[name="visibility"] option[value="scheduled"]:not(:checked)) .pfp-publish,
+.pfp-form:has(input[name="type"][value="service"]:checked) .pfp-physical,
+.pfp-form:has(input[type="hidden"][name="type"][value="service"]) .pfp-physical,
+.pfp-form:has([data-variants="on"]) .pfp-simple,
+.pfp-form:not(:has([data-variants="on"])) .pfp-variants-only {
+  display: none;
+}
+
+/* Tür seçimi: başlık, yan yana iki kart, altında not. `fieldset` ve `legend` esnek kutuya uymaz (legend öge sayılmaz,
+   tarayıcı ona yan boşluk verir): aralıklar burada elle kurulur */
+.pfp-type-set {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pfs .pfp-type-set > legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.pfs .pfp-type-set > .pfc-help {
+  margin: 8px 0 0;
+}
+
+.pfp-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pfp-type-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pfp-type {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--pfs-line);
+  border-radius: var(--pfs-r-field);
+  cursor: pointer;
+}
+
+.pfp-type:has(input:checked) {
+  border-color: var(--pfs-ink);
+}
+
+.pfp-type input {
+  margin: 2px 0 0;
+  accent-color: var(--pfs-ink);
+}
+
+.pfp-type-title {
+  display: block;
+  font-weight: 500;
+}
+
+/* Görseller: karo ızgarası, ilk karo öne çıkan görsel */
+.pfp-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfp-tile {
+  position: relative;
+  display: grid;
+  gap: 6px;
+}
+
+.pfp-tile-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--pfs-r-field);
+  background: var(--pfs-fill);
+  color: var(--pfs-muted);
+  font-size: 12px;
+}
+
+.pfp-tile-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pfp-tile-badge {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 6px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--pfs-white);
+  color: var(--pfs-ink);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+/* Karonun köşesindeki menü düğmesi. Seçiciler takımın `.pfk-drop` ve `.pfs .pfs-ibtn` kurallarından özgüldür: düğme
+   görselin üstünde beyaz zeminle durur (koyu görselde simge kaybolmaz) */
+.pfk-drop.pfp-tile-tools {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+}
+
+.pfs .pfp-tile-tools > .pfs-ibtn {
+  background: var(--pfs-white);
+  box-shadow: 0 0 0 1px var(--pfs-line);
+}
+
+.pfs .pfp-tile-tools > .pfs-ibtn:hover {
+  background: var(--pfs-fill);
+}
+
+.pfp-tile-add {
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  aspect-ratio: 1;
+  border: 1px dashed var(--pfs-line-strong);
+  border-radius: var(--pfs-r-field);
+  background: transparent;
+  color: var(--pfs-ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pfp-tile-add:hover {
+  background: var(--pfs-fill);
+}
+
+.pfp-tile-add:focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 2px;
+}
+
+.pfp-image-edit {
+  display: grid;
+  gap: 8px;
+  min-width: min(260px, calc(100vw - 32px));
+  padding: 10px;
+}
+
+/* Görsel ekleme satırı: adres alanı satırı doldurur, "Ekle" ve "Dosya yükle" yanında durur (dar pencerede alta iner) */
+.pfp-image-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pfp-image-add .pfs-field {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+/* Seçenekler ve varyant tablosu */
+.pfp-options {
+  display: grid;
+  gap: 10px;
+}
+
+.pfp-option {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(200px, 2fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+/* Telefon genişliğinde ad ve değerler alt alta durur; sil düğmesi adın yanında kalır */
+@media (max-width: 520px) {
+  .pfp-option {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .pfp-option > :nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+.pfp-variants-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--pfs-line);
+  border-radius: var(--pfs-r-field);
+}
+
+.pfp-variants {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.pfp-variants th,
+.pfp-variants td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--pfs-line);
+  text-align: start;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.pfp-variants tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pfp-variants th {
+  color: var(--pfs-muted);
+  font-weight: 500;
+}
+
+/* Varyantın adı yatay kaydırmada yerinde kalır: girdiler altından geçer (katmanlar: ../../styles/kit.css tablo) */
+.pfp-variants th:first-child,
+.pfp-variants td:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 2;
+  background: var(--pfs-white);
+}
+
+.pfp-variants thead th:first-child {
+  z-index: 4;
+}
+
+/* Satır başlığı varyantın adıdır (kullanıcının yazdığı değerler): sütun başlığı gibi küçük ve büyük harfli yazılmaz */
+.pfp-variants tbody th {
+  height: auto;
+  color: var(--pfs-ink);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.pfs .pfp-variants .pfs-field {
+  min-width: 96px;
+}
+
+/* Kodlar (SKU, barkod, üretici kodu) fiyat ve adetten uzundur: alanı yazılanı gösterecek kadar geniştir */
+.pfp-variants .pfp-wide-cell .pfs-field {
+  min-width: 168px;
+}
+
+.pfp-variants .pfs-select-wrap {
+  min-width: 120px;
+}
+
+.pfp-variants .is-invalid {
+  box-shadow: inset 0 0 0 1px var(--pfs-red);
+}
+
+/* Kategoriler: girintili onay kutuları */
+.pfp-cats {
+  display: grid;
+  gap: 2px;
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* İlgili ürünler */
+.pfp-related {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfp-related li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pfp-related-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pfp-results {
+  display: grid;
+  margin: 4px 0 0;
+  padding: 4px;
+  border: 1px solid var(--pfs-line);
+  border-radius: var(--pfs-r-field);
+  list-style: none;
+}
+
+/* SEO önizlemesi */
+.pfp-seo {
+  display: grid;
+  gap: 2px;
+  padding: 14px;
+  border: 1px solid var(--pfs-line);
+  border-radius: var(--pfs-r-field);
+}
+
+.pfp-seo-title {
+  overflow: hidden;
+  color: var(--pfs-blue);
+  font-size: 16px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfp-seo-url {
+  overflow: hidden;
+  color: var(--pfs-green-ink);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pfp-seo-text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--pfs-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pfp-details > summary {
+  width: max-content;
+  margin-top: 12px;
+  cursor: pointer;
+}
+
+.pfp-details[open] > summary {
+  margin-bottom: 12px;
+}
+
+/* ─── İçe aktarma ─── */
+
+.pfp-import {
+  display: grid;
+  gap: 20px;
+  max-width: 760px;
+  margin-top: 24px;
+}
+
+/* Dosya seçimi tarayıcının kendi denetimidir (JavaScript'siz de çalışır): düğmesi takımın çerçeveli düğmesi gibi durur */
+.pfp-file {
+  max-width: 100%;
+  color: var(--pfs-ink-2);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.pfp-file::file-selector-button {
+  height: 36px;
+  margin: 0 12px 0 0;
+  padding: 0 13px;
+  border: 1px solid var(--pfs-line-strong);
+  border-radius: var(--pfs-r-btn);
+  background: var(--pfs-white);
+  color: var(--pfs-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pfp-file::file-selector-button:hover {
+  border-color: rgb(176 176 176);
+  background: var(--pfs-fill-2);
+}
+
+/* Önizlemenin dört sayısı tek sırada durur (dar pencerede ikişer); kutuların üst boşluğunu yığın verir */
+.pfp-import .pfk-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+.pfs .pfp-import .pfk-stat {
+  min-height: 0;
+}
+
+.pfs .pfp-import .pfc-card-title {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .pfp-import .pfk-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* İçe aktarma kartının düğme satırı alanlarla aynı hizada başlar */
+.pfp-import .pfp-actions-row {
+  padding: 0;
+}
+
+.pfp-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  color: var(--pfs-muted);
+  list-style: none;
+  counter-reset: step;
+}
+
+.pfp-steps li::before {
+  content: counter(step) ". ";
+  counter-increment: step;
+}
+
+.pfp-steps [aria-current] {
+  color: var(--pfs-ink);
+  font-weight: 500;
+}
+
+.pfp-errors {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.pfp-errors th,
+.pfp-errors td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--pfs-line);
+  text-align: start;
+  vertical-align: top;
+}
+
+/* ─── Kategoriler ─── */
+
+.pfp-cat-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pfp-cat-tools {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.pfp-cat-tools form {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+/* Stok paneli: seçilen işin girdisi görünür */
+.pfp-stock-form:has(input[name="mode"][value="delta"]:not(:checked)) .pfp-mode-delta,
+.pfp-stock-form:has(input[name="mode"][value="set"]:not(:checked)) .pfp-mode-set {
+  display: none;
+}

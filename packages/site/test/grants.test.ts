@@ -1,10 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { actionsFor, can, canManageUsers, canMedia, canReadAnalytics, covers, type Grants } from "../src/index";
+import { actionsFor, can, canManageUsers, canMedia, canReadAnalytics, canRefund, canStore, canStoreSettings, covers, type Grants, type StoreGrants } from "../src/index";
 
 const grants = (input: Partial<Grants>): Grants => ({ content: {}, media: "none", users: false, ...input });
 const ALL = ["read", "create", "update", "delete", "publish"] as const;
 const ADMIN = grants({ content: { "*": [...ALL] }, media: "write", users: true });
 const EDITOR = grants({ content: { "*": [...ALL] }, media: "write" });
+const store = (input: Partial<StoreGrants>): StoreGrants => ({ products: "none", orders: "none", customers: "none", discounts: "none", settings: false, refunds: false, ...input });
+const STORE_ALL = store({ products: "write", orders: "write", customers: "write", discounts: "write", settings: true, refunds: true });
+// The role setupStore creates (docs/API.md §24)
+const STORE_MANAGER = grants({ store: store({ products: "write", orders: "write", discounts: "write", customers: "read" }) });
 
 describe("what a session may do", () => {
     test("a collection's own row replaces `*`; an empty row closes it", () => {
@@ -31,6 +35,31 @@ describe("what a session may do", () => {
         expect(canReadAnalytics(grants({ analytics: true }))).toBe(true);
         expect(covers(EDITOR, { ...EDITOR, analytics: true })).toBe(false);
         expect(covers({ ...ADMIN, analytics: true }, { ...EDITOR, analytics: true })).toBe(true);
+    });
+
+    test("store areas by level; settings and refunds are their own flags", () => {
+        expect(canStore(STORE_MANAGER, "products", "write")).toBe(true);
+        expect(canStore(STORE_MANAGER, "customers")).toBe(true);
+        expect(canStore(STORE_MANAGER, "customers", "write")).toBe(false);
+        expect(canStoreSettings(STORE_MANAGER)).toBe(false);
+        expect(canRefund(STORE_MANAGER)).toBe(false);
+        expect(canRefund(grants({ store: STORE_ALL }))).toBe(true);
+        expect(canStoreSettings(grants({ store: STORE_ALL }))).toBe(true);
+    });
+
+    test("a role saved before the store, or a damaged section, gives nothing in the store", () => {
+        expect(canStore(ADMIN, "orders")).toBe(false);
+        expect(canStore(null, "orders")).toBe(false);
+        expect(canStoreSettings(undefined)).toBe(false);
+        const odd = { ...grants({}), store: { products: "owner", orders: "write", settings: "yes", refunds: 1 } } as unknown as Grants;
+        expect(canStore(odd, "products")).toBe(false);
+        expect(canStore(odd, "orders", "write")).toBe(true);
+        expect(canStore(odd, "discounts")).toBe(false);
+        expect(canStoreSettings(odd)).toBe(false);
+        expect(canRefund(odd)).toBe(false);
+        const proto = { ...grants({}), store: Object.create({ refunds: true, products: "write" }) } as Grants;
+        expect(canRefund(proto)).toBe(false);
+        expect(canStore(proto, "products")).toBe(false);
     });
 
     test("media levels and user management", () => {
@@ -86,5 +115,30 @@ describe("covers: nobody grants more than they hold", () => {
         expect(covers(null, grants({ content: { "*": ["read"] } }))).toBe(false);
         expect(covers(undefined, grants({ media: "read" }))).toBe(false);
         expect(covers(EDITOR, null)).toBe(true);
+    });
+
+    test("store: no area can be raised above the holder's level", () => {
+        const holder = grants({ store: store({ products: "write", orders: "read" }) });
+        expect(covers(holder, grants({ store: store({ products: "read", orders: "read" }) }))).toBe(true);
+        expect(covers(holder, grants({ store: store({ products: "write" }) }))).toBe(true);
+        expect(covers(holder, grants({ store: store({ orders: "write" }) }))).toBe(false);
+        expect(covers(holder, grants({ store: store({ customers: "read" }) }))).toBe(false);
+        expect(covers(holder, grants({ store: store({ discounts: "read" }) }))).toBe(false);
+    });
+
+    test("store: settings and refunds cannot be handed out without holding them", () => {
+        expect(covers(STORE_MANAGER, grants({ store: store({ settings: true }) }))).toBe(false);
+        expect(covers(STORE_MANAGER, grants({ store: store({ refunds: true }) }))).toBe(false);
+        expect(covers(grants({ store: STORE_ALL }), grants({ store: store({ refunds: true, settings: true }) }))).toBe(true);
+        expect(covers(grants({ store: store({ refunds: true }) }), grants({ store: store({ settings: true }) }))).toBe(false);
+    });
+
+    test("store: a missing section is all none, on either side", () => {
+        expect(covers(EDITOR, STORE_MANAGER)).toBe(false);
+        expect(covers(STORE_MANAGER, EDITOR)).toBe(false);
+        expect(covers(grants({}), grants({ store: store({}) }))).toBe(true);
+        expect(covers(grants({ store: store({}) }), grants({}))).toBe(true);
+        expect(covers({ ...ADMIN, store: STORE_ALL }, { ...EDITOR, store: STORE_ALL })).toBe(true);
+        expect(covers(null, grants({ store: store({ products: "read" }) }))).toBe(false);
     });
 });

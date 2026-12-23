@@ -7,20 +7,20 @@
 import { can, canManageUsers, canMedia, canReadAnalytics, isPeraflyError, type Grants } from "@perafly/site";
 import { SETTINGS } from "../../pages/admin";
 import { builderEnabled } from "../../pages/enabled";
-import { hasStore, type StoreCollectionShape } from "../lib/store";
+import { storeAccessFromGrants } from "../lib/storeAccess";
 import type { Access } from "./model";
 
 /**
- * Oturumdaki rolün görebildikleri. Yalnız neyin çizileceğine karar verir; neye izin verildiğini API denetler. Mağazanın
- * kurulu olup olmadığı rolün okuyabildiği koleksiyonlardan anlaşılır (`readableCollections()`; okunamadıysa boş liste).
+ * Oturumdaki rolün görebildikleri. Yalnız neyin çizileceğine karar verir; neye izin verildiğini API denetler. Mağaza
+ * erişimi rolün mağaza izinleridir (../lib/storeAccess.ts); mağazanın kurulu olup olmadığına bakılmaz.
  */
-export const accessOf = (grants: Grants, collections: readonly StoreCollectionShape[]): Access => ({
+export const accessOf = (grants: Grants): Access => ({
     builder: builderEnabled(),
     media: canMedia(grants),
     styles: can(grants, SETTINGS, "update"),
     users: canManageUsers(grants),
     analytics: canReadAnalytics(grants),
-    store: hasStore(collections),
+    store: storeAccessFromGrants(grants),
 });
 
 /**

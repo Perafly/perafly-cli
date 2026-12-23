@@ -20,6 +20,19 @@ import { formatBytes } from "../output/index.js";
 
 export const enc = encodeURIComponent;
 
+/**
+ * Önerilen komuta (`recovery`) konacak bağımsız değişken: yalnız güvenli karakterlerden oluşuyorsa olduğu gibi, değilse
+ * tek tırnak içinde. Boşluklu ya da kabuğun yorumlayacağı karakter taşıyan dosya yolu, önerilen komut olduğu gibi
+ * çalıştırıldığında tek bağımsız değişken kalır.
+ */
+export const shellArg = (s: string) => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`);
+
+/**
+ * Kişinin işi olan uçta 403 alındığında `recovery`: tam erişimli giriş. `recovery` çalıştırılabilir tek komuttur
+ * (README §4.1); "sonra şunu yinele" kısmı iletide durur.
+ */
+export const FULL_ACCESS_LOGIN = "perafly login --access full";
+
 export const teamProject = async (ctx: Context, what: string) => {
     const t = await ctx.requireProjectTarget();
     if (t.anonymous) throw new CliError("validation_error", `${what} belong to team projects. Claim this project first.`, { exitCode: 2, recovery: "perafly projects claim" });

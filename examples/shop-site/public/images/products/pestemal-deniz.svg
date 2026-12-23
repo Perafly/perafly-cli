@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Deniz mavisi peştemal">
+<rect width="1000" height="1000" fill="#e8ecee"/>
+<ellipse cx="500.0" cy="860.0" rx="320.0" ry="35.0" fill="#000" opacity=".07"/>
+<rect x="300" y="200" width="400" height="560" rx="16" fill="#3f6f87"/>
+<rect x="300" y="300" width="400" height="22" fill="#cfe1ea"/><rect x="300" y="340" width="400" height="10" fill="#cfe1ea"/>
+<rect x="300" y="610" width="400" height="10" fill="#cfe1ea"/><rect x="300" y="638" width="400" height="22" fill="#cfe1ea"/>
+<path d="M320 760v50M350 760v56M380 760v50M410 760v56M440 760v50M470 760v56M500 760v50M530 760v56M560 760v50M590 760v56M620 760v50M650 760v56M680 760v50" stroke="#3f6f87" stroke-width="8" stroke-linecap="round"/>
+<path d="M300 200h400v30H300z" fill="#000" opacity=".06"/>
+</svg>

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://perafly.com/schemas/perafly.json",
+  // This folder is source, not a built site: Perafly's host installs, builds and runs it as a Next.js app.
+  // Without "build" the files would be served as they are.
+  "build": { "framework": "nextjs" }
+}

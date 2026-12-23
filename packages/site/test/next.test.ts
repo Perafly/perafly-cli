@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { CONTENT_TAG, PREVIEW_COOKIE, collectionTag, exitPreviewHandler, previewHandler, revalidateHandler, serverClient, sitePath } from "../src/next";
+import { CONTENT_TAG, PREVIEW_COOKIE, STORE_TAG, collectionTag, exitPreviewHandler, previewHandler, revalidateHandler, serverClient, sitePath } from "../src/next";
 import { fakeFetch, problem, sign, type Reply } from "./helpers";
 import * as cache from "./stubs/next-cache";
 import * as headers from "./stubs/next-headers";
@@ -49,6 +49,35 @@ describe("serverClient", () => {
         expect(calls[1]!.init.cache).toBe("no-store");
         expect(calls[2]!.init.next).toBeUndefined();
         expect(calls[3]!.init.next).toBeUndefined();
+    });
+
+    test("store: catalogue reads are tagged and cached; everything else in the store is no-store", async () => {
+        const calls = useFetch({ body: { data: [], total: 0, limit: 24, offset: 0 } });
+        const perafly = await serverClient();
+        await perafly.store.storefront();
+        await perafly.store.products.list({ category: "bardak" });
+        await perafly.store.products.get("mug");
+        await perafly.store.categories();
+        await perafly.store.quote({ lines: [{ product: "mug", quantity: 1 }] });
+        await perafly.store.settings();
+        await perafly.store.admin.products.list();
+        await perafly.store.admin.orders.list();
+        await perafly.extensions.list();
+        await perafly.assistant.connections();
+        expect(STORE_TAG).toBe("perafly:store");
+        for (const call of calls.slice(0, 4)) {
+            expect(call.init.next).toEqual({ tags: [CONTENT_TAG, STORE_TAG], revalidate: 60 });
+            expect(call.init.cache).toBeUndefined();
+            expect(call.headers.get("authorization")).toBe("Bearer pfk_secret");
+        }
+        for (const call of calls.slice(4)) {
+            expect(call.init.next).toBeUndefined();
+            expect(call.init.cache).toBe("no-store");
+        }
+        await (await serverClient({ revalidate: 0 })).store.storefront();
+        await (await serverClient({ revalidate: 300 })).store.categories();
+        expect(calls[10]!.init.cache).toBe("no-store");
+        expect(calls[11]!.init.next).toEqual({ tags: [CONTENT_TAG, STORE_TAG], revalidate: 300 });
     });
 
     test("falls back to the publishable key; a missing project is a clear error", async () => {

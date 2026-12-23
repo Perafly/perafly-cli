@@ -6,17 +6,28 @@ import { CliError } from "../errors.js";
 import type { Context } from "../context.js";
 import { requireConfirmation, table } from "../output/index.js";
 import { approvalRequired, resume, waitForApproval, type ExecutionBrief } from "../approval.js";
+import { syncSummary } from "./git.js";
 
 const enc = encodeURIComponent;
 const label = (v: any) => (v.number ? `v${v.number}` : v.id);
 
 const versionRow = (v: any) => [label(v), v.state + (v.live ? " (live)" : ""), v.target ?? "", v.url ?? "", v.note ? String(v.note).slice(0, 40) : "", v.createdAt ?? ""];
 
+/** Liste sütunu: GitHub'a yazımın kısa hali (işleme, yan dal ya da durum); `--json` sunucunun nesnesidir */
+const syncCell = (s: any) => {
+    if (!s) return "—";
+    if (s.status !== "succeeded") return String(s.status ?? "?");
+    const sha = typeof s.commit?.sha === "string" ? s.commit.sha.slice(0, 7) : "";
+    return s.branch && s.targetBranch && s.branch !== s.targetBranch ? `${sha} (${s.branch})` : sha || "succeeded";
+};
+
 export const versionsLs = async (ctx: Context, opts: { state?: string; limit?: string; cursor?: string }) => {
     const target = await ctx.requireProjectTarget();
     const client = await ctx.clientFor(target);
     const res = (await client.get<any>(`/v1/projects/${enc(target.ref)}/versions`, { operationId: "listProjectVersions", query: { state: opts.state, limit: opts.limit, cursor: opts.cursor } })).data;
-    ctx.output.success(res.data, () => (res.data.length ? table(res.data.map(versionRow), ["VERSION", "STATE", "TARGET", "URL", "NOTE", "CREATED"]) + (res.nextCursor ? `\n\nMore: --cursor ${res.nextCursor}` : "") : "No versions yet."), { pagination: { nextCursor: res.nextCursor ?? null } });
+    // GITHUB sütunu yalnız bir sürüm depoya yazıldıysa
+    const synced = res.data.some((v: any) => v?.sync);
+    ctx.output.success(res.data, () => (res.data.length ? table(res.data.map((v: any) => (synced ? [...versionRow(v), syncCell(v.sync)] : versionRow(v))), ["VERSION", "STATE", "TARGET", "URL", "NOTE", "CREATED", ...(synced ? ["GITHUB"] : [])]) + (res.nextCursor ? `\n\nMore: --cursor ${res.nextCursor}` : "") : "No versions yet."), { pagination: { nextCursor: res.nextCursor ?? null } });
 };
 
 export const versionsGet = async (ctx: Context, version: string) => {
@@ -31,6 +42,7 @@ export const versionsGet = async (ctx: Context, version: string) => {
             ["Files", `${v.fileCount ?? 0} (${v.totalBytes ?? 0} bytes)`],
             ["Source", v.source ?? "—"],
             ["Note", v.note || "—"],
+            ...(v.sync ? [["GitHub", syncSummary(v.sync)]] : []),
             ["Created", `${v.createdAt ?? ""} by ${v.createdBy?.name || v.createdBy?.kind || "?"}`],
             ...(v.error ? [["Error", `${v.error.code}: ${v.error.message}`]] : [])
         ])

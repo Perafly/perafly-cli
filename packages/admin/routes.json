@@ -156,6 +156,70 @@
       ]
     },
     {
+      "file": "admin/(panel)/store/categories/page.tsx",
+      "from": "next/store/products/categories",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/store/customers/page.tsx",
+      "from": "next/store/customers/list",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/store/discounts/page.tsx",
+      "from": "next/store/discounts/list",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/store/orders/page.tsx",
+      "from": "next/store/orders/list",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/store/page.tsx",
+      "from": "next/store/home",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/store/products/import/page.tsx",
+      "from": "next/store/products/import",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/store/products/page.tsx",
+      "from": "next/store/products/list",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(panel)/store/selling-tools/page.tsx",
+      "from": "next/store/selling-tools",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
       "file": "admin/(panel)/website/page.tsx",
       "from": "next/panel/website",
       "exports": [
@@ -203,6 +267,30 @@
       ]
     },
     {
+      "file": "admin/(sheet)/settings/assistant/page.tsx",
+      "from": "next/settings/assistant",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/extensions/[extension]/page.tsx",
+      "from": "next/settings/extensions/detail",
+      "exports": [
+        "default",
+        "generateMetadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/extensions/page.tsx",
+      "from": "next/settings/extensions/list",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
       "file": "admin/(sheet)/settings/layout.tsx",
       "from": "next/settings/layout",
       "exports": [
@@ -243,6 +331,38 @@
       ]
     },
     {
+      "file": "admin/(sheet)/settings/store/cart/page.tsx",
+      "from": "next/settings/store/cart",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/store/checkout/page.tsx",
+      "from": "next/settings/store/checkout",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/store/general/page.tsx",
+      "from": "next/settings/store/general",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/store/low-stock/page.tsx",
+      "from": "next/settings/store/low-stock",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
       "file": "admin/(sheet)/settings/store/page.tsx",
       "from": "next/settings/store",
       "exports": [
@@ -251,8 +371,88 @@
       ]
     },
     {
+      "file": "admin/(sheet)/settings/store/payments/page.tsx",
+      "from": "next/settings/store/payments",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/store/product-fields/page.tsx",
+      "from": "next/settings/store/product-fields",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/store/shipping/page.tsx",
+      "from": "next/settings/store/shipping",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/settings/store/taxes/page.tsx",
+      "from": "next/settings/store/taxes",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
       "file": "admin/(sheet)/settings/users/page.tsx",
       "from": "next/settings/users",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/store/customers/[customer]/page.tsx",
+      "from": "next/store/customers/detail",
+      "exports": [
+        "default",
+        "generateMetadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/store/discounts/[discount]/page.tsx",
+      "from": "next/store/discounts/edit",
+      "exports": [
+        "default",
+        "generateMetadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/store/discounts/new/page.tsx",
+      "from": "next/store/discounts/new",
+      "exports": [
+        "default",
+        "metadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/store/orders/[order]/page.tsx",
+      "from": "next/store/orders/detail",
+      "exports": [
+        "default",
+        "generateMetadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/store/products/[product]/page.tsx",
+      "from": "next/store/products/edit",
+      "exports": [
+        "default",
+        "generateMetadata"
+      ]
+    },
+    {
+      "file": "admin/(sheet)/store/products/new/page.tsx",
+      "from": "next/store/products/new",
       "exports": [
         "default",
         "metadata"
@@ -276,6 +476,20 @@
     {
       "file": "admin/preview/route.ts",
       "from": "next/preview",
+      "exports": [
+        "GET"
+      ]
+    },
+    {
+      "file": "admin/store/orders/export/route.ts",
+      "from": "next/store/orders/export",
+      "exports": [
+        "GET"
+      ]
+    },
+    {
+      "file": "admin/store/products/export/route.ts",
+      "from": "next/store/products/export",
       "exports": [
         "GET"
       ]

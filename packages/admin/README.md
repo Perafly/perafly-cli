@@ -19,7 +19,7 @@ koddaki sayfalarını çizer.
 | [docs/adapters.md](docs/adapters.md) | Sitenin pakete verdiği sekiz `@site/*` modülü ve derleme anındaki sözleşme denetimi |
 | [docs/design-flows.md](docs/design-flows.md) | Site sahibinin düzenleyicideki akışları: sayfa, bölüm, öge, stil, alt bilgi, kayıt ve yayın |
 | [docs/reference.md](docs/reference.md) | Başvuru panelin incelemesi: yapı, kalıplar, ölçüler |
-| [docs/store.md](docs/store.md) | Mağaza: kurulum, panelin tarifi, sepet, ödeme ve teşekkür sayfası |
+| [docs/store.md](docs/store.md) | Mağaza: kurulum, panelin mağaza ekranları, izinler, rotalar, yükseltme ve sitenin tarafı |
 
 ## Kavramlar
 

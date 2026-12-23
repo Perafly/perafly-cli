@@ -12,6 +12,7 @@
 import { pendingText, sectionOf, type NavGroup, type PendingCount, type ResolvedItem, type ResolvedSection } from "../../core/admin";
 import { pick, upperIn, type UiLang } from "../../core/lang";
 import type { IconName } from "../../editor/iconPaths";
+import { storeAllows, type StoreAccess, type StoreAreaValue } from "../lib/store";
 
 const TEXT = {
     tr: {
@@ -37,6 +38,27 @@ const TEXT = {
         roles: "Roller",
         account: "Hesabım",
         waiting: (count: string) => `${count} bekleyen kayıt`,
+        storeHome: "Mağazaya genel bakış",
+        products: "Ürünler",
+        newProduct: "Ürün ekle",
+        importProducts: "Ürünleri içe aktar",
+        categories: "Kategoriler",
+        orders: "Siparişler",
+        customers: "Müşteriler",
+        discounts: "İndirimler",
+        newDiscount: "İndirim ekle",
+        sellingTools: "Satış araçları",
+        storeSettings: "Mağaza ayarları",
+        storeGeneral: "İşletme bilgileri",
+        storePayments: "Ödemeler",
+        storeCheckout: "Ödeme adımı",
+        storeShipping: "Gönderim",
+        storeTaxes: "Vergiler",
+        storeCart: "Sepet",
+        storeLowStock: "Düşük stok uyarıları",
+        storeProductFields: "Ürün alanları",
+        extensions: "Uzantılar",
+        assistant: "Yapay zekâ asistanı",
     },
     en: {
         home: "Home",
@@ -61,6 +83,27 @@ const TEXT = {
         roles: "Roles",
         account: "My account",
         waiting: (count: string) => `${count} pending records`,
+        storeHome: "Store overview",
+        products: "Products",
+        newProduct: "Add product",
+        importProducts: "Import products",
+        categories: "Categories",
+        orders: "Orders",
+        customers: "Customers",
+        discounts: "Discounts",
+        newDiscount: "Add discount",
+        sellingTools: "Selling tools",
+        storeSettings: "Store settings",
+        storeGeneral: "Business information",
+        storePayments: "Payments",
+        storeCheckout: "Checkout",
+        storeShipping: "Shipping",
+        storeTaxes: "Taxes",
+        storeCart: "Cart",
+        storeLowStock: "Low stock alerts",
+        storeProductFields: "Product fields",
+        extensions: "Extensions",
+        assistant: "AI assistant",
     },
 };
 
@@ -76,8 +119,12 @@ export interface Access {
     users: boolean;
     /** Rol sitenin trafik özetini okuyabiliyor: "Ölçüm" ancak o zaman görünür */
     analytics: boolean;
-    /** Projede mağaza kurulu (../lib/store.ts `hasStore`): Ayarlar'da "Mağaza" sayfası vardır */
-    store: boolean;
+    /**
+     * Rolün mağaza izinleri (../lib/store.ts `StoreAccess`, ../lib/storeAccess.ts). Herhangi biri varsa kenar çubuğunda
+     * yerleşik "Mağaza" bölümü ve Ayarlar'da mağaza sayfaları görünür; mağazanın kurulu olup olmadığına bakılmaz (kurulmamış
+     * mağaza, mağazanın ana sayfasında bir durumdur).
+     */
+    store: StoreAccess;
 }
 
 /** Bekleyen kayıtlar (../lib/home.ts `loadPending`) */
@@ -108,8 +155,77 @@ export const HOME_KEY = "home";
 export const WEBSITE_KEY = "website";
 
 export const ANALYTICS_KEY = "analytics";
-/** Ayarlar'ın mağaza sayfası (yalnız mağaza kurulu projede) */
+/** Kenar çubuğundaki yerleşik mağaza bölümünün satırı */
+export const STORE_KEY = "store";
+/** Ayarlar'ın mağaza sayfası: mağaza ayarlarının dağıtım sayfası */
 export const STORE_SETTINGS_HREF = "/admin/settings/store";
+
+/**
+ * Mağazanın ekranlarının adresleri (dilden bağımsız). Rota dosyaları ../../routes.json'dadır; ekranların gövdeleri
+ * ../../next/store/ ve ../../next/settings/ altındadır.
+ */
+export const STORE_HREF = {
+    home: "/admin/store",
+    products: "/admin/store/products",
+    newProduct: "/admin/store/products/new",
+    importProducts: "/admin/store/products/import",
+    exportProducts: "/admin/store/products/export",
+    categories: "/admin/store/categories",
+    orders: "/admin/store/orders",
+    exportOrders: "/admin/store/orders/export",
+    customers: "/admin/store/customers",
+    discounts: "/admin/store/discounts",
+    newDiscount: "/admin/store/discounts/new",
+    sellingTools: "/admin/store/selling-tools",
+    settings: STORE_SETTINGS_HREF,
+    extensions: "/admin/settings/extensions",
+    assistant: "/admin/settings/assistant",
+} as const;
+
+/** Bir ürünün, siparişin, müşterinin, indirimin ve uzantının sayfası */
+export const storeItemHref = (kind: "product" | "order" | "customer" | "discount" | "extension", id: string): string => {
+    const base = { product: STORE_HREF.products, order: STORE_HREF.orders, customer: STORE_HREF.customers, discount: STORE_HREF.discounts, extension: STORE_HREF.extensions }[kind];
+    return `${base}/${encodeURIComponent(id)}`;
+};
+
+/** Ayarlar → Mağaza'nın alt sayfaları, dağıtım sayfasındaki sırayla (başvuru panelin "Satış" satırları) */
+export const STORE_SETTINGS_PAGES = ["general", "payments", "checkout", "shipping", "taxes", "cart", "low-stock", "product-fields"] as const;
+export type StoreSettingsPage = (typeof STORE_SETTINGS_PAGES)[number];
+
+/** Bir mağaza ayarları sayfasının adı ve adresi */
+export const storeSettingsPage = (page: StoreSettingsPage, lang: UiLang = "tr"): { key: string; label: string; href: string } => {
+    const T = pick(TEXT, lang);
+    const label = {
+        general: T.storeGeneral,
+        payments: T.storePayments,
+        checkout: T.storeCheckout,
+        shipping: T.storeShipping,
+        taxes: T.storeTaxes,
+        cart: T.storeCart,
+        "low-stock": T.storeLowStock,
+        "product-fields": T.storeProductFields,
+    }[page];
+    return { key: `settings:store:${page}`, label, href: `${STORE_SETTINGS_HREF}/${page}` };
+};
+
+/**
+ * Yerleşik "Mağaza" bölümünün ögeleri, başvuru panelin ticaret bölümünün sırasıyla (Ürünler, Siparişler, İndirimler,
+ * Satış araçları; Müşteriler siparişlerin yanında): her biri rolün o alanı okuyabildiği kadar. Satış araçları mağazada
+ * herhangi bir izni olana görünür. Mağazada hiçbir izni olmayana boş.
+ */
+export const storeItems = (store: StoreAccess, lang: UiLang = "tr"): NavLeaf[] => {
+    if (!store.any) return [];
+    const T = pick(TEXT, lang);
+    const leaf = (key: string, label: string, href: string): NavLeaf => ({ key: `store:${key}`, label, href, badge: null });
+    const can = (area: StoreAreaValue) => storeAllows(store, area);
+    return [
+        can("products") && leaf("products", T.products, STORE_HREF.products),
+        can("orders") && leaf("orders", T.orders, STORE_HREF.orders),
+        can("customers") && leaf("customers", T.customers, STORE_HREF.customers),
+        can("discounts") && leaf("discounts", T.discounts, STORE_HREF.discounts),
+        leaf("selling-tools", T.sellingTools, STORE_HREF.sellingTools),
+    ].filter((entry): entry is NavLeaf => entry !== false);
+};
 
 /** Ekranların adresleri: dilden bağımsız (`currentOf` bunlarla bakar) */
 const HREF = { home: "/admin", website: "/admin/website", files: "/admin/files", seo: "/admin/seo", analytics: "/admin/analytics" } as const;
@@ -212,8 +328,9 @@ const badgeOf = (entries: readonly Waiting[], lang: UiLang): Badge | null => {
 };
 
 /**
- * Kenar çubuğunun satırları, yukarıdan aşağı: Ana sayfa, Web sitesi (ya da tek başına Dosyalar), sitenin bölümleri ve
- * en sonda, rol trafik özetini okuyabiliyorsa Ölçüm (alt grupta, gelen kutularından sonra; Ayarlar altta ayrıdır).
+ * Kenar çubuğunun satırları, yukarıdan aşağı: Ana sayfa, Web sitesi (ya da tek başına Dosyalar), rolün mağazada izni
+ * varsa yerleşik Mağaza (ögeleri `storeItems`), sitenin bölümleri ve en sonda, rol trafik özetini okuyabiliyorsa Ölçüm
+ * (alt grupta, gelen kutularından sonra; Ayarlar altta ayrıdır).
  */
 export const navRows = (sections: readonly ResolvedSection[], waiting: readonly Waiting[], access: Access, lang: UiLang = "tr"): NavRow[] => {
     const screen = screens(lang);
@@ -222,6 +339,7 @@ export const navRows = (sections: readonly ResolvedSection[], waiting: readonly 
     const tools = websiteTools(access, lang);
     if (access.builder) rows.push({ ...leaf(screen.website), group: "site", items: tools.map(leaf) });
     else rows.push(...tools.map((tool) => ({ ...leaf(tool), group: "site" as const, items: [] })));
+    if (access.store.any) rows.push({ key: STORE_KEY, label: pick(TEXT, lang).store, href: STORE_HREF.home, group: "site", badge: null, items: storeItems(access.store, lang) });
     for (const section of sections) {
         const items = section.items.map((item) => ({
             key: `collection:${item.collection}`,
@@ -259,14 +377,21 @@ const NOWHERE: Current = { row: null, item: null };
 
 /**
  * Adresin kenar çubuğundaki karşılığı. `/admin` Ana sayfa; `/admin/website`, `/admin/files`, `/admin/seo` Web sitesi (ve
- * o alt öge); `/admin/sections/<bölüm>` o bölüm; `/admin/content/<koleksiyon>…` koleksiyonun durduğu bölüm, çok ögeli
- * bölümde ayrıca o koleksiyonun ögesi; `/admin/analytics` Ölçüm.
+ * o alt öge); `/admin/store…` Mağaza (ürünler, kategoriler ve içe aktarma Ürünler ögesi; siparişler, müşteriler,
+ * indirimler, satış araçları kendi ögeleri); `/admin/sections/<bölüm>` o bölüm; `/admin/content/<koleksiyon>…`
+ * koleksiyonun durduğu bölüm, çok ögeli bölümde ayrıca o koleksiyonun ögesi; `/admin/analytics` Ölçüm.
  */
 export const currentOf = (path: string, sections: ResolvedSection[], access: Access): Current => {
     const under = (prefix: string): boolean => path === prefix || path.startsWith(`${prefix}/`);
     if (path === HREF.home || path === `${HREF.home}/`) return { row: HOME_KEY, item: null };
     if (under(HREF.website)) return { row: WEBSITE_KEY, item: null };
     if (under(HREF.analytics)) return access.analytics ? { row: ANALYTICS_KEY, item: null } : NOWHERE;
+    if (under(STORE_HREF.home)) {
+        if (!access.store.any) return NOWHERE;
+        const area = /^\/admin\/store\/([^/?#]+)/.exec(path)?.[1];
+        const item = area === "categories" ? "products" : area;
+        return { row: STORE_KEY, item: item && storeItems(access.store).some((entry) => entry.key === `store:${item}`) ? `store:${item}` : null };
+    }
     for (const tool of ["files", "seo"] as const) {
         if (under(HREF[tool])) return access.builder ? { row: WEBSITE_KEY, item: tool } : { row: tool, item: null };
     }
@@ -294,8 +419,9 @@ export interface Target {
 
 /**
  * Aramanın bulabildiği hedefler (sayfalar hariç: onların adresi tarayıcıda kurulur): panelin sabit ekranları, rolün
- * görebildiği bölümler ve koleksiyonlar, (rol okuyabiliyorsa) Ölçüm, Ayarlar ve sayfaları (mağaza kuruluysa Mağaza
- * dahil). Aynı adrese giden ikinci hedef atılır.
+ * mağazada görebildikleri, rolün görebildiği bölümler ve koleksiyonlar, (rol okuyabiliyorsa) Ölçüm, Ayarlar ve sayfaları
+ * (rolün mağazada izni varsa mağaza ayarları, Uzantılar ve Yapay zekâ asistanı dahil). Aynı adrese giden ikinci hedef
+ * atılır.
  */
 export const searchTargets = (sections: readonly ResolvedSection[], settings: readonly ResolvedItem[], access: Access, lang: UiLang = "tr"): Target[] => {
     const T = pick(TEXT, lang);
@@ -308,6 +434,21 @@ export const searchTargets = (sections: readonly ResolvedSection[], settings: re
     add(fixed(screen.home, T.panel));
     if (access.builder) add(fixed(screen.website, T.panel));
     for (const tool of websiteTools(access, lang)) add(fixed(tool, access.builder ? screen.website.label : T.panel));
+    if (access.store.any) {
+        const store = access.store;
+        add({ key: "store", label: T.storeHome, where: T.store, href: STORE_HREF.home, icon: "card" });
+        if (storeAllows(store, "products")) add({ key: "store:products", label: T.products, where: T.store, href: STORE_HREF.products, icon: "list" });
+        if (storeAllows(store, "products", "write")) {
+            add({ key: "store:new-product", label: T.newProduct, where: T.products, href: STORE_HREF.newProduct, icon: "plus" });
+            add({ key: "store:import-products", label: T.importProducts, where: T.products, href: STORE_HREF.importProducts, icon: "upload" });
+        }
+        if (storeAllows(store, "products")) add({ key: "store:categories", label: T.categories, where: T.products, href: STORE_HREF.categories, icon: "folder" });
+        if (storeAllows(store, "orders")) add({ key: "store:orders", label: T.orders, where: T.store, href: STORE_HREF.orders, icon: "list" });
+        if (storeAllows(store, "customers")) add({ key: "store:customers", label: T.customers, where: T.store, href: STORE_HREF.customers, icon: "users" });
+        if (storeAllows(store, "discounts")) add({ key: "store:discounts", label: T.discounts, where: T.store, href: STORE_HREF.discounts, icon: "list" });
+        if (storeAllows(store, "discounts", "write")) add({ key: "store:new-discount", label: T.newDiscount, where: T.discounts, href: STORE_HREF.newDiscount, icon: "plus" });
+        add({ key: "store:selling-tools", label: T.sellingTools, where: T.store, href: STORE_HREF.sellingTools, icon: "sparkle" });
+    }
     for (const section of inSidebarOrder(sections)) {
         const single = section.items.length === 1;
         if (!single) add({ key: `section:${section.id}`, label: section.label, where: T.section, href: section.href, icon: "layers" });
@@ -316,7 +457,12 @@ export const searchTargets = (sections: readonly ResolvedSection[], settings: re
     if (access.analytics) add(fixed(screen.analytics, T.panel));
     add(fixed(screen.settings, T.panel));
     add({ key: "settings:site", label: T.siteStatus, where: T.settings, href: "/admin/settings/site", icon: "info" });
-    if (access.store) add({ key: "settings:store", label: T.store, where: T.settings, href: STORE_SETTINGS_HREF, icon: "card" });
+    if (access.store.any) {
+        add({ key: "settings:store", label: T.storeSettings, where: T.settings, href: STORE_SETTINGS_HREF, icon: "card" });
+        for (const page of STORE_SETTINGS_PAGES) add({ ...storeSettingsPage(page, lang), where: T.storeSettings, icon: "card" });
+    }
+    add({ key: "settings:extensions", label: T.extensions, where: T.settings, href: STORE_HREF.extensions, icon: "layers" });
+    add({ key: "settings:assistant", label: T.assistant, where: T.extensions, href: STORE_HREF.assistant, icon: "sparkle" });
     for (const item of settings) add({ key: `collection:${item.collection}`, label: item.label, where: T.settings, href: item.href, icon: "page" });
     if (access.users) {
         add({ key: "settings:users", label: T.users, where: T.settings, href: "/admin/settings/users", icon: "users" });

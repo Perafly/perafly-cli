@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Yün battaniye">
+<rect width="1000" height="1000" fill="#ece7df"/>
+<ellipse cx="500.0" cy="860.0" rx="320.0" ry="35.0" fill="#000" opacity=".07"/>
+<path d="M220 420c0-30 20-50 50-50h460c30 0 50 20 50 50v260c0 30-20 50-50 50H270c-30 0-50-20-50-50z" fill="#c8a98a"/>
+<path d="M220 470h560M220 520h560M220 570h560M220 620h560" stroke="#a9876a" stroke-width="12"/>
+<path d="M300 370v360M420 370v360M540 370v360M660 370v360" stroke="#e6d6c4" stroke-width="6" opacity=".7"/>
+<path d="M240 300c0-24 20-40 44-40h432c24 0 44 16 44 40v70H240z" fill="#d9bfa4"/>
+<path d="M240 330h520" stroke="#a9876a" stroke-width="10"/>
+<path d="M250 730l-10 34M300 730l-6 36M350 730v36M400 730v36M450 730v36M500 730v36M550 730v36M600 730v36M650 730l6 36M700 730l8 34M750 730l10 32" stroke="#a9876a" stroke-width="7" stroke-linecap="round"/>
+</svg>

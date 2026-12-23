@@ -6,7 +6,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { formGroups, resolveNav, type PendingCount, type ResolvedItem, type ResolvedSection } from "../../core/admin";
-import { analyticsShortcut, currentOf, fold, initialsOf, inSidebarOrder, matchTargets, navRows, searchTargets, sectionShortcut, sectionTarget, settingsShortcut, websiteTools, type Access } from "./model";
+import { NO_STORE, storeAccessOf, type StoreAccess } from "../lib/store";
+import { analyticsShortcut, currentOf, fold, initialsOf, inSidebarOrder, matchTargets, navRows, searchTargets, sectionShortcut, sectionTarget, settingsShortcut, storeItemHref, storeItems, storeSettingsPage, websiteTools, type Access } from "./model";
 
 const item = (collection: string, label: string, single = false): ResolvedItem => ({ collection, label, single, href: `/admin/content/${collection}${single ? "/single" : ""}` });
 const section = (id: string, label: string, group: "site" | "audience", items: ResolvedItem[], description = ""): ResolvedSection => ({
@@ -21,8 +22,10 @@ const waiting = (collection: string, count: number, word = "yeni", capped = fals
 
 const STORE = section("store", "Mağaza", "site", [item("products", "Ürünler"), item("orders", "Siparişler")]);
 const INBOX = section("inbox", "Talepler", "audience", [item("requests", "Talepler")]);
-const ALL: Access = { builder: true, media: true, styles: true, users: true, analytics: true, store: true };
-const NONE: Access = { builder: false, media: false, styles: false, users: false, analytics: false, store: false };
+const ALL: Access = { builder: true, media: true, styles: true, users: true, analytics: true, store: NO_STORE };
+const NONE: Access = { builder: false, media: false, styles: false, users: false, analytics: false, store: NO_STORE };
+const MANAGER: StoreAccess = storeAccessOf({ products: "write", orders: "write", customers: "read", discounts: "write", settings: false, refunds: false });
+const OWNER: StoreAccess = storeAccessOf({ products: "write", orders: "write", customers: "write", discounts: "write", settings: true, refunds: true });
 const keys = (list: readonly { key: string }[]): string[] => list.map((entry) => entry.key);
 
 test("web sitesinin araçları: rolün ve düzenleyicinin izin verdiği kadarı", () => {
@@ -136,7 +139,8 @@ test("arama hedefleri: sabit ekranlar, bölümler ve koleksiyonlar, ayarlar; rol
         "analytics",
         "settings",
         "settings:site",
-        "settings:store",
+        "settings:extensions",
+        "settings:assistant",
         "collection:settings",
         "settings:users",
         "settings:roles",
@@ -149,10 +153,10 @@ test("arama hedefleri: sabit ekranlar, bölümler ve koleksiyonlar, ayarlar; rol
     assert.equal(by.get("pages")?.where, "Web sitesi");
     assert.equal(by.get("collection:settings")?.href, "/admin/content/settings/single");
     assert.deepEqual(by.get("analytics"), { key: "analytics", label: "Ölçüm", where: "Panel", href: "/admin/analytics", icon: "stat" });
-    assert.deepEqual(by.get("settings:store"), { key: "settings:store", label: "Mağaza", where: "Ayarlar", href: "/admin/settings/store", icon: "card" });
+    assert.equal(by.get("settings:store"), undefined);
 
     const limited = searchTargets([INBOX], settings, NONE);
-    assert.deepEqual(keys(limited), ["home", "collection:requests", "settings", "settings:site", "collection:settings", "settings:account"]);
+    assert.deepEqual(keys(limited), ["home", "collection:requests", "settings", "settings:site", "settings:extensions", "settings:assistant", "collection:settings", "settings:account"]);
 });
 
 test("arama hedefleri: aynı adrese giden ikinci hedef atılır", () => {
@@ -239,7 +243,7 @@ test("dil: İngilizce panelin ekranları, rozetleri ve arama hedefleri İngilizc
     assert.deepEqual(by.get("settings:roles"), ["Roles", "Settings"]);
     assert.deepEqual(by.get("settings:account"), ["My account", "Settings"]);
     assert.deepEqual(by.get("analytics"), ["Analytics", "Panel"]);
-    assert.deepEqual(by.get("settings:store"), ["Store", "Settings"]);
+    assert.deepEqual(by.get("settings:extensions"), ["Extensions", "Settings"]);
     assert.deepEqual(rows[4].label, "Analytics");
     assert.equal(analyticsShortcut(ALL, "en")?.description, "Your site's traffic: page views, visitors and top pages.");
     // Düzenleyici kapalıyken Dosyalar panelin kendi yeridir
@@ -270,4 +274,67 @@ test("dil: panelin koyduğu bölüm ve kart adları (core/admin.ts)", () => {
     assert.deepEqual(formGroups(fields, undefined, "en").map((group) => group.label), ["Details", "Images", "Body"]);
     assert.deepEqual(formGroups(fields, { groups: [{ label: "Main", fields: ["title"] }] }, "en").map((group) => group.label), ["Main", "Other"]);
     assert.deepEqual(formGroups(fields, { groups: [{ label: "Ana", fields: ["title"] }] }).map((group) => group.label), ["Ana", "Diğer"]);
+});
+
+/* ─── Mağaza ─── */
+
+test("mağaza: rolün mağazada izni yoksa kenar çubuğunda ve aramada mağaza yoktur", () => {
+    assert.equal(navRows([], [], ALL).some((row) => row.key === "store"), false);
+    assert.deepEqual(storeItems(NO_STORE), []);
+    assert.equal(searchTargets([], [], ALL).some((target) => target.key.startsWith("store") || target.key.startsWith("settings:store")), false);
+    // Yalnız ayar ya da iade izni de mağazayı açar
+    assert.equal(storeAccessOf({ products: "none", orders: "none", customers: "none", discounts: "none", settings: true, refunds: false }).any, true);
+    assert.equal(storeAccessOf({ products: "none", orders: "none", customers: "none", discounts: "none", settings: false, refunds: false }).any, false);
+});
+
+test("mağaza: yerleşik bölüm Web sitesinden sonra, sitenin bölümlerinden önce; ögeler rolün okuyabildiği kadar", () => {
+    const rows = navRows([STORE, INBOX], [], { ...ALL, store: MANAGER });
+    assert.deepEqual(keys(rows), ["home", "website", "store", "section:store", "section:inbox", "analytics"]);
+    assert.equal(rows[2].href, "/admin/store");
+    assert.equal(rows[2].label, "Mağaza");
+    assert.equal(rows[2].group, "site");
+    assert.deepEqual(keys(rows[2].items), ["store:products", "store:orders", "store:customers", "store:discounts", "store:selling-tools"]);
+    assert.deepEqual(rows[2].items.map((leaf) => leaf.href), ["/admin/store/products", "/admin/store/orders", "/admin/store/customers", "/admin/store/discounts", "/admin/store/selling-tools"]);
+    const ordersOnly = storeAccessOf({ products: "none", orders: "read", customers: "none", discounts: "none", settings: false, refunds: false });
+    assert.deepEqual(keys(storeItems(ordersOnly)), ["store:orders", "store:selling-tools"]);
+    assert.deepEqual(storeItems(MANAGER, "en").map((leaf) => leaf.label), ["Products", "Orders", "Customers", "Discounts", "Selling tools"]);
+});
+
+test("mağaza: adresten etkin satır ve öge", () => {
+    const access = { ...ALL, store: MANAGER };
+    const at = (path: string) => currentOf(path, [], access);
+    assert.deepEqual(at("/admin/store"), { row: "store", item: null });
+    assert.deepEqual(at("/admin/store/products"), { row: "store", item: "store:products" });
+    assert.deepEqual(at("/admin/store/products/prd_1"), { row: "store", item: "store:products" });
+    assert.deepEqual(at("/admin/store/products/import"), { row: "store", item: "store:products" });
+    assert.deepEqual(at("/admin/store/categories"), { row: "store", item: "store:products" });
+    assert.deepEqual(at("/admin/store/orders/ord_1"), { row: "store", item: "store:orders" });
+    assert.deepEqual(at("/admin/store/customers/cus_1"), { row: "store", item: "store:customers" });
+    assert.deepEqual(at("/admin/store/discounts/new"), { row: "store", item: "store:discounts" });
+    assert.deepEqual(at("/admin/store/selling-tools"), { row: "store", item: "store:selling-tools" });
+    // Rolün göremediği öge seçili olmaz; mağazada izni olmayana satır yoktur
+    const ordersOnly = storeAccessOf({ products: "none", orders: "read", customers: "none", discounts: "none", settings: false, refunds: false });
+    assert.deepEqual(currentOf("/admin/store/products", [], { ...ALL, store: ordersOnly }), { row: "store", item: null });
+    assert.deepEqual(currentOf("/admin/store/products", [], ALL), { row: null, item: null });
+    // Önek tam bir yol parçası olmalı
+    assert.deepEqual(at("/admin/storefront"), { row: null, item: null });
+});
+
+test("mağaza: arama hedefleri rolün izinleriyle; ayarların alt sayfaları", () => {
+    const manager = searchTargets([], [], { ...ALL, store: MANAGER });
+    const keysOf = keys(manager);
+    for (const key of ["store", "store:products", "store:new-product", "store:import-products", "store:categories", "store:orders", "store:customers", "store:discounts", "store:new-discount", "store:selling-tools", "settings:store", "settings:store:general", "settings:store:product-fields"]) {
+        assert.ok(keysOf.includes(key), key);
+    }
+    const reader = searchTargets([], [], { ...ALL, store: storeAccessOf({ products: "read", orders: "none", customers: "none", discounts: "read", settings: false, refunds: false }) });
+    assert.equal(keys(reader).includes("store:new-product"), false);
+    assert.equal(keys(reader).includes("store:new-discount"), false);
+    assert.equal(keys(reader).includes("store:orders"), false);
+    const by = new Map(searchTargets([], [], { ...ALL, store: OWNER }, "en").map((target) => [target.key, target]));
+    assert.deepEqual(by.get("settings:store"), { key: "settings:store", label: "Store settings", where: "Settings", href: "/admin/settings/store", icon: "card" });
+    assert.deepEqual(by.get("settings:store:low-stock"), { key: "settings:store:low-stock", label: "Low stock alerts", where: "Store settings", href: "/admin/settings/store/low-stock", icon: "card" });
+    assert.equal(by.get("store:categories")?.where, "Products");
+    assert.deepEqual(storeSettingsPage("checkout"), { key: "settings:store:checkout", label: "Ödeme adımı", href: "/admin/settings/store/checkout" });
+    assert.equal(storeItemHref("order", "rec_1/x"), "/admin/store/orders/rec_1%2Fx");
+    assert.equal(storeItemHref("extension", "product-feed"), "/admin/settings/extensions/product-feed");
 });

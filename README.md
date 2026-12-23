@@ -2,19 +2,21 @@
 
 **`perafly` komutu (kısa adı `pf`): bir klasörü canlı adrese çevirir, ajanları Perafly'a bağlar.**
 
-> **Durum (12 Aralık 2026): Faz 3–12 komutları ve mağaza (`perafly store`) çalışıyor. npm'de `perafly@0.10.2`.** Faz 3: `login`
+> **Durum (23 Aralık 2026): Faz 3–14 komutları çalışıyor. Bu belge `perafly@0.11.0` içindir.** Faz 3: `login`
 > (cihaz akışı, `--token-stdin`), `logout`, `whoami`, `teams ls`, `profiles`, `switch`, `init`, `link`, `unlink`,
 > `status`, `open`, `publish` (hesapsız yayın dahil), `versions`, `promote`, `rollback`, `operations get|wait`,
 > `projects ls|get|create|update|rm|claim`, `logs build`. Faz 4: onay bekleme (`publish`, `promote`, `rollback`;
 > `--no-wait` → `approval_required`), `operations resume`, `login --handoff`, `api-keys ls|create|revoke`, `mcp`
 > (yerel MCP), `mcp proxy`, `mcp install`, `setup agent`, `skills/perafly`, `plugins/`. Faz 5: `usage`. Faz 6: `agent`, `agent ls|attach|say|stop|budget|allow|deny`. Faz 7: `logs [access|runtime|build]` (`--follow`), `metrics`, `top`. Faz 8: `share`, `share public|private|link|password|add|rm`, `domains ls|add|check|rm`. Faz 9: `data collections`,
 > `data ls|get|add|update|rm|export|keys|hooks`, `env ls|set|rm`, `storage ls|put|get|mv|rm|sync`, `sftp ls|add|rm`. Faz 10:
-> `git [status]`, `git remote`, `git credential`, `git set|disconnect|builds|approve`, `branches`, CI'da `publish`'in dal
+> `git [status]`, `git remote`, `git credential`, `git set|disconnect|builds|approve`, `git create|sync` (yayını GitHub'a yazma), `branches`, CI'da `publish`'in dal
 > ve işleme algılaması (`--branch`, `--commit`). Faz 11: `api`, `inspect`, `docs`, `doctor` (§2.9),
 > `publish --access`, `agent --session|--new|--detach`. Faz 12: `data apply`, `data publish|unpublish`,
 > `data revisions ls|get|restore`, `data ls|get --draft`, `data add|update --publish`, `users`, `roles`, `studio` (§2.10)
 > ve sitelerin kullandığı `@perafly/site` paketi (`packages/site`), örnek tema (`examples/content-site`). Faz 13:
-> sitelerin yönetim paketi `@perafly/admin` (`packages/admin`; kendi komutu `perafly-admin init|routes|doctor`).
+> sitelerin yönetim paketi `@perafly/admin` (`packages/admin`; kendi komutu `perafly-admin init|routes|doctor`). Faz 14
+> (0.11.0): `store summary`, `store products|categories|tags|discounts|customers|orders`, `extensions` (§2.11),
+> `init --template <shop|content>` ve `templates` (§2.12), `data apply --no-hooks`.
 > Planlananlar (kodda yok): `projects transfer` (backend ucu yok),
 > `publish --build-command` ve diğer `build` bayrakları, `skills status|remove` ve `plugins` komutları (beceri bugün
 > `setup agent` ile kurulur). Kurulum:
@@ -51,12 +53,16 @@ Published: https://my-site.perafly.app
   Live URL     https://my-site.perafly.app
   Version URL  https://my-site--v1.perafly.app
   Project      my-site (prj_…)
+  Access       Private: team, shared people, link or password. Open it to everyone: perafly share public
   Version      v1 (ready)
   Files        42 uploaded, 0 reused (3 ignored)
   Duration     9.8s
 ```
 
 İlk yayın klasöre `.perafly/project.json` (projeye bağlantı, işlenir) yazar; sonraki yayınlar aynı projeyi günceller.
+Takımın yeni projesi, takımın varsayılan erişimi herkese açık değilse özel açılır: yalnız takım, paylaşılan kişiler,
+bağlantı ya da parola açar. `perafly share` bugünkü erişimi gösterir, `perafly share public` herkese açar (onay ister;
+`--yes`). Mağazada bu iki kez önemlidir: alıcı özel mağazayı açamaz, ödemeden sonra döndüğü sayfa da aynı özel sitededir.
 
 ```bash
 perafly publish ./dist -m "Fiyat tablosu"   # v2; yalnız değişen dosyalar yüklenir, gerisi yeniden kullanılır
@@ -95,7 +101,8 @@ kodda yoktur; komut ya da bayrak verilirse CLI onu tanımaz.
 | `login` | Cihaz akışı (`perafly.com/authorize`); `pfa_` anahtarı (30 gün, 7 gün kullanılmazsa düşer); `--access`, `--token-stdin`, `--handoff` | 3 |
 | `logout` | Yerel kimliği siler, sunucuda iptal eder; elle oluşturulan API anahtarlarına dokunmaz | 3 |
 | `whoami`, `teams ls` | Etkin kimlik ve üyelikler (`GET /v1/me`); üyelik değişikliği yalnız panelden (backend §8) | 3 |
-| `init` | `perafly.jsonc` yazar (`$schema` ile); istenirse proje açar ve bağlar | 3 |
+| `init` | `perafly.jsonc` yazar (`$schema` ile); istenirse proje açar ve bağlar; `--create --github` depo da açar (§2.6) | 3 |
+| `init --template <ad>`, `templates` | Paketteki site şablonunu (`shop`, `content`) klasöre kopyalar, sonra `perafly.jsonc` yazar ve sonraki adımları verir; `templates` şablonları listeler (§2.12) | 14 |
 | `link [proje]`, `unlink` | Klasörü projeye bağlar (`.perafly/project.json`) ya da bağlantıyı kaldırır | 3 |
 | `switch [takım]`, `profiles` | Varsayılan takım; adlandırılmış profiller (hesap, API adresi, takım) | 3 |
 | `status`, `open` | Giriş, takım, bağlı proje, canlı sürüm, hesapsız proje bitişi (çıplak `perafly`); adresi açar | 3 |
@@ -105,7 +112,7 @@ kodda yoktur; komut ya da bayrak verilirse CLI onu tanımaz.
 | `promote <sürüm>`, `rollback <sürüm>` | `live`'ı hazır bir sürüme taşır; aynı işlem, `rollback` onay ister | 3 |
 | `operations get\|wait <opr_…>` | Uzun işin durumunu gösterir ya da bitmesini bekler | 3 |
 | `operations resume <exe_…>` | Onaylanan bekleyen çağrıyı sürdürür (`POST /v1/executions/{id}/resume`) | 4 |
-| `projects ls\|get\|create\|update\|rm` | Projeler; `rm` `--yes` ister, ajan kimliğiyle yapılamaz (backend §4.3) | 3 |
+| `projects ls\|get\|create\|update\|rm` | Projeler; `rm` `--yes` ister, ajan kimliğiyle yapılamaz (backend §4.3); `create --github` (`--github-public`) projeyle birlikte GitHub deposu açar (§2.6) | 3; `--github` 10 |
 | `projects claim` | Hesapsız projeyi takıma bağlar; `--team`, `--keep-publishing` | 3 |
 | `projects transfer <takım>` | **Planlanan** (backend'de uç yok): projeyi başka takıma devreder (sahip ve yönetici; `--yes`) | planlanan |
 | **Alan adları, paylaşım, yapılandırma** | | |
@@ -117,13 +124,18 @@ kodda yoktur; komut ya da bayrak verilirse CLI onu tanımaz.
 | `data keys`, `data hooks` | Yayınlanabilir anahtar (sır değil), gizli anahtar (`--create-secret`, bir kez gösterilir), `--rotate-publishable`, `--revoke-secret`; son kanca teslimleri | 9 (bitti) |
 | `storage ls\|put\|get\|mv\|rm\|sync` | Proje depolaması: yol adresli dosyalar (§2.7); `sync` eksik ya da boyutu farklı dosyaları yükler, silmez; `rm` onaylı | 9 (bitti) |
 | **İçerik: şema, yayın, site kullanıcıları, Stüdyo** | | |
-| `data apply [dosya]` | İçerik şeması dosyasındaki (`{ collections: [...] }`, şeması `schemas/content.json`) koleksiyonları oluşturur ya da günceller; hiçbir şeyi silmez; `--dry-run` (§2.10) | 12 (bitti) |
+| `data apply [dosya]` | İçerik şeması dosyasındaki (`{ collections: [...] }`, şeması `schemas/content.json`) koleksiyonları oluşturur ya da günceller; hiçbir şeyi silmez; `--dry-run`; `--no-hooks` dosyadaki değişiklik kancalarını dışarıda bırakır (kancasız plan için) (§2.10) | 12 (bitti) |
 | `data publish\|unpublish <koleksiyon> <kayıt>` | Taslağı yayınlar; yayından alır (onaylı). Tekil koleksiyonun kaydı `single` | 12 (bitti) |
 | `data revisions ls\|get\|restore` | Kaydın yayın geçmişi (son 20); `restore` sürümü taslağa yazar, yayınlamaz (onaylı) | 12 (bitti) |
 | `users [ls]\|get\|invite\|update\|rm\|password-link` | Site kullanıcıları (Perafly hesabı değil; yalnız projenin içeriği): davet e-postayla gider, parola bağlantısı çıktıya yazılmaz (`--show-link` yalnız insan çıktısında); `<kullanıcı>` `usr_…` ya da e-posta (§2.10) | 12 (bitti) |
 | `roles [ls]\|show\|create\|update\|rm` | Site kullanıcılarının rolleri: koleksiyon başına işler, medya, kullanıcı yönetimi; `--content`, `--media`, `--manage-users` ya da `--grants <dosya>` (§2.10) | 12 (bitti) |
 | `studio` | Stüdyo'nun (içerik editörü) adresi; terminalde tarayıcıda açar. `--local [adres]` görsel düzenlemeyi bu bilgisayardaki siteyle açar; `--preview-path`, `--set-password-path` içerik ayarları (§2.10) | 12 (bitti) |
-| `store setup`, `store settings`, `store payments connect\|disconnect`, `store fulfill <sipariş>` | Mağaza: ürün, sipariş, indirim ve müşteri koleksiyonları; para birimi, kargo, dönüş yolları; site sahibinin Efespay anahtarı (stdin'den; Perafly webhook ucunu ve dönüş kökenlerini kurar); ödenmiş siparişi kargoya verme (§2.11) | 13 (bitti) |
+| `store setup`, `store summary`, `store settings`, `store payments connect\|disconnect` | Mağazayı açar (ayarlar ve `store-manager` site rolü; tekrar güvenli), özet ve kurulum listesi; para birimi, kargo, vergi, ödeme sayfası ve diğer ayar grupları (`--data`); site sahibinin Efespay anahtarı (stdin'den) (§2.11) | 13 (bitti); `summary`, `--data` 14 |
+| `store products ls\|get\|create\|update\|rm\|duplicate\|stock\|bulk\|import\|export` | Ürünler ve varyantlar; stok yalnız `stock` ile (`--delta`, `--set`, `--expected`); en çok 100 ürüne tek değişiklik (`bulk`, silme onaylı); CSV içe aktarma (`--dry-run`; satır hatasında çıkış 2) ve dışa aktarma (`--out`); `rm` onaylı (§2.11) | 14 (bitti) |
+| `store categories ls\|create\|update\|rm`, `store tags` | Kategori ağacı (en çok üç düzey) ve kullanılan etiketler; `rm` onaylı | 14 (bitti) |
+| `store discounts ls\|get\|create\|update\|rm`, `store customers ls\|get\|update` | İndirimler (kod ya da otomatik; `--percent`, `--amount`, `--free-shipping`); ödenmiş sipariş veren müşteriler | 14 (bitti) |
+| `store orders ls\|get\|fulfill\|cancel\|refund\|note\|export`, `store fulfill <sipariş>` | Siparişler (varsayılan liste ödenmişler; `--view pending`); kısmi kargo (`--line satır=adet`); iptal ve iade onaylı, `Idempotency-Key` taşır ve kişinin tam girişini ister; `export` müşteri bilgisi taşır (§2.11) | 13; 14 (bitti) |
+| `extensions ls\|get\|connect\|disconnect\|action\|deliveries` | Uzantılar: değişiklik kancaları, ürün akışı, sipariş raporu, site asistanı; bağlamak kişinin işidir; imza sırrı bir kez, yalnız stderr'e (§2.11) | 14 (bitti) |
 | **Gözlem** | | |
 | `logs [access\|runtime\|build]` | Logları gösterir ve izler (§2.2); `logs build` barındırıcının derleme logu | `build` 3; diğerleri 7 |
 | `metrics`, `top` | Projenin trafiği (istek, görüntüleme, ziyaretçi, yollar) ve çalışma ölçümleri (§2.3); `top` takımın projelerini sıralar | 7 |
@@ -142,6 +154,7 @@ kodda yoktur; komut ya da bayrak verilirse CLI onu tanımaz.
 | `sftp ls\|add\|rm` | Proje depolamasının SFTP hesapları (§2.7); parola bir kez gösterilir; ajan kimliğiyle üretilemez; ücretli planlarda | 9 (bitti) |
 | `git [status]`, `git set\|disconnect` | GitHub bağlantısı, üretim dalı, otomatik yayın, itme adresi ve son 5 derleme; depo bağlama ve dal ayarları; bağlantıyı kesme (onaylı) (§2.6) | 10 (bitti) |
 | `git remote`, `git credential` | Projenin itme adresini depoya uzak olarak ekler (doğrudan itme, `origin`'e dokunmaz) ve Git'in kimlik yardımcısını yalnız o adres için kurar; anahtar adrese ve git yapılandırmasına yazılmaz | 10 (bitti) |
+| `git create`, `git sync` | Proje için GitHub'da boş depo açar, bağlar ve yayınları ona yazar; canlı sürümü şimdi üretim dalına yazar (`--wait` sonucu bekler). Ayar `git set --sync on\|off`, `--sync-previews`, `--preview-branch` (§2.6) | 10 (bitti) |
 | `git builds`, `git approve <gbd_…>`, `branches` | Git derlemeleri; çataldan gelen çekme isteğinin derlemesini onaylar (onaylı; ajan kipinde yalnız açık `--yes`); dal adresleri | 10 (bitti) |
 
 Bilerek olmayanlar: `perafly dev` yoktur (çatının kendi geliştirme sunucusu kullanılır). Spacefast'in kendi çalışma
@@ -171,7 +184,12 @@ uygulanır. Her yayın bir `Idempotency-Key` taşır, yeniden deneme güvenlidir
 | `--wait` / `--no-wait` | `--wait` | Hazır olana (canlıda `live` taşınana) dek bekler; `--no-wait` = `?async=1` |
 | `--wait-timeout <sn>` | 900 (öneri) | Aşılırsa çıkış 50; işlem sunucuda sürer |
 
-`--json` çıktısı: `data.project` (kimlik, ad, canlı adres), `data.version` (kimlik, numara, durum, sürüm adresi),
+İnsan özetinde `Project` satırından hemen sonra `Access` satırı gelir: özel projede "Private: team, shared people, link
+or password. Open it to everyone: perafly share public", açıkta "Public: anyone with the address" (API erişimi
+söylemediyse satır yazılmaz).
+
+`--json` çıktısı: `data.project` (`{ id, name, teamId, urls, access }`; `access` `{ "mode": "private" | "public" }` ya
+da API söylemediyse `null`), `data.version` (kimlik, numara, durum, sürüm adresi),
 `data.live` (işaretçi taşındı mı), varsa `data.operation`; hesapsız yayında `data.claim` (anahtarın kendisi yok).
 Dal bilgisiyle yayında `data.version.git` (`{ trigger, branch, commit, pullRequest, branchUrl }`) ve sunucu dal adresi
 verdiyse `data.branchUrl` (`https://<ad>--br-<dal>.perafly.app`) eklenir.
@@ -275,6 +293,11 @@ perafly git set --repository acme/site  # depoyu bağla (Perafly GitHub Uygulama
 perafly git set --repository acme/site --installation 4823   # depo birden çok kurulumda görünüyorsa
 perafly git set --production-branch main --auto-previews off
 perafly git builds --status awaiting_approval
+perafly git create                      # GitHub'da boş özel depo aç, bağla, her yayını ona işleme olarak yaz
+perafly git create --name my-site --public --installation 4823
+perafly git set --sync on               # bağlı depoya yazmayı aç (--sync-previews off, --preview-branch staging)
+perafly git sync --wait                 # canlı sürümü şimdi üretim dalına yaz ve sonucu bekle
+perafly projects create --name my-site --github   # projeyle birlikte depo (init --create --github da)
 perafly git approve gbd_…               # çatal çekme isteği: önce isteği oku (onay ister)
 perafly branches                        # dal adresleri ve sundukları sürüm
 
@@ -293,6 +316,12 @@ git push perafly HEAD:feature-login     # diğer dallar önizlemeye: https://<ad
 | Canlıyı açmak | `--auto-production on` `versions.promote` ister; ajan profiliyle üretim dalına itiş canlıya alınırken onay bekler (§4.3). Bağlantı ayarlarını ajan profili değiştiremez |
 | Çatal | Çataldan gelen çekme isteği `awaiting_approval` bekler. `git approve` çatalın kodunu projenin ortam değişkenleriyle (gizli anahtarlar dahil) derler: her kipte onay ister, ajan kipinde yalnız açık `--yes` geçer (`PERAFLY_YES` sayılmaz) |
 | `disconnect` | GitHub'dan yeni derleme olmaz; sürümler ve dal adresleri kalır, doğrudan itme çalışır (onay ister) |
+| Depoya yazma | Backend API §21.8. Git'ten gelmeyen her hazır sürüm (CLI, API, MCP, Drop, ajan) bağlı depoya işleme olarak yazılır: canlıya geçen üretim dalına (`vN: <not>`), geçmeyen `sync.previews` açıksa önizleme dalına (varsayılan `preview`); `promote`/`rollback` üretim dalına `Make vN live` yazar. Yayın yazımı beklemez, yazım düşerse yayın düşmez. Dalın ucu Perafly'ın bilmediği bir işlemeyse, dal korunuyorsa ya da dalda kaynak duruyorsa `perafly/vN` yan dalına yazılır; birleştirme kişinindir (`compareUrl`). `.github/workflows` yazılmaz |
+| `git set --sync` | `--sync on\|off`, `--sync-previews on\|off`, `--preview-branch <dal>` → `PUT …/git` gövdesinde `sync: { enabled?, previews?, previewBranch? }`. Açmak için depo bağlı (409 `git_not_connected`) ve uygulama yazabilmeli (409 `github_permission_missing`, `permission: "contents"`) |
+| `git create` | `createGitRepository`: `--name` (varsayılan proje adı, sunucu seçer), `--public` (`private: false`; varsayılan özel), `--installation <kimlik>` (takımın birden çok kurulumu varsa zorunlu), `--no-sync` (`sync: false`). Canlı sürüm varsa ilk işleme olarak kuyruğa alınır. 409 `git_already_connected`, `git_repository_exists`, `github_permission_missing` (`permission: "repository_creation"`) yol gösteren iletiyle döner |
+| `git sync` | `syncProjectGit`: canlı sürümü üretim dalına yazar (`reason: "manual"`), 202 yazım nesnesi. `--wait` (isteğe bağlı; ajan kipi açmaz) `getProjectGit`'i 2 saniyede bir, en çok 60 saniye okur; `failed` → `git_sync_failed` (çıkış 1, `details.sync`), süre biterse `wait_timeout` (çıkış 50). `--json`: yazım nesnesi (beklenince son hali) |
+| `projects create --github`, `init --create --github` | Proje açıldıktan sonra `createGitRepository` (varsayılanlarla; `--github-public` herkese açık depo). Depo açılamazsa proje silinmez: uyarı ve yeniden deneme komutu (`perafly git create --project <ad>`); `--json`'da `git` (Git görünümü ya da `null`) ve `gitError` (`{ code, message, recovery }` ya da `null`) eklenir |
+| Durum ve çıktı | `perafly git`: yazma açık mı, hedef dallar, son yazım (işleme ve adresi; yan dal ve karşılaştırma adresi; hata), `setupError`; `sync.available: false` ise GitHub Uygulamasının güncel izinlerini onaylama ipucu. `publish` sürümün `sync`'i doluysa `GitHub  acme/site → main @ 9f2c1a2  <adres>` satırını yazar; yalnız etkileşimli terminalde yazım kuyruktaysa sürümü ~10 saniye yeniden okur, `--json`/ajan/CI beklemez (`data.version.sync` olduğu gibi). `versions get` aynı satırı, `versions ls` bir sürüm yazıldıysa `GITHUB` sütununu gösterir |
 
 **CI'dan yayın.** `perafly publish` GitHub Actions (`GITHUB_HEAD_REF` ya da `GITHUB_REF_NAME`, `GITHUB_SHA`), GitLab CI
 (`CI_COMMIT_REF_NAME`, `CI_COMMIT_SHA`, `CI_COMMIT_MESSAGE`, `CI_COMMIT_AUTHOR`), Bitbucket (`BITBUCKET_BRANCH`,
@@ -427,6 +456,7 @@ değildirler, yalnız o projenin içeriğine rolleri kadar erişirler.
 ```bash
 perafly data apply content.schema.json --dry-run      # ne oluşturulacak, ne güncellenecek
 perafly data apply content.schema.json                # koleksiyonları oluşturur ya da günceller; hiçbir şeyi silmez
+perafly data apply content.schema.json --no-hooks     # değişiklik kancası olmayan planda: kancalar dışarıda kalır
 
 echo '{"title":"Hello"}' | perafly data add posts     # taslak
 perafly data publish posts rec_…                      # yayınla (ya da: data add posts --publish)
@@ -446,28 +476,82 @@ perafly studio --preview-path /api/perafly/preview    # sitenin taslak önizleme
 | Kural | Açıklama |
 | --- | --- |
 | İçerik şeması | `{ "$schema": "https://perafly.com/schemas/content.json", "collections": [{ "name", "kind"?, "label"?, "drafts"?, "fields", "rules"?, "hook"? }] }`. Şema bu repoda `schemas/content.json`'dadır (editör tamamlaması; son sözü sunucu söyler). Alan türleri: `text`, `number`, `boolean`, `date`, `select`, `json`, `file`, `relation`, `richtext`, `image`, `link`, `object`, `list`, `blocks` |
-| `data apply` | Dosyada olup projede olmayan koleksiyon oluşturulur (ilişki hedefi önce; birbirini gösterenler önce alansız açılır, sonra alanları yazılır), ikisinde de olan güncellenir, yalnız projede olana dokunulmaz (silme `data collections rm` ile, onaylı). `fields` tam listedir: listeden çıkan alan koleksiyondan kalkar. `kind` ve alan türü değişmez (sunucu 409 verir). Yarıda kalırsa yapılanlar stderr'e yazılır; komut yinelenebilir |
+| `data apply` | Dosyada olup projede olmayan koleksiyon oluşturulur (ilişki hedefi önce; birbirini gösterenler önce alansız açılır, sonra alanları yazılır), ikisinde de olan güncellenir, yalnız projede olana dokunulmaz (silme `data collections rm` ile, onaylı). `fields` tam listedir: listeden çıkan alan koleksiyondan kalkar. `kind` ve alan türü değişmez (sunucu 409 verir). Yarıda kalırsa yapılanlar stderr'e yazılır; komut yinelenebilir. `--json`: `{ project, created, updated, untouched, hooksSkipped, dryRun }` |
+| Değişiklik kancası | Kanca plana bağlıdır (ücretsiz planda yoktur). `--no-hooks` dosyadaki her `hook`'u dışarıda bırakır: yeni koleksiyon kancasız açılır, var olan koleksiyonun kancası olduğu gibi kalır. `hooksSkipped` kancası dışarıda bırakılan koleksiyonlardır (her zaman var; bayraksız `[]`); insan çıktısı bir satır ekler: "Left out the change hooks in the file (--no-hooks): settings, home. Hooks that are already set stay. Without a hook, a site that caches its reads shows a change when the cache runs out." (`--dry-run`'da "Would leave out" ile başlar). Bayraksız uygulamada API kancayı plan yüzünden reddederse (402 `plan_feature_unavailable`, `details.feature` `changeHooks`) kod, durum ve çıkış kodu (30) aynı kalır; ileti "Change hooks are not included in your plan (the individual plan includes them). Everything else in the file can be applied without them: run the command again with --no-hooks." (parantez `details.upgradeTo`'dan), `recovery` koşulan komutun aynısıdır: `perafly data apply <dosya> --project <proje> --no-hooks`, `--cwd` verildiyse o da eklenir (dosya yolu ona göre çözülür, proje bağı o klasörden okunur); boşluk ya da kabuğun yorumlayacağı karakter taşıyan dosya yolu tek tırnak içinde yazılır, şema stdin'den geldiyse dosya yerine düz `<file>`. Plan yükselince komut bayraksız yinelenir ve kancalar eklenir. Kancasız site değişikliği önbellek dolunca gösterir: `@perafly/site/next`'in `serverClient()`'ı içerik okumalarını varsayılan olarak 60 saniye önbellekte tutar, yani değişiklik hemen değil bir dakika içinde görünür |
 | Taslak ve yayın | `drafts: true` koleksiyonda `data add\|update` taslağa yazar; `--publish` aynı istekte yayınlar. `data ls\|get` yayındaki hâli verir, `--draft` çalışma kopyasını. `_status`: `draft`, `published`, `changed`. `unpublish` ve `revisions restore` onay ister |
 | Site kullanıcısı | `users invite` parola almaz: sunucu kişiye parola belirleme bağlantısı yollar (davet 7 gün, sıfırlama 1 saat). Bağlantı tek kullanımlık kimlik bilgisidir: `--json` verisine hiç girmez, loglarda karartılır; `--show-link` yalnız insan çıktısında bir kez yazar ve `--json` ile ajan kipinde istek atılmadan reddedilir. Kullanıcı ve rol yazmak kişinin işidir: ajan girişiyle sunucu 403 verir |
 | Rol izinleri | `--content <koleksiyon\|*>=<işler>` yinelenir. İşler: `read`, `create`, `update`, `delete`, `publish`; ya da `all`, `none`, `inherit`. `*` kendi satırı olmayan bütün koleksiyonlardır; koleksiyonun satırı `*`'ın yerine geçer (`posts=none` kapatır, `posts=inherit` satırı kaldırır). `--media none\|read\|write`, `--manage-users` / `--no-manage-users`. Sunucuya her zaman tam `grants` gider: `roles update` bayrakla çağrılınca rolün bugünkü izinlerini okur ve üstüne uygular (verilmeyen bölüm sunucuda en dar değere çekildiği için). `--grants <dosya\|->` izinlerin tamamıdır. `admin` yerleşik roldür, değişmez |
 | `studio` | Adres sunucudan gelir (`getContentSettings`'in `studioUrl`'i; `?team=` taşır). Etkileşimli terminalde tarayıcıda açılır, değilse yalnız yazılır. `--local [adres\|port]` yalnız geri döngü `http` adresi alır (`localhost`, `127.0.0.1`, `[::1]`); Stüdyo çerçevede açmadan önce ekranda onay ister. `--preview-path` ve `--set-password-path` sitenin içindeki yoldur (`/` ile başlar; `none` kaldırır) |
 
-### 2.11 Mağaza: `store`
+### 2.11 Mağaza: `store` ve `extensions`
 
-Site satış yapabilir (backend `docs/API.md` §24). Ödeme site sahibinin kendi Efespay hesabına gider; para Perafly'a
-uğramaz. Sipariş ve teşekkür sayfası sitenin tarayıcısınındır (`@perafly/site`: `store.checkout`, `store.order`,
-`createCart`); komutları yoktur.
+Site satış yapabilir (backend `docs/API.md` §24–§25). Ödeme site sahibinin kendi Efespay hesabına gider; para Perafly'a
+uğramaz. Ürün, varyant, kategori, indirim, müşteri ve sipariş ayrı mağaza kaynaklarıdır (`prd_`, `var_`, `cat_`,
+`dsc_`, `cus_`, `ord_`); ilk mağazadan aktarılan sipariş kendi `rec_` kimliğini korur. Vitrin, sepet fiyatı, sipariş
+açma ve teşekkür sayfası sitenin kendi anahtarınındır (`@perafly/site`: `store.storefront`, `store.products`,
+`store.quote`, `store.checkout`, `store.order`, `createCart`); komutları yoktur.
 
 ```bash
-perafly store setup                                   # products, orders, discounts, customers (olana dokunmaz)
+perafly store setup                                   # ayarlar, store-manager rolü, yayınlanabilir veri anahtarı (tekrar güvenli)
 printf %s "$EFESPAY_KEY" | perafly store payments connect   # anahtar stdin'den; argümanda verilmez
 perafly store settings --shipping 4990 --free-above 100000 --success-path /siparis --cancel-path /sepet
-perafly store fulfill rec_… --carrier Aras --tracking-number 123456   # müşteriye kargo e-postası
-perafly store payments disconnect --yes
+perafly store settings --data settings.json           # her gönderilen grup o grubu bütünüyle değiştirir
+perafly store summary                                 # kargolanacaklar, stok uyarıları, satışlar, kalan kurulum
+perafly store products create --name "Kupa" --price 24900 --stock 10
+perafly store products create --data urun.json        # varyantlı ürün: optionNames + variants
+perafly store products stock prd_… --delta -2 --reason "kırık"
+perafly store products import urunler.csv --dry-run   # satır hatası varsa çıkış 2; sonra --dry-run olmadan
+perafly store products bulk set-visibility prd_1 prd_2 --visibility hidden
+perafly store products bulk delete prd_1 prd_2 --yes  # en çok 100 ürün; silme onaylı
+perafly store products export --out urunler.csv --on-sale --no-featured
+perafly store discounts create --name "Hoş geldin" --code HOSGELDIN10 --percent 10
+perafly store orders ls --view unfulfilled
+perafly store orders fulfill ord_… --line l1=1 --carrier "Kargo" --tracking-number 123456
+perafly store orders refund ord_… --amount 4990 --reason "hasarlı" --yes
+perafly store orders export --out siparisler.csv
+perafly extensions connect webhooks --set url=https://shop.example/kanca --set events=order.paid
+perafly extensions deliveries webhooks --limit 20 --offset 20
 ```
 
-Anahtar şifreli saklanır ve hiçbir çıktıda görünmez (sunucu son dört karakteri döner). Ajan (MCP) mağazayı kurar,
-ayarları okur ve değiştirir, siparişi kargoya verir; anahtarı bağlayamaz ve sipariş açamaz.
+| Konu | Kural |
+| --- | --- |
+| Para | Her tutar tamsayı küçük birimdir (`--price 24900` = 249,00); ondalıklı değer `validation_error` (çıkış 2). Vergi oranı baz puan (`2000` = %20). İnsan çıktısı tutarı kayan nokta kullanmadan biçimler; para birimini taşımayan yanıtta (ürün, indirim, müşteri) simgesiz ondalık yazar |
+| Liste | `--limit` (1–100) ve `--offset` (en çok 5000); `--json` `{ "data": [...], "pagination": { "total", "limit", "offset", "nextOffset" } }` (`nextOffset` son sayfada `null`). Çok değerli süzgeçler virgülle (`--visibility public,hidden`) |
+| Gövde | `create` ve `update` bayraklardan ya da `--data <dosya\|->`'den (JSON nesnesi; ikisi birlikteyse bayrak kazanır); hiçbiri yoksa stdin. Argümanda JSON alınmaz |
+| Stok | `products update` stok yazmaz (`--stock` reddedilir, gövdedeki `stock` için uyarı); `products stock` `--delta` ya da `--set <n\|none>`, `--expected` ile koşullu; `409 store_stock_conflict` `details.available` taşır |
+| Kurulum | `store setup` (`setupStore`) tekrar güvenlidir: ayarları, `store-manager` site rolünü ve vitrinin okuduğu yayınlanabilir veri anahtarını (`pfp_…`; sır değil, `perafly data keys` gösterir) eksikse açar. Yanıtın `created` ve `existing` listeleri `settings`, `role:store-manager`, `key:publishable` adlarını taşır. Ödeme anahtarını yalnız kişi, takım girişiyle bağlar: `perafly store payments connect` anahtarı stdin'den ya da gizli sorudan okur, argümandan asla |
+| Ödeme anahtarı | Bağlı mağazada başka hesabın (ya da test ↔ canlı) anahtarı verilirse açık ödeme oturumları önce eski anahtarla kapatılır ya da sonuçlandırılır: bekleyen sipariş iptal edilir, ödenmiş çıkan işlenir. Aynı hesabın yenilenmiş anahtarı oturumlara dokunmaz. `payments disconnect` da ödeme bekleyen siparişleri iptal eder (stok ve indirim kullanımı geri gelir). Müşteri o anda ödüyorsa 409 `store_payment_in_progress` (çıkış 30), Efespay'e ulaşılamazsa 503 `store_payment_unavailable` (çıkış 1): ikisinde de eski bağlantı yerinde kalır ve sipariş almayı sürdürür; hata `retryable: true`, `recovery` aynı komut, birkaç dakika sonra yineleyin. Ödenmemiş siparişin `orders cancel`'ı aynı iki hatayı alabilir; sipariş o zaman iptal edilmez. Anahtar bağlı değilken (ya da o an kaldırılırken, değiştirilirken) iade ve ödenmiş siparişin iptali 409 `store_payments_not_configured` alır, `recovery` `perafly store payments connect` |
+| İçe aktarma | `products import <csv>` dosyayı `{ csv, dryRun, mode }` olarak yollar. Dosya sunucunun sınırı kadar olabilir: en çok 1.572.864 bayt (1,5 MB; backend `CSV_MAX_BYTES`) ve 2000 satır (`CSV_MAX_ROWS`). 1,5 MB'tan büyük dosya ağa gitmeden `validation_error` (çıkış 2) alır; 2000 satırı aşan dosyayı sunucu geri çevirir, hiçbir şey yazılmaz (`import_rows_invalid`, çıkış 2). Oluşturulan, güncellenen, atlanan ve satır hataları yazılır. **Satır hatası varsa** sonuç yine yazılır (`--json`'da stdout'ta `{ data: { dryRun, rows, created, updated, skipped, errors } }`), ardından `import_rows_invalid` hatası (stderr, `details: { rowErrors, dryRun }`; `recovery` koşulan komutun `--dry-run`'ıdır) ve **çıkış 2**; `--dry-run`'da da. Kuru çalıştırma değilse hatasız satırlar yazılmıştır. Hatasız içe aktarma çıkış 0 |
+| Toplu iş | `products bulk <eylem> <ürün…>` (`bulkStoreProducts`): en çok 100 `prd_…`. Eylemler `delete`, `set-visibility` (`--visibility public\|hidden`), `set-featured` (`--featured` / `--no-featured`), `add-tags`, `remove-tags` (`--tags a,b`, 1–50), `add-categories`, `remove-categories` (`--categories cat_…,…`, 1–20); alt çizgili ad da geçer. Eyleme ait olmayan bayrak `validation_error`. `delete` onay ister (`--yes`). Her ürün kendi sonucunu döner (`results[]`: `ok`, `code` `not_found` ya da `store_conflict`); diğerleri yine değişir, komut çıkış 0'dır |
+| Dışa aktarma | `products export` ve `orders export` CSV'yi `--out`'a yazar; yoksa stdout'a (CSV), `--json`'da `{ data: { filename, csv, count } }`. `--out` ile `--json` birlikteyse CSV dosyadadır ve çıktı `{ data: { file, filename, count } }` olur (`file` yazılan mutlak yol). `products export` liste süzgeçlerini alır; `--on-sale` / `--no-on-sale` ve `--featured` / `--no-featured` gövdeye `true` / `false` yazar, verilmezse süzmez. Sipariş dökümü müşteri bilgisi taşır: plan özelliği ister ve araç değildir |
+| Sipariş | `orders ls` varsayılan olarak ödenmiş siparişleri listeler (`--view pending` ödeme bekleyen, `abandoned` terk edilmiş). `<sipariş>` `ord_…` ya da `rec_…`. `fulfill` ve eski adı `store fulfill` `--line <satır>=<adet>` ile kısmi kargolar; satır kimlikleri siparişe özgüdür, `l1`, `l2`, … (`orders get`'in `LINE` sütunu; ör. `--line l1=2`); verilmezse kalan her şey |
+| İptal ve iade | `orders cancel` önce siparişi okur ve onay ister (ödenmişse soruda iade tutarı). `orders refund` onay ister (`--amount` verilmezse kalanın tamamı; `--restock <satır>=<adet>`). İkisi de `Idempotency-Key` gönderir. İade ve ödenmiş siparişin iptali kişinin işidir (`projects.write` ve `billing.manage` ile tam giriş): ajan ve salt okunur anahtar 403 alır (çıkış 10); `recovery` `perafly login --access full`'dür, yinelenecek komut iletidedir. Önerilen komut (onay sorusunun `recovery`'si de) koşulan komutun bayraklarını taşır: `--amount`, `--reason`, `--restock`, `--no-restock`, `--no-notify`. Askıdaki takımın 403'ü (`team_suspended`) olduğu gibi geçer. İade Efespay onaylayana dek `pending`'dir |
+| Uzantı | `extensions connect <ad>` `--set ad=değer` (ayar formundaki türe göre: onay kutusu `true\|false`, çoklu seçim virgüllü; verilmeyen ayarlar korunur) ya da `--data`. İmza sırrı (`pfw_…`) yalnız oluşturulduğunda gelir (uzantının `hasSecret`'i): insan kipinde bir kez stderr'e uyarıyla yazılır, stdout'a ve `--json` verisine hiç girmez; `--json`'da yalnız `--show-secret` ile stderr'e. `action <ad> rotate-secret` ve `disconnect` onaylı. Bilinmeyen uzantı ya da iş 404 `not_found` (çıkış 20); bağlı olmayan uzantıda iş 409 `extension_not_connected` (çıkış 30, `recovery` bağlama komutu). `manageable: false` (salt okunur anahtar ya da ajan profili) uzantıyı yalnız gösterir: `settings` ve `lastError` boş, `info` yalnız herkese açık adresler; `get` bunu `Manage` satırında yazar, `ls` durumun yanına `(read only)` ekler, yönetme uçları (bağlama, ayırma, iş, teslimler) 403 alır (çıkış 10, `recovery` `perafly login --access full`; yinelenecek komut iletidedir, `connect`'in ayarları iletiye yazılmaz: ileti aynı komutu yinelemeyi söyler). `action <ad> rotate-secret`'ın önerdiği komut `--show-secret`'ı taşır. `action <ad> test` uzantı başına 10 dakikada 10 kez, `order-report`'un deneme raporu ayrıca günde (UTC) 5 kez çalışır ve yeniden bağlamak sıfırlamaz: aşınca 429 `rate_limited` (çıkış 40), ileti `details.retryAfterSeconds`'tan bekleme süresini yazar |
+| Teslimler | `extensions deliveries <ad>` olay gönderen uzantının (`hasDeliveries`) teslimlerini yeniden eskiye listeler; 30 gün tutulur. `--limit` (1–100, varsayılan 50), `--offset` (0–5000). İnsan çıktısı toplamı ve sonraki `--offset`'i yazar; `--json` API sayfasını olduğu gibi verir: `{ "data": [...], "total", "limit", "offset" }` |
+| Asistan | `extensions connect assistant` sitenin MCP adresini açar (`info.mcpUrl`: üretimde `https://mcp.perafly.com/sites/<proje>`, yerelde `<api>/mcp/sites/<proje>`; her zaman `info.mcpUrl`'i kullanın). Site yöneticisi bu adresi kendi asistanının bağlayıcı ayarlarına yapıştırır ve site hesabıyla girer; asistan o kişinin site rolüyle çalışır. Bağlantılar sitenin `/admin`'inde listelenir ve kesilir (CLI komutu yok: `perafly api GET /v1/projects/<proje>/assistant/connections`) |
+
+Anahtar şifreli saklanır ve hiçbir çıktıda görünmez (sunucu son dört karakteri döner). Ajan (MCP) mağazayı kurar;
+ürünleri (toplu iş dahil), kategorileri, stoğu ve indirimleri yazar; siparişi kargoya verir, not düşer, ödenmemiş siparişi iptal eder.
+Ödeme anahtarını bağlayamaz, iade edemez, siparişleri dışa aktaramaz, uzantı bağlayamaz.
+
+### 2.12 Site şablonları: `init --template`
+
+```bash
+perafly templates                                   # şablonlar: ad ve tek satırlık açıklama
+perafly init --template shop --cwd my-shop          # mağaza: katalog, ürün sayfası, sepet, ödeme, sipariş sayfası
+perafly init --template content                     # içerik sitesi, bu klasöre
+perafly init --template shop --create --github      # kopya, sonra proje ve depo (init --create gibi)
+```
+
+| Konu | Kural |
+| --- | --- |
+| Kaynak | Şablonlar npm paketinin içindedir (`dist/templates.json`; `npm run build` `scripts/templates-pack.mjs` ile `examples/shop-site` ve `examples/content-site`'tan üretir). Tek dosya ikili (`npm run build:binary`) aynı yükü derlemede gömer. Ağ yok; şablondan hiçbir şey çalıştırılmaz. Yükü olmayan bir derleme `templates_unavailable` (çıkış 1) verir, `recovery`: `npx perafly init --template <ad>` |
+| Paketlenmeyen | `node_modules`, `.next`, `.git`, `.perafly`, `.vercel`, kökteki `out`/`build`/`dist`, kilit dosyaları, `next-env.d.ts`, `*.tsbuildinfo`, bütün `.env*` dosyaları, `.npmrc`, arşivler, kökteki `perafly.jsonc` |
+| `.env.example` | Kaynaktaki örnek dosyası okunmaz. Paketleme betiği kökte yalnız değişken adlarından yenisini üretir (`PERAFLY_PROJECT_ID=`, `PERAFLY_API_URL=`, `PERAFLY_PUBLISHABLE_KEY=`; isteğe bağlılar açıklama satırı), kopyalanan README'nin `cp .env.example .env.local` adımı çalışsın diye. CLI yükte bu dosyayı yalnız kökte ve yalnız boş satır, `#` açıklaması ya da değersiz `ADI=` satırlarıyla kabul eder; değer taşıyan satır yükü `invalid_install` ile reddettirir |
+| Yazım | Yalnız hedef klasöre (`--cwd` ya da bulunulan klasör; yoksa açılır). Her yol yeniden denetlenir: mutlak yol, `..`, ters bölü ve paketlenmemesi gereken ad yükü bütünüyle reddettirir (`invalid_install`, çıkış 1). Bağlantı (symlink) izlenmez ve oluşturulmaz: yolda ya da hedefte bağlantı `--force` ile bile `template_unsafe_target` (çıkış 30). Dosyalar 0644 yazılır, çalıştırılabilir bit kalmaz |
+| Var olan dosya | Şablonun bir dosyası klasörde varsa hiçbir şey yazılmaz: `template_files_exist` (çıkış 30; `details.files` ilk 20 yol, `details.count`; `recovery` boştur, çünkü üzerine yazmak kişinin kararıdır: ileti boş klasörü ya da `--force`'u söyler). `--force` üzerine yazar. `perafly.jsonc` varsa korunur ve doğrulanır, yoksa `init` gibi çatıya göre yazılır |
+| Çıktı | `--json`: `{ "data": { "template", "files", "overwritten", "next": [{ "command", "description" }], "framework", "project" } }` (`--github` ile `git`, `gitError` de). `files` yazılan yollardır (`perafly.jsonc` yazıldıysa o da). `next` bu sırayla: `npm install`, klasör bağlı değilse `projects create --name <name> --link`, `data apply content/schema.json` (açıklaması değişiklik kancası olmayan planda `--no-hooks` eklemeyi söyler), `npm run seed`; mağazada `store setup`, `store settings --data content/store-settings.json`, `store products import content/products.csv --dry-run`, `store products import content/products.csv`; sonra `npx @perafly/admin init --no-builder`, `publish`, `share public` (yeni proje önce özeldir; §1); mağazada `store payments connect` (Efespay gizli anahtarı gizli sorudan ya da stdin'den, argümandan asla), içerik şablonunda `studio --preview-path /api/perafly/preview` (Stüdyo'nun taslak önizlemesi); en son `users invite <email> --role admin` (`/admin` panelinin ilk kişisi; parola belirleme bağlantısı alır). Şablonun `npm run seed`'i CLI hatasını bir cümleyle anlatır; koleksiyonlar yoksa önce `perafly data apply content/schema.json` (gerekirse `--no-hooks`) der |
+| Şablonsuz | `init` eskisi gibidir; `--force` yalnız `--template` ile geçerlidir (değilse `validation_error`, çıkış 2) |
 
 ## 3. Genel bayraklar, ortam değişkenleri, dosyalar
 
@@ -530,7 +614,8 @@ bilgisi yalnız verildiği API adresine gönderilir.
 ### 4.1 `--json` sözleşmesi ve hata nesnesi
 
 - Başarı: stdout'a yalnız `{ "data": … }`; liste uçları `{ "data": [...], "pagination": … }` olarak aynen geçer.
-- Hata: stderr'e yalnız `{ "error": … }`; stdout boş kalır. Akış komutları (`logs -f`, `agent`) satır başına bir nesne
+- Hata: stderr'e yalnız `{ "error": … }`; stdout boş kalır. İki istisna sonucu önce stdout'a yazar, sonra hatayla
+  çıkar: `doctor` (`doctor_check_failed`) ve satır hatalı `store products import` (`import_rows_invalid`). Akış komutları (`logs -f`, `agent`) satır başına bir nesne
   yazar. Gizli değerler (anahtarlar, imzalı yükleme adresleri) `[redacted]` olur.
 
 | Alan | Anlam |
@@ -538,14 +623,15 @@ bilgisi yalnız verildiği API adresine gönderilir.
 | `code` | Kararlı kod (ör. `confirmation_required`); sunucu hatasında RFC 9457 yanıtındaki `code` aynen taşınır |
 | `message` | İnsan için: ne oldu, ne yapılmalı |
 | `status`, `type`, `title` | Sunucu hatasında HTTP durumu ve RFC 9457 alanları |
-| `retryable`, `recovery` | Yeniden denenebilir mi; çalıştırılabilir sonraki komut (ör. `perafly rollback v2 --yes`) |
+| `retryable`, `recovery` | Yeniden denenebilir mi; çalıştırılabilir sonraki komut (ör. `perafly rollback v2 --yes`), önerilecek tek komut yoksa `null`. Komutun bilemediği değer yer tutucuyla yazılır (`perafly link <project>`). Komut dışında açıklama taşımaz: açıklama `message`'dadır |
 | `requestId`, `suggestions` | Destek için istek kimliği (yerel hatada `null`); yakın eşleşmeler (ör. proje adları) |
 | `pointer` | Doğrulama hatasında hatalı girdiye RFC 6901 JSON Pointer (`perafly.jsonc` dahil) |
 
 Sunucu kodları OpenAPI'de tanımlanır (ör. `noop_publish`). CLI'ın kendi kodları bu repoda tanımlanır: `auth_required`,
 `credential_expired`, `credential_keyring_unavailable`, `confirmation_required`, `no_project_selected`,
-`no_team_selected`, `validation_error`, `handoff_link_in_argv`; Git için `not_a_git_repository` (çıkış 2), `git_not_found`
-ve `git_command_failed` (çıkış 1); `doctor` için `doctor_check_failed` (çıkış 1). Onay kodları (`approval_required`,
+`no_team_selected`, `validation_error`, `handoff_link_in_argv`; mağaza için `import_rows_invalid` (çıkış 2; §2.11); şablonlar
+için `template_files_exist`, `template_unsafe_target` (çıkış 30) ve `templates_unavailable` (çıkış 1; §2.12); Git için `not_a_git_repository` (çıkış 2), `git_not_found`
+ve `git_command_failed` (çıkış 1), `git sync --wait`'te düşen yazım için `git_sync_failed` (çıkış 1); `doctor` için `doctor_check_failed` (çıkış 1). Onay kodları (`approval_required`,
 `approval_declined`) sunucudan gelir (§4.3).
 
 ### 4.2 Çıkış kodları
@@ -554,12 +640,12 @@ ve `git_command_failed` (çıkış 1); `doctor` için `doctor_check_failed` (ç�
 | --- | --- | --- |
 | 0 | ok | Başarı |
 | 1 | unknown | Beklenmeyen hata; `doctor`'da düşen denetim |
-| 2 | validation | Hatalı bayrak ya da argüman, HTTP 422, eksik onay |
+| 2 | validation | Hatalı bayrak ya da argüman, HTTP 422, eksik onay; `store products import`'ta satır hatası (`import_rows_invalid`) |
 | 10 | auth | HTTP 401/403, süresi dolmuş ya da eksik kimlik, kilitli anahtar zinciri |
 | 20 | not-found | HTTP 404/410 (kapsam dışı kayıt da 404 döner, backend §11) |
-| 30 | conflict | HTTP 409; plan ya da kredi sınırı (HTTP 402, sınırı adlandıran `code`) |
+| 30 | conflict | HTTP 409; plan ya da kredi sınırı (HTTP 402, sınırı adlandıran `code`); `init --template`'te var olan dosya ya da güvensiz hedef (`template_files_exist`, `template_unsafe_target`) |
 | 40 | network | Ağ hatası ve hız sınırı (HTTP 429, `Retry-After`); yeniden denenebilir |
-| 50 | timeout | `--wait-timeout` aşıldı; iş sunucuda sürer |
+| 50 | timeout | `--wait-timeout` aşıldı; iş sunucuda sürer. `git sync --wait` 60 saniyede sonuç alamazsa da (`wait_timeout`) |
 | 130 | cancelled | Ctrl-C ya da reddedilen soru |
 
 Onay bekleyen çağrı `--no-wait` ile `approval_required` (çıkış 2), reddedilen onay `approval_declined` (çıkış 10) verir.
@@ -587,6 +673,7 @@ Onayın iki katmanı vardır, biri diğerinin yerine geçmez:
 | `versions rm`, `api-keys revoke`, `share revoke` | Evet | — |
 | `git disconnect` | Evet | Ajan profiliyle yapılamaz |
 | `git approve` | Evet; ajan kipinde yalnız açık `--yes` (`PERAFLY_YES` sayılmaz) | Ajan profiliyle yapılamaz |
+| `git set`, `git create`, `git sync` | Hayır | Ajan profiliyle yapılamaz (403) |
 | `api DELETE …` | Evet | Uç neyse onun kuralı (ham istek sunucu onayını beklemez; `approval_required` hata olarak döner) |
 
 Sunucu onayı yalnız ajan profilli kimlikte aranır; `full` profilli kişi girişi beklemez. İstek panele ve mobile
@@ -650,7 +737,11 @@ aynıdır (`lookupUrl` `projects.read` ister, `searchDocs` ve `listPlans` her ki
 yazar, yayınlar ve geçmişi okur (`publishRecord`, `unpublishRecord`, `listRecordRevisions`, `getRecordRevision`,
 `restoreRecordRevision`), içerik ayarlarını okur ve yazar, site kullanıcılarını ve rolleri yalnız görür
 (`listSiteUsers`, `getSiteUser`, `listSiteRoles`). Kişi eklemek, rol vermek, parola bağlantısı üretmek ve site oturumu
-uçları araç değildir.
+uçları araç değildir. Mağazada ajan okur (`getStoreSummary`, `listStoreProducts`, `listStoreOrders`,
+`getStoreOrderDetails`, `exportStoreProducts`, `listExtensions` …) ve yazar (`createStoreProduct`, `adjustStoreStock`,
+`bulkStoreProducts`, `importStoreProducts`, `createStoreDiscount`, `fulfillStoreOrder`, `cancelStoreOrder`,
+`addStoreOrderNote` …); vitrin ve sepet fiyatı (sitenin anahtarı), `refundStoreOrder`, `exportStoreOrders`, uzantı
+bağlama ve işleri, asistan bağlantıları araç değildir.
 
 - `publish`: yerelde `path` (klasör, dosya, arşiv) ya da çalışma klasörü; barındırılanda satır içi dosyalar.
 - `operation_status`: `opr_…` durumunu sorgular; başarı yalnız uç durum başarılıysa bildirilir.
@@ -820,8 +911,9 @@ Yayımlamak kişinin kararıdır: iş akışı yalnız taslak açar; taslağı y
   adresine gider; profil ya da `--api-url` değişince başka adrese gönderilmez.
 - **Belirteç argümanda verilmez**: API anahtarı `PERAFLY_TOKEN` ya da `perafly login --token-stdin`; devir bağlantısı,
   `env set` değeri ve paylaşım parolası stdin'den ya da sorudan okunur. Sır belirteci (`pfa_`, `pfc_`, `pfs_`, `pfk_`,
-  `pfw_`, `pfo_`, `pfr_`, `pfl_`, `pfh_`, site oturumu `pfu_`, site kullanıcısının parola belirteci `pfi_`) taşıyan
-  argüman komut çalışmadan reddedilir; yayınlanabilir anahtar (`pfp_`) sır değildir.
+  `pfw_`, `pfo_`, `pfr_`, `pfl_`, `pfh_`, site oturumu `pfu_`, site kullanıcısının parola belirteci `pfi_`, sitenin
+  asistan bağlantısının belirteçleri `pfm_` ve `pfn_`) taşıyan argüman komut çalışmadan reddedilir; yayınlanabilir
+  anahtar (`pfp_`) sır değildir.
 - **Hiçbir yoldan yüklenmeyen dosyalar**: `.env*`, `.git`, `node_modules`, `*.pem`, `*.key`, `id_rsa`,
   `.perafly/` (state.json dahil); ayrıca kimlik dosyaları (`.npmrc`, `.netrc` …), kimlik klasörleri (`.ssh`, `.aws`),
   Git dosyaları (`.gitignore` …) ve işletim sistemi artıkları (`src/publish/exclude.ts`). Ev klasörü ve dosya sistemi
@@ -831,7 +923,8 @@ Yayımlamak kişinin kararıdır: iş akışı yalnız taslak açar; taslağı y
   itme adresinin kökü için kurar ve o adresteki başka yardımcıları sıfırlar (anahtar Git'in başka bir deposunda
   saklanmaz). Yardımcı anahtarı yalnız yapılandırılmış API'nin ana bilgisayarına ve `git.` kardeşine
   (`git.perafly.com`), yalnız Git istediğinde verir. SFTP parolası bir kez gösterilir, diske yazılmaz.
-- **Çıktı**: anahtarlar ve imzalı adresler ekrana, `--json`'a ve `PERAFLY_DEBUG` loglarına yazılmaz. Site kullanıcısının
+- **Çıktı**: anahtarlar ve imzalı adresler ekrana, `--json`'a ve `PERAFLY_DEBUG` loglarına yazılmaz; OAuth belirteçleri
+  (`pfo_`, `pfr_`) ile asistan bağlantısının belirteçleri (`pfm_`, `pfn_`) de karartılır. Site kullanıcısının
   parola belirleme bağlantısı (`setPasswordUrl`, `pfi_`) ve site oturumu (`pfu_`) da öyle: bağlantı yalnız açık
   `--show-link` ile, yalnız insan çıktısında bir kez yazılır; `perafly api` ve yerel MCP sonuçlarında karartılır.
   Hesapsız projenin anahtarı yalnız `.perafly/state.json`'da (izin `0600`) durur. Ajan tavanı, izinler ve onaylar backend §4.3'e göre
@@ -853,7 +946,7 @@ OpenAPI'ye dayanır. Bitti ölçütleri backend §13'ten kısaltılmıştır; 5 
 | 7 | `logs`, `metrics`, `top` (bitti) | Loglar izleniyor; CPU ve RAM backend §6'daki gibi görünüyor |
 | 8 | `domains`, `share` (bitti); `perafly.jsonc` `access` ve `publish --access` Faz 11'de (bitti) | Özel proje yalnız yetkiliye açılıyor; alan adı SSL ile canlı |
 | 9 | `env`, `data`, `storage`, `sftp`, `perafly.jsonc` `crons` | Koleksiyon şeması dosyadan uygulanıyor; `storage sync` bir klasörü depolamaya eşitliyor; `sftp create` ile açılan hesap bağlanıyor |
-| 10 | `git` (durum, ayarlar, uzak adres, kimlik yardımcısı, derlemeler, çatal onayı), `branches`; CI'dan yayın (`PERAFLY_TOKEN` + `perafly publish`, dal algılama) (bitti; elle derleme ucu yok) | Ana dala itiş canlıya, diğer dal önizlemeye gidiyor; `git push perafly HEAD:main` GitHub olmadan yayınlıyor |
+| 10 | `git` (durum, ayarlar, uzak adres, kimlik yardımcısı, derlemeler, çatal onayı, depo açma ve yayını depoya yazma: `git create\|sync`, `git set --sync`), `branches`; CI'dan yayın (`PERAFLY_TOKEN` + `perafly publish`, dal algılama) (bitti; elle derleme ucu yok) | Ana dala itiş canlıya, diğer dal önizlemeye gidiyor; `git push perafly HEAD:main` GitHub olmadan yayınlıyor |
 | 11 | `api`, `inspect`, `docs`, `doctor`, `publish --access`, `agent --session\|--new\|--detach`, yerel MCP'de `lookupUrl` ve `searchDocs` (bitti); tek dosya ikililer ve kurulum betikleri (§8). Planlanan: `projects transfer`, `publish --build-command` ve diğer `build` bayrakları, `skills status\|remove`, `plugins` | `perafly doctor` kurulumu açıklıyor; `perafly inspect <adres>` projeyi buluyor |
 | 12 | `data apply`, `data publish\|unpublish`, `data revisions`, `--draft`, `--publish`, `users`, `roles`, `studio` (§2.10); `schemas/content.json`; `@perafly/site` (`packages/site`); örnek tema (`examples/content-site`); yerel MCP'de içerik araçları (bitti) | Şema dosyası tek komutla uygulanıyor; davet edilen site kullanıcısı Stüdyo'da rolü kadarını düzenliyor; `perafly studio --local` yerel siteyi görsel düzenlemede açıyor |
 | 13 | `@perafly/admin` (`packages/admin`): yönetim paneli ve sayfa düzenleyicisi, `withPeraflyAdmin`, `perafly-admin init\|routes\|doctor`, paketleme ve eşitleme betikleri, başlangıç bağdaştırıcıları, boş sitede kurulum kanıtı ve örnek temanın pakete geçmesi (bitti; örnek yalnız panel ve İngilizcedir, `@perafly/admin` `^0.3.0` ile `@perafly/site` `^0.2.0`'ı npm'den kurar); bu iki sürümün npm yayını (sırada) | Boş bir Next.js sitesi `npx @perafly/admin init` ile panele kavuşuyor |

@@ -10,8 +10,9 @@ edit the page visually.
 - **Three entry points.** `@perafly/site` (client, helpers), `@perafly/site/next` (Next.js App Router),
   `@perafly/site/react` (the Studio bridge loader).
 
-> Status: `0.2.0` on npm (`npm install @perafly/site`; store, cart, traffic summary). The example site in this
-> repository (`examples/content-site`) installs it from npm, together with `@perafly/admin`.
+> Status: `0.3.0` adds the commerce module (catalogue, variants, quote, store admin, extensions, site assistant) to
+> `0.2.0` (store checkout, cart, traffic summary). Install it with `npm install @perafly/site`. The example sites in
+> this repository (`examples/content-site`, `examples/shop-site`) install it from npm, together with `@perafly/admin`.
 
 ## Contents
 
@@ -91,6 +92,10 @@ perafly data apply content/schema.json        # collections, with hook.path = /a
 perafly studio --preview-path /api/perafly/preview
 perafly studio                                # opens Studio
 ```
+
+Change hooks depend on the plan (the free plan has none). There, `perafly data apply content/schema.json --no-hooks`
+applies the rest of the file, and `serverClient()` reads show a change when `revalidate` runs out (default 60
+seconds) instead of at once.
 
 `richtext` values are sanitized by the API when they are written (a fixed set of tags and attributes, no scripts, no
 event handlers), which is why rendering them as HTML is safe.
@@ -222,10 +227,13 @@ await me.users.update("usr_…", { role: "editor" });
 - `content`: per collection (or `*`), any of `read`, `create`, `update`, `delete`, `publish`. A collection's own row
   replaces `*`; an empty row closes it.
 - `media`: `none`, `read`, `write`. `users`: may manage users and roles.
+- `store` (optional): `products`, `orders`, `customers`, `discounts` each `none`, `read` or `write`, and the flags
+  `settings` and `refunds`. A role without the section has nothing in the store. See [Store](#5a-store).
 - Nobody can grant more than they hold (`grant_exceeds_own`). The built-in `admin` role cannot be changed.
 
-`can(session.grants, "posts", "publish")`, `canMedia(grants, true)` and `canManageUsers(grants)` answer the same
-questions the server does; use them to show or hide controls. `covers(session.grants, role.grants)` is the rule behind
+`can(session.grants, "posts", "publish")`, `canMedia(grants, true)`, `canManageUsers(grants)`,
+`canStore(grants, "orders", "write")`, `canStoreSettings(grants)` and `canRefund(grants)` answer the same questions the
+server does; use them to show or hide controls. `covers(session.grants, role.grants)` is the rule behind
 `grant_exceeds_own`: when it is false, this session cannot create, change, delete or hand out that role, so an admin
 panel can show the role read-only instead of letting the save fail. The server stays the judge.
 
@@ -254,10 +262,58 @@ Files under `public/` are served at `https://<site>/_files/<path after public/>`
 
 ## 5a. Store
 
-A site can sell. Products, orders, discounts and customers are the project's own collections (set them up once with
-`perafly store setup`); the site reads products like any collection. What a collection can't do safely is Perafly's:
-checkout prices the order on the server, holds the stock for 30 minutes and opens a payment page on the **site owner's**
-Efespay account (the key is connected once with `perafly store payments connect`; it never reaches the site).
+A site can sell (backend `docs/API.md` §24). Products, categories, discounts, customers and orders are the store's own
+resources under `/store/…`, with their own ids (`prd_` product, `var_` variant, `cat_` category, `dsc_` discount,
+`cus_` customer, `ord_` order). Turn the store on once with `store.setup()` (or `perafly store setup`); a store from
+before the commerce module is imported once by the server. Checkout prices the order on the server, holds the stock
+until the payment session ends and opens a payment page on the **site owner's** Efespay account (the key is connected
+once with `perafly store payments connect`; it never reaches the site).
+
+Money is always integer minor units (`priceMinor`, `totalMinor`: kuruş, cents). Tax rates are basis points (`2000` is
+20%); prices include tax unless the store says otherwise.
+
+### Catalogue (product pages)
+
+Catalogue reads use the project key and carry no stock counts: each variant says whether it is `available`.
+
+```ts
+import { serverClient } from "@perafly/site/next";
+import { priceRange, productUrl } from "@perafly/site";
+
+const perafly = await serverClient();
+const storefront = await perafly.store.storefront();          // currency, ready, pickup, checkout fields, cart, paths
+const page = await perafly.store.products.list({ category: "bardak", sort: "-created", limit: 24, offset: 0 });
+// { data: CatalogProduct[], total, limit, offset }
+for (const product of page.data) {
+    const href = productUrl(storefront.paths, product);       // "/urun/<slug>" from the paths setting
+    const price = priceRange(product, storefront.currency);   // "₺100,00" or "₺100,00 – ₺150,00"
+}
+const product = await perafly.store.products.get("cay-bardagi");   // id or slug
+const categories = await perafly.store.categories();          // with the number of products on sale in each
+```
+
+`products.list` takes `q` (searches name, SKU, tags and category names; Turkish letters folded), `category` (id or
+slug, subcategories included), `tag`, `featured`, `onSale`, `ids` (a list or comma-separated, at most 50), `sort`
+(`created`, `name`, `price`, `updated`, each with `-`), `limit` (default 24) and `offset`.
+
+Through `serverClient()` these reads (`store.storefront`, `store.products`, `store.categories`) are cached with the
+tags `perafly` and `perafly:store` (`STORE_TAG`) for `revalidate` seconds (default 60). There is no store change hook
+yet: a stock or price change reaches a cached page within that window. Quote and checkout always read live data, and
+everything else in the store, extensions and assistant is `no-store`.
+
+### Variants
+
+A product has 1–100 variants. A simple product has exactly one variant and no `optionNames`; a product with options
+has up to three `optionNames` and one variant per combination. `variantFor(product, chosen)` finds the variant for the
+options the visitor picked (`null` until every option is chosen); for a simple product it is the one variant.
+
+```ts
+import { variantFor } from "@perafly/site";
+const variant = variantFor(product, { Renk: "Kırmızı", Beden: "M" });
+// variant?.priceMinor, variant?.compareAtMinor (crossed-out price), variant?.available, variant?.maxQuantity
+```
+
+### Cart, quote and checkout
 
 ```tsx
 "use client";
@@ -265,39 +321,179 @@ import { createClient, createCart, formatMoney } from "@perafly/site";
 import { useCart } from "@perafly/site/react";
 
 const perafly = createClient({ project: process.env.NEXT_PUBLIC_PERAFLY_PROJECT_ID!, key: process.env.NEXT_PUBLIC_PERAFLY_KEY });
-const cart = createCart(); // localStorage; product references and quantities only, never prices
+const cart = createCart(); // localStorage; product and variant references and quantities only, never prices
 
-export function AddToCart({ product }: { product: string }) {
+export function AddToCart({ product, variant }: { product: string; variant?: string }) {
     const { add } = useCart(cart);
-    return <button onClick={() => add(product)}>Add to cart</button>;
+    return <button onClick={() => add({ product, variant })}>Add to cart</button>;
 }
 
-export async function pay(customer: { email: string; name: string; shippingAddress: { line1: string; city: string } }) {
-    const { paymentUrl } = await perafly.store.checkout({ lines: cart.lines(), ...customer, locale: "en" });
-    location.assign(paymentUrl); // Efespay's hosted page; it returns to the store's success path
-}
+const quote = await perafly.store.quote({ lines: cart.lines(), country: "TR", discountCode: "YAZ" });
+// lines at today's prices, problems[], discount, shippingOptions[], taxMinor, totalMinor, canCheckout
+
+const { paymentUrl } = await perafly.store.checkout({
+    lines: cart.lines(), email, name, shippingAddress: { line1, city, country: "TR" },
+    shippingOption: quote.shippingOption ?? undefined, discountCode: "YAZ", acceptPolicies: true,
+    expectedTotalMinor: quote.totalMinor, locale: "en"
+});
+location.assign(paymentUrl); // Efespay's hosted page; it returns to the store's success path
 ```
 
-The thank-you page reads the order with the view token the payment page appends (`?order=rec_…&token=pfv_…`):
+Cart lines are `{ product, variant?, quantity }` and are keyed by product and variant: `add("prd_…")` is the product
+without a variant, `add({ product, variant })` one of its variants; `set` and `remove` take the same. The cart is kept
+under `perafly:cart:v2`; a 0.2.0 cart (`perafly:cart`) is moved there once. `variant` is needed only when the product
+has more than one. The 0.2.0 checkout body (`lines[{ product, quantity }]`, `email`, `name`, `shippingAddress`, …) still
+works.
+
+The quote's `country` is an estimate for the delivery options and the tax. At checkout the server takes the tax country
+from `shippingAddress.country`, or the store's country for pickup and for carts that need no shipping; a `country`
+sent with the checkout changes nothing. Show the cart's total as an estimate until the address is known.
+
+`expectedTotalMinor` is the total the customer saw: when the server's differs, no order is placed
+(`store_price_changed`, with the server's `totalMinor`). `shippingAddress` is needed when the cart has a physical
+product and the order is not picked up (`shippingOption: "pickup"`). `acceptPolicies` must be `true` when the store has
+terms. Answers to the store's extra checkout fields go in `extra`, by field name.
+
+The thank-you page reads the order with the view token the payment page appends (`?order=ord_…&token=pfv_…`). No
+credential is sent and no customer details come back:
 
 ```ts
 import { orderFromReturnUrl } from "@perafly/site";
 const ref = orderFromReturnUrl(location.href);
 if (ref) {
-    const order = await perafly.store.order(ref.order, ref.token); // no customer details come back
-    if (order.status === "paid") cart.clear();
+    const order = await perafly.store.order(ref.order, ref.token);   // StoreOrderView
+    if (order.paymentStatus === "paid") cart.clear();
 }
 ```
 
+Since 0.3.0 the type of this order is `StoreOrderView` (it was `StoreOrder` in 0.2.0). `StoreOrder` is now the full
+order that `store.admin.orders` returns; a page typed with the old name needs the new one.
+
 | Call | Credential | What it does |
 | --- | --- | --- |
-| `store.checkout(input)` | publishable key | Lines (record id or slug, 1–99 each), customer, address, optional discount code → `{ order, paymentUrl }` |
+| `store.storefront()` | project key | What cart and checkout need: currency, `ready`, pickup, checkout fields and policies, cart behaviour, paths |
+| `store.products.list(query)` / `.get(idOrSlug)` | project key | Products on sale → `{ data, total, limit, offset }` / one product |
+| `store.categories()` | project key | Categories with product counts (the array) |
+| `store.quote(input)` | project key | Prices a cart; reserves nothing |
+| `store.checkout(input)` | project key | Places the order → `{ order, paymentUrl, expiresAt }` |
 | `store.order(id, token)` | none (the view token) | The order for the thank-you page |
-| `store.settings()` | site session or team key | Currency, shipping, return paths, whether payments are connected |
-| `store.fulfill(id, input)` | team key, or a session whose role updates `orders` | Marks a paid order as shipped and emails the customer |
+| `store.setup()` | team key, or a session with store settings | Turns the store on; safe to repeat |
+| `store.settings()` / `.updateSettings(changes)` | site session or team key; changing needs store settings | Each group sent replaces that group whole |
+| `store.fulfill(id, input?)` | team key, or a session with orders `write` | Same as `store.admin.orders.fulfill` |
 
-Errors carry a stable `code`: `store_out_of_stock` (`available`), `store_product_unavailable`, `store_discount_invalid`
-(`reason`), `store_payments_not_configured`, `store_payment_unavailable` (nothing was charged, the stock was put back).
+### Store admin
+
+`store.admin` is the panel's side: a team key, or a site session whose role has the store permissions. List methods
+return `{ data, total, limit, offset }` (`limit` 1–100, `offset` up to 5,000). A filter that takes several values
+accepts a list or a comma-separated string.
+
+```ts
+const admin = me.store.admin;
+await admin.summary();                                              // counts for the store home and the setup checklist
+await admin.products.list({ q: "kupa", visibility: ["public", "scheduled"], stock: "low", sort: "-updated" });
+const mug = await admin.products.create({ name: "Kupa", priceMinor: 25000, stock: 10, sku: "KUPA-1" });
+await admin.products.update(mug.id, { optionNames: ["Renk"], variants: [{ id: mug.variants[0]!.id, options: { Renk: "Mavi" } }, { options: { Renk: "Yeşil" }, priceMinor: 26000 }] });
+await admin.products.adjustStock(mug.id, { variant: "var_…", delta: -1 });           // or { set: 4, expected: 5 }
+await admin.products.bulk({ action: "set_visibility", ids: [mug.id], visibility: "hidden" });
+await admin.products.import({ csv, dryRun: true });                 // one row per variant
+const { filename, csv: file } = await admin.products.export();      // JSON with the CSV text
+await admin.categories.create({ name: "Bardak", parentId: null });
+await admin.discounts.create({ name: "Yaz", code: "YAZ", kind: "percent", value: 10, scope: { type: "order" } });
+await admin.customers.list({ q: "ayşe", sort: "-spent" });
+await admin.orders.list({ view: "unfulfilled" });                   // default view: paid orders only
+await admin.orders.fulfill("ord_…", { lines: [{ line: "…", quantity: 1 }], carrier: "…", trackingNumber: "…" });
+await admin.orders.note("ord_…", "Called the customer");
+await admin.orders.refund("ord_…", { amountMinor: 1500 }, { idempotencyKey: crypto.randomUUID() });
+await admin.orders.cancel("ord_…", { reason: "…" }, { idempotencyKey: crypto.randomUUID() });
+```
+
+- `products.update` never writes stock: use `adjustStock` (`delta`, or `set` with an optional `expected`; `set: null`
+  stops tracking). `variants`, when sent, is the whole list: a variant with an `id` is kept, one without is new, a
+  missing one is removed. A simple product takes the variant's fields at the top level.
+- One discount applies per order: the customer's code or an automatic discount, whichever saves more.
+- Orders: `status` keeps its six values; `paymentStatus` (`pending`, `paid`, `partially_refunded`, `refunded`) and
+  `fulfillmentStatus` (`unfulfilled`, `partial`, `fulfilled`) say more. `view` is `all` (paid), `unfulfilled`,
+  `fulfilled`, `cancelled`, `pending` (waiting for payment) or `abandoned`. `orders.get` is the whole order (customer,
+  addresses, fulfilments, refunds, timeline) and `taxCountry`, the country the tax was computed for (the shipping
+  address's, or the store's for pickup and for carts that need no shipping; `null` on older orders).
+- `refund` and the cancel of a **paid** order send an `Idempotency-Key` (8–128 characters; keep the same key when you
+  retry). They are a person's job with the `refunds` permission: agent keys and assistant connections get 403. A refund
+  stays `pending` until Efespay confirms it.
+- `orders.export` carries customer details: it needs orders `read` and customers `read`, and the plan's data export.
+
+Permissions (`grants.store`): `products` covers products, categories, tags, stock, import and export; `orders` read is
+the list and detail, write is fulfil, note and cancelling an unpaid order; `customers` read is the list and detail,
+write is edit; `discounts` read is the list, write is create, edit and delete; `settings` is the store settings and
+setup; `refunds` is refunds and cancelling a paid order. `setup()` creates a `store-manager` role (products, orders and
+discounts `write`, customers `read`). `canStore(grants, area, level)`, `canStoreSettings(grants)` and
+`canRefund(grants)` mirror the server; it stays the judge.
+
+### Extensions
+
+First-party extensions the project can connect (backend `docs/API.md` §25). Reading needs any site session; connect,
+disconnect, actions and deliveries need the `users` permission and the store permissions of the data the extension
+sends out (§25.6), and, for a team member, a full sign-in. `manageable` says whether the caller may manage it: when
+`false`, `settings` and `lastError` are `null` and `info` holds only the public addresses.
+
+```ts
+const all = await me.extensions.list();                          // name, tagline, description in { tr, en }; manageable; settingsSchema
+const hooks = await me.extensions.connect("webhooks", { url: "https://shop.example/hook", events: ["…"] });
+hooks.secret;                                                    // pfw_…: returned once, show it with a copy button
+await me.extensions.action("webhooks", "test");                  // or "rotate-secret" (the new secret comes back once)
+await me.extensions.deliveries("webhooks", { limit: 20 });
+await me.extensions.disconnect("webhooks");
+```
+
+`settingsSchema` describes the settings form (`text`, `url`, `email`, `select`, `multiselect`, `checkbox`); `info` has
+the read-only values of a connected extension (feed address, MCP address, last four of the secret).
+
+### Site assistant
+
+People can connect their own AI assistant to the site over MCP (backend `docs/API.md` §26). The assistant acts as the
+site user who approved it, with that user's role, minus users and roles, refunds and paid cancels, store settings,
+extensions, exports and deletes.
+
+```ts
+const { url, enabled, data } = await me.assistant.connections();   // the site's MCP address; one's own, or all with `users`
+await me.assistant.revoke("sac_…");                               // its tokens stop working at once
+```
+
+### Store errors
+
+Errors carry a stable `code` and extras (on `error.problem`):
+
+| code | status | extras |
+| --- | --- | --- |
+| `store_not_set_up` | 409 | — (call `store.setup()`) |
+| `store_importing` | 409 | — (an old store is being imported; retry in a few seconds) |
+| `store_payments_not_configured` | 409 | — |
+| `store_payment_unavailable` | 503 | — |
+| `store_payment_key_invalid` | 422 | — |
+| `store_payment_in_progress` | 409 | — (the customer is paying; retry later) |
+| `store_cart_invalid` | 409 | `errors[]` |
+| `store_out_of_stock` | 409 | `product`, `available`, `errors[]` |
+| `store_product_unavailable` | 409 | `product`, `errors[]` |
+| `store_discount_invalid` | 422 | `reason` |
+| `store_min_subtotal` | 409 | `minSubtotalMinor` |
+| `store_shipping_unavailable` | 409 | — |
+| `store_price_changed` | 409 | `totalMinor` (the server's total) |
+| `store_order_state` | 409 | `state` |
+| `store_refund_exceeds` | 409 | `refundableMinor` |
+| `store_refund_failed` | 422 | `reason` |
+| `store_slug_taken` | 409 | `field` |
+| `store_code_taken` | 409 | `field` |
+| `store_stock_conflict` | 409 | `available` (current stock; `null`: not tracked), `variant` |
+| `store_conflict` | 409 | — (changed at the same time; reload and retry) |
+| `store_variant_in_use` | 409 | `variant` (its stock is held by an unpaid order) |
+| `plan_limit_store_products` | 402 | `limit`, `used`, `upgradeTo` |
+| `plan_feature_unavailable` | 402 | `feature` |
+| `extension_not_connected` | 409 | — |
+| `validation_error` | 400 | `field` (a path such as `variants[2].priceMinor`, `shippingAddress.city`) |
+
+`store_out_of_stock` and `store_product_unavailable` are used when every problem in the cart is of that one kind; a
+mixed cart answers `store_cart_invalid`. All three carry `errors` (`StoreLineProblem[]`: `index`, `product`,
+`variant`, `code` of `unavailable`, `variant_required`, `out_of_stock` or `quantity_limit`). `store.quote` reports the
+same problems without failing, so a cart page can show them before checkout.
 
 ## 5b. Traffic summary
 
@@ -315,7 +511,9 @@ The client for Server Components, Route Handlers and Server Actions, configured 
 
 - **Normally** it reads the published view with the project key. Reads are tagged `perafly` and
   `perafly:<collection>` and kept for `revalidate` seconds (default 60; `false` keeps them until the hook says
-  otherwise; `0` disables caching).
+  otherwise, so on a plan without change hooks keep a number; `0` disables caching). The store's catalogue reads are
+  tagged `perafly` and `perafly:store` (`STORE_TAG`). No hook revalidates that tag yet: with `revalidate: false` the
+  catalogue stays cached until you call `revalidateTag(STORE_TAG)` yourself.
 - **In Draft Mode** it reads drafts with the visitor's preview token and caches nothing. `perafly.draft` is `true`.
   Collections without drafts are read as they are. If the preview session has ended, the page falls back to the
   published view instead of failing.
@@ -441,4 +639,4 @@ and is refreshed by a script, never edited by hand: Studio's (`npm run studio:sd
 site installs the package from npm; to try an unpublished change in a site, use `npm run admin:pack -- --to <site>
 --install` at the repository root (it packs this package together with `@perafly/admin`).
 The Studio side of the protocol lives in `perafly-frontend` (`public/studio/bridge.js` and the Studio pages); the API
-contract is `perafly-backend/docs/API.md` §20 and §23.
+contract is `perafly-backend/docs/API.md` §20 and §23–§26.

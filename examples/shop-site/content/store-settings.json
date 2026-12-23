@@ -1,0 +1,24 @@
+{
+  "currency": "TRY",
+  "business": { "name": "Nilva", "email": "merhaba@ornek-magaza.test", "phone": "+90 212 000 00 00", "address": "Örnek Mahallesi, Atölye Sokak No: 1, Kadıköy / İstanbul", "taxId": null },
+  "shippingOptions": [
+    { "name": "Standart kargo (2–4 iş günü)", "kind": "flat", "flatMinor": 7990, "freeAboveMinor": 150000, "countries": ["TR"], "enabled": true },
+    { "name": "Hızlı kargo (ertesi iş günü)", "kind": "flat", "flatMinor": 14990, "freeAboveMinor": null, "countries": ["TR"], "enabled": true }
+  ],
+  "pickup": { "enabled": true, "name": "Atölyeden teslim (Kadıköy)", "instructions": "Hazır olduğunda e-posta gönderiyoruz. Hafta içi 10.00–18.00, cumartesi 11.00–16.00." },
+  "tax": { "included": true, "defaultRateBps": 2000, "rates": [], "shippingTaxed": true },
+  "checkout": {
+    "minSubtotalMinor": null,
+    "defaultCountry": "TR",
+    "policies": { "returns": "/iade-ve-degisim", "terms": "/mesafeli-satis-sozlesmesi", "privacy": "/gizlilik" },
+    "extraFields": [
+      { "name": "giftNote", "label": "Hediye notu (paketin içine ekleriz)", "type": "textarea", "required": false }
+    ],
+    "newsletter": { "enabled": true, "label": "Yeni ürünlerden ve atölye tarihlerinden e-postayla haberdar olmak istiyorum.", "checked": false }
+  },
+  "cart": { "skipCart": false, "confirmation": "mini", "continuePath": "/urunler", "reserveMinutes": 30 },
+  "lowStock": { "enabled": true, "threshold": 3, "email": null },
+  "paths": { "product": "/urun/{slug}", "category": "/kategori/{slug}" },
+  "successPath": "/siparis",
+  "cancelPath": "/sepet"
+}

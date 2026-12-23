@@ -138,10 +138,15 @@ npx next build
 ## Yükseltme
 
 ```bash
-npm install @perafly/admin@latest
+npm install @perafly/admin@latest @perafly/site@latest
 npx @perafly/admin routes --prune    # yeni rota dosyalarını ekler, paketin artık taşımadıklarını siler
 npx @perafly/admin doctor
 ```
+
+İki paket birlikte yükseltilir: `@perafly/site` panelin eş bağımlılığıdır ve yeni bir panel sürümü daha yeni bir SDK
+isteyebilir (0.4.0, `@perafly/site` 0.3.0 ya da üstünü ister). Yalnız `@perafly/admin` yükseltilirse ve sitenin
+`package.json`'ındaki `@perafly/site` aralığı yeni sürümü kapsamıyorsa npm kurulumu `ERESOLVE` ile reddeder. 0.3.0'dan
+0.4.0'a geçişin adımları: [store.md](store.md) §5.
 
 `routes` var olan dosyanın üzerine yazmaz ve `--prune` yalnız kendi yazdığı biçimdeki (tek satırlık yeniden dışa
 aktarım) dosyaları siler: sitenin `app/admin` altına kendi eklediği sayfalara dokunmaz. Bir rota yeni sürümde başka bir

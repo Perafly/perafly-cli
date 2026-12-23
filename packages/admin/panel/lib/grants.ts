@@ -8,6 +8,7 @@
  */
 import type { ContentAction, Grants, MediaAccess } from "@perafly/site";
 import { texts } from "../../i18n";
+import { STORE_AREAS, storeGrantsFromForm, type StoreAreaValue, type StoreLevelValue } from "./store";
 
 const T = texts({
     tr: {
@@ -20,6 +21,11 @@ const T = texts({
         users: "Kullanıcıları ve rolleri yönetir",
         analytics: "Ölçümü görür",
         none: "Hiçbir izni yok",
+        storeAreas: { products: "Ürünler", orders: "Siparişler", customers: "Müşteriler", discounts: "İndirimler" } as Record<StoreAreaValue, string>,
+        storeLevels: { none: "yok", read: "görüntüle", write: "düzenle" } as Record<StoreLevelValue, string>,
+        storeLine: (parts: string) => `Mağaza: ${parts}`,
+        storeSettings: "Mağaza ayarlarını yönetir",
+        refunds: "İade yapar",
     },
     en: {
         actions: { read: "read", create: "create", update: "edit", delete: "delete", publish: "publish" },
@@ -31,6 +37,11 @@ const T = texts({
         users: "Manages users and roles",
         analytics: "Views analytics",
         none: "No permissions",
+        storeAreas: { products: "Products", orders: "Orders", customers: "Customers", discounts: "Discounts" },
+        storeLevels: { none: "none", read: "view", write: "edit" },
+        storeLine: (parts: string) => `Store: ${parts}`,
+        storeSettings: "Manages store settings",
+        refunds: "Issues refunds",
     },
 });
 
@@ -50,7 +61,8 @@ export const formRows = (form: FormData): string[] =>
 
 /**
  * Formu izinlere çevirir. Rolün, formun saymadığı bir satırı (bu oturumun göremediği bir koleksiyon) olduğu gibi kalır:
- * bir rolü kaydetmek, düzenleyenin göremediği hakları sessizce silmemelidir.
+ * bir rolü kaydetmek, düzenleyenin göremediği hakları sessizce silmemelidir. Mağaza bölümü formun `store.*` girdilerinden
+ * gelir (../components/GrantsEditor.tsx); form onları taşımıyorsa rolün kayıtlı bölümü korunur.
  */
 export const grantsFromForm = (form: FormData, current: Grants | null | undefined): Grants => {
     const rows = formRows(form);
@@ -65,11 +77,13 @@ export const grantsFromForm = (form: FormData, current: Grants | null | undefine
         if (form.get(grantInput(row, "mode")) === "own") content[row] = checked(row);
     }
     const media = String(form.get("media") ?? "");
+    const store = storeGrantsFromForm((name) => form.get(name)) ?? current?.store;
     return {
         content,
         media: (MEDIA as readonly string[]).includes(media) ? (media as MediaAccess) : "none",
         users: form.get("users") === "on",
         analytics: form.get("analytics") === "on",
+        ...(store ? { store } : {}),
     };
 };
 
@@ -89,5 +103,12 @@ export const describeGrants = (grants: Grants, labels: Record<string, string> = 
     if (grants.media !== "none") lines.push(T.mediaLine(media[grants.media] ?? grants.media));
     if (grants.users) lines.push(T.users);
     if (grants.analytics) lines.push(T.analytics);
+    const store = grants.store;
+    if (store) {
+        const parts = STORE_AREAS.filter((area) => store[area] === "read" || store[area] === "write").map((area) => `${T.storeAreas[area]} (${T.storeLevels[store[area]]})`);
+        if (parts.length) lines.push(T.storeLine(parts.join(", ")));
+        if (store.settings) lines.push(T.storeSettings);
+        if (store.refunds) lines.push(T.refunds);
+    }
     return lines.length ? lines : [T.none];
 };

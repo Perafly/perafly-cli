@@ -11,6 +11,8 @@ import { found, readableCollection, storeSettings } from "../../panel/lib/load";
 import { requireSession } from "../../panel/lib/session";
 import { viewOf } from "../../panel/lib/site";
 import { isMoneyField, isStoreOrders } from "../../panel/lib/store";
+import { storeSetUp } from "../../panel/lib/storeAccess";
+import { STORE_HREF } from "../../panel/shell/model";
 import { tolerate } from "../../panel/shell/data";
 import { PageHeader } from "../../panel/shell/PageHeader";
 import { UI_LOCALE, formatNumber, texts } from "../../i18n";
@@ -98,6 +100,9 @@ export default async function CollectionPage({ params, searchParams }: Props) {
         redirect("/admin/pages");
     }
     const collection = await readableCollection(name);
+    // İlk mağaza sürümünün siparişleri mağaza kurulunca aktarılmıştır ve artık kaynak değildir (API §24.11): liste
+    // mağazanın siparişleridir. Kurulu olduğu bilinmiyorsa (rolün mağaza izni yok) eski liste görünmeye devam eder
+    if (isStoreOrders(collection) && (await storeSetUp()) === true) redirect(STORE_HREF.orders);
     const base = `/admin/content/${collection.name}`;
     if (collection.kind === "single") redirect(`${base}/${SINGLE}`);
     const view = viewOf(collection.name);

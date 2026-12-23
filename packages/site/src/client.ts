@@ -1,7 +1,12 @@
 import { PeraflyError, type Problem } from "./errors";
 import type {
-    Analytics, AnalyticsRange, CheckoutInput, CheckoutResult, Collection, ContentRecord, Fields, Filter, Grants, Invitation, ListQuery, Page, Revision,
-    RevisionDetail, Role, Session, SiteUser, StorageObject, StoragePage, StoreOrder, StoreSettings
+    Analytics, AnalyticsRange, AssistantConnections, CatalogProduct, CatalogProductQuery, CheckoutInput, CheckoutResult, Collection, ConnectedExtension,
+    ContentRecord, Extension, ExtensionActionResult, ExtensionDelivery, Fields, Filter, Grants, Invitation, ListQuery, Page, Revision, RevisionDetail,
+    Role, Session, SiteUser, StorageObject, StoragePage, Storefront, StoreBulkInput, StoreBulkResult, StoreCancelInput, StoreCategory, StoreCategoryInput,
+    StoreCustomer, StoreCustomerInput, StoreCustomerQuery, StoreDiscount, StoreDiscountInput, StoreDiscountQuery, StoreExport, StoreFulfillInput,
+    StoreImportInput, StoreImportResult, StoreList, StoreOrder, StoreOrderExportInput, StoreOrderQuery, StoreOrderView, StoreProduct,
+    StoreProductExportInput, StoreProductInput, StoreProductQuery, StoreQuote, StoreQuoteRequest, StoreRefundInput, StoreSettings, StoreSettingsInput,
+    StoreSetupResult, StoreStockInput, StoreSummary, StoreTag
 } from "./types";
 
 export const DEFAULT_API_URL = "https://api.perafly.com";
@@ -21,6 +26,8 @@ export interface RequestContext {
     path: string;
     /** Set on record and schema requests */
     collection?: string;
+    /** Set on the storefront's catalogue reads (storefront, products, categories): published data that may be cached */
+    catalog?: boolean;
     /** The request reads the draft view */
     draft: boolean;
 }
@@ -59,14 +66,23 @@ export interface WriteOptions {
     init?: FetchInit;
 }
 
+type Query = Record<string, string | number | boolean | string[] | undefined>;
+
 interface CallOptions {
-    query?: Record<string, string | number | boolean | undefined>;
+    query?: Query;
     body?: unknown;
     /** `false`: send no credential (login and the password endpoints) */
     auth?: boolean;
     collection?: string;
+    catalog?: boolean;
     draft?: boolean;
     init?: FetchInit;
+}
+
+/** Refund and the cancel of a paid order: the same key returns the first result instead of doing it twice */
+export interface IdempotencyOptions {
+    /** 8–128 characters; one per refund or cancel the person asked for, kept across retries */
+    idempotencyKey: string;
 }
 
 export interface CollectionClient<T = Fields> {
@@ -139,19 +155,107 @@ export interface PeraflyClient {
     analytics(options?: { range?: AnalyticsRange }): Promise<Analytics>;
     /** The store (backend docs/API.md §24) */
     readonly store: {
+        /** What the storefront needs for cart and checkout: currency, payments ready, pickup, checkout fields, cart behaviour, paths */
+        storefront(): Promise<Storefront>;
+        /** Products on sale, with the project key. No stock counts: each variant says whether it is available */
+        readonly products: {
+            list(query?: CatalogProductQuery): Promise<StoreList<CatalogProduct>>;
+            /** One product on sale, by id or slug; `null` when there is none (hidden, deleted or never existed) */
+            get(idOrSlug: string): Promise<CatalogProduct | null>;
+        };
+        /** Categories with the number of products on sale in each */
+        categories(): Promise<StoreCategory[]>;
+        /** Prices a cart without placing an order: line problems, the discount, shipping options, tax and total. Nothing is reserved */
+        quote(input: StoreQuoteRequest): Promise<StoreQuote>;
         /**
          * Places an order from the browser with the publishable key and returns the payment page. Prices, discount and
-         * shipping are worked out on the server; stock is held for 30 minutes
+         * shipping are worked out on the server; stock is held until the payment session ends
          */
         checkout(input: CheckoutInput): Promise<CheckoutResult>;
-        /** The order for the thank-you page; `token` is the view token from `checkout` (or the return address) */
-        order(id: string, token: string): Promise<StoreOrder>;
+        /** The order for the thank-you page; `token` is the view token from `checkout` (or the return address). Sends no credential */
+        order(id: string, token: string): Promise<StoreOrderView>;
+        /** Turns the store on: default settings and a `store-manager` site role. Safe to repeat */
+        setup(): Promise<StoreSetupResult>;
         /** Store settings (never the payment key): a site session or a team key */
         settings(): Promise<StoreSettings>;
-        /** Changes currency, shipping, the order email or the return paths: a team key, or a session with the `users` permission */
-        updateSettings(changes: { currency?: StoreSettings["currency"]; shipping?: StoreSettings["shipping"]; orderEmail?: string | null; successPath?: string; cancelPath?: string }): Promise<StoreSettings>;
-        /** Marks a paid order as shipped and emails the customer (unless `notify: false`) */
-        fulfill(id: string, input?: { carrier?: string; trackingNumber?: string; trackingUrl?: string; notify?: boolean }): Promise<StoreOrder>;
+        /** Each group sent replaces that group whole: a team key, or a session with the store settings permission */
+        updateSettings(changes: StoreSettingsInput): Promise<StoreSettings>;
+        /** Ships a paid order (or some lines) and emails the customer unless `notify: false`. The same as `admin.orders.fulfill` */
+        fulfill(id: string, input?: StoreFulfillInput): Promise<StoreOrder>;
+        /** The panel's side: a team key, or a site session whose role has the store permissions */
+        readonly admin: {
+            summary(): Promise<StoreSummary>;
+            readonly products: {
+                list(query?: StoreProductQuery): Promise<StoreList<StoreProduct>>;
+                get(id: string): Promise<StoreProduct>;
+                create(input: StoreProductInput): Promise<StoreProduct>;
+                /** Only the fields sent change; `variants`, when sent, is the whole list. Never writes stock */
+                update(id: string, changes: StoreProductInput): Promise<StoreProduct>;
+                delete(id: string): Promise<void>;
+                /** A hidden copy: new slug, no SKU or barcode, stock 0 where it is tracked */
+                duplicate(id: string): Promise<StoreProduct>;
+                /** Changes a variant's stock without racing orders; `expected` makes `set` conditional (`store_stock_conflict`) */
+                adjustStock(id: string, input: StoreStockInput): Promise<StoreProduct>;
+                bulk(input: StoreBulkInput): Promise<StoreBulkResult>;
+                import(input: StoreImportInput): Promise<StoreImportResult>;
+                export(input?: StoreProductExportInput): Promise<StoreExport>;
+            };
+            readonly categories: {
+                list(): Promise<StoreCategory[]>;
+                create(input: StoreCategoryInput): Promise<StoreCategory>;
+                update(id: string, changes: StoreCategoryInput): Promise<StoreCategory>;
+                /** Products and discounts lose it; its subcategories move up one level */
+                delete(id: string): Promise<void>;
+            };
+            /** Tags in use, with the number of products carrying each */
+            tags(): Promise<StoreTag[]>;
+            readonly discounts: {
+                list(query?: StoreDiscountQuery): Promise<StoreList<StoreDiscount>>;
+                get(id: string): Promise<StoreDiscount>;
+                create(input: StoreDiscountInput): Promise<StoreDiscount>;
+                update(id: string, changes: StoreDiscountInput): Promise<StoreDiscount>;
+                delete(id: string): Promise<void>;
+            };
+            readonly customers: {
+                list(query?: StoreCustomerQuery): Promise<StoreList<StoreCustomer>>;
+                get(id: string): Promise<StoreCustomer>;
+                update(id: string, changes: StoreCustomerInput): Promise<StoreCustomer>;
+            };
+            readonly orders: {
+                /** Without `view` or `status` only paid orders are listed */
+                list(query?: StoreOrderQuery): Promise<StoreList<StoreOrder>>;
+                /** The whole order: customer, addresses, fulfilments, refunds and the timeline */
+                get(id: string): Promise<StoreOrder>;
+                fulfill(id: string, input?: StoreFulfillInput): Promise<StoreOrder>;
+                /** Unpaid: closes the payment and restocks. Paid and not shipped: refunds in full first (needs `idempotencyKey` and the refunds permission) */
+                cancel(id: string, input?: StoreCancelInput, options?: Partial<IdempotencyOptions>): Promise<StoreOrder>;
+                /** A person's job with the refunds permission; the refund is `pending` until Efespay confirms it */
+                refund(id: string, input: StoreRefundInput, options: IdempotencyOptions): Promise<StoreOrder>;
+                /** An internal note on the timeline; the customer never sees it */
+                note(id: string, text: string): Promise<StoreOrder>;
+                /** Carries customer details: needs the orders and customers permissions and the plan's data export */
+                export(input?: StoreOrderExportInput): Promise<StoreExport>;
+            };
+        };
+    };
+    /** First-party extensions (backend docs/API.md §25). Connecting, disconnecting and actions need the `users` permission */
+    readonly extensions: {
+        list(): Promise<Extension[]>;
+        get(slug: string): Promise<Extension>;
+        /** Connects or changes the settings. A secret, when one is created, is returned only here */
+        connect(slug: string, settings?: Record<string, unknown>): Promise<ConnectedExtension>;
+        disconnect(slug: string): Promise<void>;
+        /** `test` or `rotate-secret` */
+        action(slug: string, action: string): Promise<ExtensionActionResult>;
+        /** Deliveries of an extension that sends events (`hasDeliveries`), newest first; kept for 30 days */
+        deliveries(slug: string, query?: { limit?: number; offset?: number }): Promise<StoreList<ExtensionDelivery>>;
+    };
+    /** AI assistants connected to the site over MCP (backend docs/API.md §26) */
+    readonly assistant: {
+        /** The site's MCP address and the connections: one's own, or all of them with the `users` permission */
+        connections(): Promise<AssistantConnections>;
+        /** Its tokens stop working at once */
+        revoke(id: string): Promise<void>;
     };
     readonly roles: {
         list(): Promise<Role[]>;
@@ -173,7 +277,7 @@ export interface PeraflyClient {
     /** The same project and settings with another site session token */
     withToken(token: TokenSource): PeraflyClient;
     /** Any other endpoint under `/v1/projects/{project}` */
-    request<R = unknown>(method: Method, path: string, options?: { query?: Record<string, string | number | boolean | undefined>; body?: unknown; init?: FetchInit }): Promise<R>;
+    request<R = unknown>(method: Method, path: string, options?: { query?: Query; body?: unknown; init?: FetchInit }): Promise<R>;
 }
 
 const segment = (value: string, what: string): string => {
@@ -197,8 +301,12 @@ const filterEntries = (filter: Record<string, Filter> | undefined): [string, str
     return out;
 };
 
-const toQuery = (entries: [string, string | number | boolean | undefined][]): string => {
-    const parts = entries.filter(([, value]) => value !== undefined && value !== "").map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
+/** A list (a multi-value filter) is sent comma-separated; an empty one is left out */
+const toQuery = (entries: [string, string | number | boolean | string[] | undefined][]): string => {
+    const parts = entries
+        .map(([key, value]): [string, string | number | boolean | undefined] => [key, Array.isArray(value) ? value.join(",") : value])
+        .filter(([, value]) => value !== undefined && value !== "")
+        .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
     return parts.length ? `?${parts.join("&")}` : "";
 };
 
@@ -273,7 +381,7 @@ export const createClient = (options: ClientOptions): PeraflyClient => {
 
     const call = async <R>(method: Method, path: string, o: CallOptions = {}): Promise<R> => {
         const draft = o.draft === true;
-        const context: RequestContext = { method, path, draft, ...(o.collection ? { collection: o.collection } : {}) };
+        const context: RequestContext = { method, path, draft, ...(o.collection ? { collection: o.collection } : {}), ...(o.catalog ? { catalog: true } : {}) };
         const shared = typeof options.init === "function" ? options.init(context) : options.init;
         const headers = new Headers(shared?.headers);
         new Headers(o.init?.headers).forEach((value, name) => headers.set(name, value));
@@ -301,6 +409,11 @@ export const createClient = (options: ClientOptions): PeraflyClient => {
     const draftOf = (o: ReadOptions | undefined) => o?.draft ?? draftDefault;
     const missing = (error: unknown): null => {
         if (error instanceof PeraflyError && error.code === "record_not_found") return null;
+        throw error;
+    };
+    /** A storefront read of one thing that is not there: 404 `not_found`. Any other answer (store not set up, no access) is still an error */
+    const notFound = (error: unknown): null => {
+        if (error instanceof PeraflyError && error.status === 404 && error.code === "not_found") return null;
         throw error;
     };
 
@@ -367,8 +480,26 @@ export const createClient = (options: ClientOptions): PeraflyClient => {
         };
     };
 
-    // Sessions, users and roles are never cached by a framework's fetch cache
+    // Sessions, users, roles and the store's own side are never cached by a framework's fetch cache
     const fresh: FetchInit = { cache: "no-store" };
+
+    /** `Idempotency-Key` for refunds and paid cancels; the header is left out when there is no key */
+    const idempotent = (key: string | undefined, required: boolean): FetchInit => {
+        if (key === undefined && !required) return fresh;
+        if (typeof key !== "string" || key.length < 8 || key.length > 128) throw new TypeError("@perafly/site: idempotencyKey must be 8–128 characters");
+        return { ...fresh, headers: { "Idempotency-Key": key } };
+    };
+
+    const orderPath = (id: string, tail = "") => `/store/orders/${segment(id, "order")}${tail}`;
+    const storeOrders: PeraflyClient["store"]["admin"]["orders"] = {
+        list: (query = {}) => call("GET", "/store/orders", { query: { ...query }, init: fresh }),
+        get: (id) => call("GET", orderPath(id, "/details"), { init: fresh }),
+        fulfill: (id, input = {}) => call("POST", orderPath(id, "/fulfill"), { body: input, init: fresh }),
+        cancel: async (id, input = {}, o = {}) => call("POST", orderPath(id, "/cancel"), { body: input, init: idempotent(o.idempotencyKey, false) }),
+        refund: async (id, input, o) => call("POST", orderPath(id, "/refund"), { body: input ?? {}, init: idempotent(o?.idempotencyKey, true) }),
+        note: (id, text) => call("POST", orderPath(id, "/notes"), { body: { text }, init: fresh }),
+        export: (input = {}) => call("POST", "/store/orders/export", { body: input, init: fresh })
+    };
 
     return {
         project: options.project,
@@ -398,11 +529,66 @@ export const createClient = (options: ClientOptions): PeraflyClient => {
         },
         analytics: (o = {}) => call("GET", "/analytics", { query: o.range ? { range: o.range } : {}, init: fresh }),
         store: {
+            storefront: () => call("GET", "/store/storefront", { catalog: true }),
+            products: {
+                list: (query = {}) => call("GET", "/store/catalog/products", { query: { ...query }, catalog: true }),
+                get: (idOrSlug) => call<CatalogProduct>("GET", `/store/catalog/products/${segment(idOrSlug, "product")}`, { catalog: true }).catch(notFound)
+            },
+            categories: async () => (await call<{ data: StoreCategory[] }>("GET", "/store/catalog/categories", { catalog: true })).data,
+            quote: (input) => call("POST", "/store/quote", { body: input, init: fresh }),
             checkout: (input) => call("POST", "/store/checkout", { body: input, init: fresh }),
             order: (id, token) => call("GET", `/store/orders/${segment(id, "order")}`, { query: { token }, auth: false, init: fresh }),
+            setup: () => call("POST", "/store/setup", { init: fresh }),
             settings: () => call("GET", "/store/settings", { init: fresh }),
             updateSettings: (changes) => call("PATCH", "/store/settings", { body: changes, init: fresh }),
-            fulfill: (id, input = {}) => call("POST", `/store/orders/${segment(id, "order")}/fulfill`, { body: input, init: fresh })
+            fulfill: (id, input = {}) => storeOrders.fulfill(id, input),
+            admin: {
+                summary: () => call("GET", "/store/summary", { init: fresh }),
+                products: {
+                    list: (query = {}) => call("GET", "/store/products", { query: { ...query }, init: fresh }),
+                    get: (id) => call("GET", `/store/products/${segment(id, "product")}`, { init: fresh }),
+                    create: (input) => call("POST", "/store/products", { body: input, init: fresh }),
+                    update: (id, changes) => call("PATCH", `/store/products/${segment(id, "product")}`, { body: changes, init: fresh }),
+                    delete: (id) => call("DELETE", `/store/products/${segment(id, "product")}`, { init: fresh }),
+                    duplicate: (id) => call("POST", `/store/products/${segment(id, "product")}/duplicate`, { init: fresh }),
+                    adjustStock: (id, input) => call("POST", `/store/products/${segment(id, "product")}/stock`, { body: input, init: fresh }),
+                    bulk: (input) => call("POST", "/store/products/bulk", { body: input, init: fresh }),
+                    import: (input) => call("POST", "/store/products/import", { body: input, init: fresh }),
+                    export: (input = {}) => call("POST", "/store/products/export", { body: input, init: fresh })
+                },
+                categories: {
+                    list: async () => (await call<{ data: StoreCategory[] }>("GET", "/store/categories", { init: fresh })).data,
+                    create: (input) => call("POST", "/store/categories", { body: input, init: fresh }),
+                    update: (id, changes) => call("PATCH", `/store/categories/${segment(id, "category")}`, { body: changes, init: fresh }),
+                    delete: (id) => call("DELETE", `/store/categories/${segment(id, "category")}`, { init: fresh })
+                },
+                tags: async () => (await call<{ data: StoreTag[] }>("GET", "/store/tags", { init: fresh })).data,
+                discounts: {
+                    list: (query = {}) => call("GET", "/store/discounts", { query: { ...query }, init: fresh }),
+                    get: (id) => call("GET", `/store/discounts/${segment(id, "discount")}`, { init: fresh }),
+                    create: (input) => call("POST", "/store/discounts", { body: input, init: fresh }),
+                    update: (id, changes) => call("PATCH", `/store/discounts/${segment(id, "discount")}`, { body: changes, init: fresh }),
+                    delete: (id) => call("DELETE", `/store/discounts/${segment(id, "discount")}`, { init: fresh })
+                },
+                customers: {
+                    list: (query = {}) => call("GET", "/store/customers", { query: { ...query }, init: fresh }),
+                    get: (id) => call("GET", `/store/customers/${segment(id, "customer")}`, { init: fresh }),
+                    update: (id, changes) => call("PATCH", `/store/customers/${segment(id, "customer")}`, { body: changes, init: fresh })
+                },
+                orders: storeOrders
+            }
+        },
+        extensions: {
+            list: async () => (await call<{ data: Extension[] }>("GET", "/extensions", { init: fresh })).data,
+            get: (slug) => call("GET", `/extensions/${segment(slug, "extension")}`, { init: fresh }),
+            connect: (slug, settings) => call("PUT", `/extensions/${segment(slug, "extension")}`, { body: settings === undefined ? {} : { settings }, init: fresh }),
+            disconnect: (slug) => call("DELETE", `/extensions/${segment(slug, "extension")}`, { init: fresh }),
+            action: (slug, action) => call("POST", `/extensions/${segment(slug, "extension")}/actions/${segment(action, "action")}`, { init: fresh }),
+            deliveries: (slug, query = {}) => call("GET", `/extensions/${segment(slug, "extension")}/deliveries`, { query: { ...query }, init: fresh })
+        },
+        assistant: {
+            connections: () => call("GET", "/assistant/connections", { init: fresh }),
+            revoke: (id) => call("DELETE", `/assistant/connections/${segment(id, "connection")}`, { init: fresh })
         },
         roles: {
             list: async () => (await call<{ data: Role[] }>("GET", "/roles", { init: fresh })).data,

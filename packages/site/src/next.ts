@@ -17,6 +17,12 @@ const BYPASS_COOKIE = "__prerender_bypass";
 export const CONTENT_TAG = "perafly";
 /** Tag on every cached read of one collection; the change hook revalidates it */
 export const collectionTag = (collection: string): string => `${CONTENT_TAG}:${collection}`;
+/**
+ * Tag on every cached catalogue read (`store.storefront`, `store.products`, `store.categories`). No store change hook
+ * exists yet: stock and price changes reach a cached page within `revalidate`, or call `revalidateTag(STORE_TAG)`
+ * yourself. Quote and checkout always read live data
+ */
+export const STORE_TAG = `${CONTENT_TAG}:store`;
 
 const SITE_TOKEN = /^pfu_[0-9A-Za-z]{40}$/;
 
@@ -30,16 +36,18 @@ export interface ServerClientOptions {
     /** Default `PERAFLY_API_URL`, then `https://api.perafly.com` */
     baseUrl?: string;
     /**
-     * How long published content may be served from Next's cache when no change hook arrives, in seconds. `false`
+     * How long published content and the store's catalogue may be served from Next's cache when no change hook arrives, in seconds. `false`
      * keeps it until the hook revalidates it; `0` never caches. Default 60.
      */
     revalidate?: number | false;
 }
 
 const cacheInit = (request: RequestContext, revalidate: number | false): FetchInit | undefined => {
-    if (request.method !== "GET" || !request.collection || request.draft) return undefined;
+    if (request.method !== "GET" || request.draft) return undefined;
+    const tag = request.catalog ? STORE_TAG : request.collection ? collectionTag(request.collection) : undefined;
+    if (!tag) return undefined;
     if (revalidate === 0) return { cache: "no-store" };
-    return { next: { tags: [CONTENT_TAG, collectionTag(request.collection)], revalidate } };
+    return { next: { tags: [CONTENT_TAG, tag], revalidate } };
 };
 
 /** The preview token, when Draft Mode is on. Cookies are read only then, so static pages stay static */
@@ -76,7 +84,8 @@ const previewFetch = (key: string | undefined): typeof fetch => async (input, in
  * const home = await perafly.single<Home>("home").get();
  * ```
  *
- * Normally it reads published content with the project key and tags the reads for the change hook. While Draft Mode
+ * Normally it reads published content with the project key and tags the reads for the change hook; the store's
+ * catalogue reads are tagged `STORE_TAG`. While Draft Mode
  * is on (opened by `previewHandler`) it reads drafts with the visitor's preview token and caches nothing;
  * `perafly.draft` tells which.
  */

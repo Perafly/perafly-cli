@@ -4,7 +4,6 @@ import { UI_FONT_CSS } from "../../editor/font";
 import { loadPages } from "../../pages/admin";
 import { builderEnabled } from "../../pages/enabled";
 import { loadPending } from "../../panel/lib/home";
-import { readableCollections } from "../../panel/lib/load";
 import { requireSession } from "../../panel/lib/session";
 import { adminNav } from "../../panel/lib/site";
 import { accessOf, tolerate } from "../../panel/shell/data";
@@ -28,20 +27,19 @@ export const metadata: Metadata = { title: { default: T.panel, template: `%s · 
  * çizilmez, erişim için ona güvenilmez.
  *
  * Kenar çubuğunda ne görüneceği rolün izinlerine göredir (bölümler `adminNav()`, bekleyenler `loadPending()`, arama
- * için sitenin sayfaları `loadPages()`, Ölçüm rolün `analytics` izniyle); neye izin verildiğini API denetler. Bu
+ * için sitenin sayfaları `loadPages()`, Ölçüm rolün `analytics` izniyle, Mağaza rolün mağaza izinleriyle); neye izin verildiğini API denetler. Bu
  * özetlerden biri okunamazsa o parça boş kalır: çerçeve bir sayı ya da liste yüzünden açılmaz olmaz.
  */
 export default async function PanelLayout({ children }: { children: ReactNode }) {
     const { session } = await requireSession();
-    const [nav, waiting, pages, collections] = await Promise.all([
+    const [nav, waiting, pages] = await Promise.all([
         tolerate(adminNav(), null),
         tolerate(loadPending(), []),
         // Düzenleyici kapalıysa sayfalar aramada çıkmaz: açılacakları ekran yoktur
         builderEnabled() ? tolerate(loadPages(), null) : Promise.resolve(null),
-        // Bölümler de bunu okur: istek başına bir kez sorulur
-        tolerate(readableCollections(), []),
     ]);
-    const access = accessOf(session.grants, collections);
+    // Mağaza rolün mağaza izinleriyle görünür (../../panel/lib/storeAccess.ts): bunun için API'ye gidilmez
+    const access = accessOf(session.grants);
     const name = session.user?.name.trim() ?? "";
     const email = session.user?.email ?? "";
     return (

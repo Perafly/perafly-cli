@@ -31,15 +31,21 @@ export const HIDDEN_OPERATIONS = new Set([
     "rotatePublishableKey", "createSecretKey", "revokeSecretKey", "setEnvVar", "deleteEnvVar", "createSftpAccount", "revokeSftpAccount", "deleteCollection",
     "exportCollection", "createStorageUpload", "uploadStorageFile", "downloadStorageFile",
     // Depo bağlamak ve çataldan gelen kodu (projenin ortam değişkenleriyle) derletmek kişinin kararıdır (backend
-    // docs/API.md §21.1); barındırılan MCP ile aynı
-    "setProjectGit", "disconnectProjectGit", "approveGitBuild",
+    // docs/API.md §21.1); barındırılan MCP ile aynı. Depo açmak ve depoya şimdi yazmak (§21.8) da kişinin işidir
+    "setProjectGit", "disconnectProjectGit", "approveGitBuild", "createGitRepository", "syncProjectGit",
     // Site oturumu site kullanıcısının kimliğidir (takım kimliğiyle çağrılmaz); kişi eklemek, rol vermek ve belirteç
     // üretmek kişinin kararıdır (backend docs/API.md §23.5–§23.7); barındırılan MCP ile aynı
     "siteLogin", "siteLogout", "getSiteSession", "updateSiteSession", "forgotSitePassword", "setSitePassword", "createPreviewSession",
     "createSiteUser", "updateSiteUser", "deleteSiteUser", "createSitePasswordLink", "createSiteRole", "updateSiteRole", "deleteSiteRole",
     // Mağaza (backend docs/API.md §24): ödeme anahtarını bağlamak kişinin kararıdır; sipariş ve sipariş görünümü sitenin
     // tarayıcısınındır (yayınlanabilir anahtar, görüntüleme belirteci). Barındırılan MCP ile aynı
-    "connectStoreEfespay", "disconnectStoreEfespay", "storeCheckout", "getStoreOrder"
+    "connectStoreEfespay", "disconnectStoreEfespay", "storeCheckout", "getStoreOrder",
+    // Ticaret modülü (backend docs/API.md §24–§26). Vitrin ve sepet fiyatı sitenin kendi anahtarınındır; iade, sipariş
+    // dışa aktarma (müşteri bilgisi taşır) ve uzantı bağlamak kişinin kararıdır; asistan bağlantıları kimliktir.
+    // Barındırılan MCP ile aynı (app/mcp/hosted.ts)
+    "getStorefront", "listCatalogProducts", "getCatalogProduct", "listCatalogCategories", "quoteStoreCart",
+    "refundStoreOrder", "exportStoreOrders", "connectExtension", "disconnectExtension", "runExtensionAction",
+    "listAssistantConnections", "revokeAssistantConnection"
 ]);
 
 /** İşlem → gereken izin; `null` her kimlik görür. Listede olmayan işlem araç olmaz. */
@@ -69,7 +75,18 @@ export const OPERATION_PERMISSION: Record<string, string | null> = {
     // Mağaza ve ölçüm (backend docs/API.md §24, §23.10): ajan mağazayı kurar, ayarları okur ve değiştirir, ödenmiş siparişi
     // kargoya verir, sitenin trafik özetini okur. Barındırılan MCP ile aynı (app/mcp/hosted.ts)
     setupStore: "projects.write", getStoreSettings: "projects.read", updateStoreSettings: "projects.write", fulfillStoreOrder: "projects.write",
-    getSiteAnalytics: "usage.read"
+    getSiteAnalytics: "usage.read",
+    // Ticaret modülü (backend docs/API.md §24–§25): ajan dükkânı kurar; ürünleri, kategorileri, stoğu ve indirimleri
+    // yazar, siparişi kargoya verir, not düşer, ödenmemiş siparişi iptal eder (ödenmişi sunucu 403 ile reddeder).
+    // Barındırılan MCP ile aynı (app/mcp/hosted.ts)
+    getStoreSummary: "projects.read", listStoreProducts: "projects.read", getStoreProduct: "projects.read", listStoreCategories: "projects.read",
+    listStoreTags: "projects.read", listStoreDiscounts: "projects.read", getStoreDiscount: "projects.read", listStoreCustomers: "projects.read",
+    getStoreCustomer: "projects.read", listStoreOrders: "projects.read", getStoreOrderDetails: "projects.read", exportStoreProducts: "projects.read",
+    listExtensions: "projects.read", getExtension: "projects.read", listExtensionDeliveries: "projects.read",
+    createStoreProduct: "projects.write", updateStoreProduct: "projects.write", deleteStoreProduct: "projects.write", duplicateStoreProduct: "projects.write",
+    adjustStoreStock: "projects.write", bulkStoreProducts: "projects.write", importStoreProducts: "projects.write", createStoreCategory: "projects.write",
+    updateStoreCategory: "projects.write", deleteStoreCategory: "projects.write", createStoreDiscount: "projects.write", updateStoreDiscount: "projects.write",
+    deleteStoreDiscount: "projects.write", updateStoreCustomer: "projects.write", cancelStoreOrder: "projects.write", addStoreOrderNote: "projects.write"
 };
 
 const resolveRefs = (schema: any, components: any, depth = 0): any => {
@@ -136,5 +153,6 @@ export const AGENT_RULES = [
     "Publishing over the live version or promoting with an agent login needs a teammate's approval: you get approval_required with an execution id and approvalUrl. Tell the user the URL, then call resume_execution. Never start a second action instead of the waiting one.",
     "Prefer target: preview while iterating; the version URL shows it without changing the live site.",
     "Given a Perafly address (live, version, branch preview, custom domain or storage file), call lookupUrl to find its project. For how-to questions and error codes, call searchDocs before guessing.",
+    "In a store, money is an integer in minor units (kuruş, cents): 24900 is 249.00. Change stock with adjustStoreStock, never with updateStoreProduct. Refunds, cancelling a paid order, exporting orders, connecting payments and connecting extensions are the user's to do: tell them the perafly command instead of trying.",
     "Never add --yes or other confirmations on the user's behalf. You can't delete projects, manage keys, billing or members."
 ].join("\n");

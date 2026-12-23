@@ -13,6 +13,11 @@ export interface FormState {
     notice?: string;
     /** Kişinin yazdıkları: hatadan sonra form onları yeniden gösterir. Parola ya da belirteç hiçbir zaman buraya girmez */
     values?: Record<string, string>;
+    /**
+     * Bir kez gösterilen sır (uzantının imza sırrı; ../../actions/storeExtensions.ts). Yalnız o cevapta durur: `values`'a,
+     * adrese ya da kayda yazılmaz; bir sonraki cevapla kaybolur
+     */
+    secret?: string;
 }
 
 export const IDLE: FormState = {};

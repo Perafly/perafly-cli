@@ -169,7 +169,19 @@ export const requireConfirmation = async (output: Output, opts: { yes?: boolean;
     if (opts.yes || yesFromEnv(opts.env)) return;
     if (output.interactive && (await output.confirm(question))) return;
     if (output.interactive) throw new CliError("cancelled", "Cancelled", { exitCode: 130 });
-    throw new CliError("confirmation_required", `${question.replace(/\?$/, "")} needs confirmation. Run again with --yes.`, { exitCode: 2, recovery });
+    throw new CliError("confirmation_required", confirmationMessage(question), { exitCode: 2, recovery });
+};
+
+/**
+ * Sorudan hata iletisi. Sorular "Ne yapılsın? Sonucu" biçimindedir; sonuç ayrı cümle olur:
+ * "Make X public? Anyone with the address can open it" → "Make X public needs confirmation. Anyone with the address
+ * can open it. Run again with --yes."
+ */
+export const confirmationMessage = (question: string): string => {
+    const at = question.indexOf("? ");
+    const ask = (at === -1 ? question : question.slice(0, at)).replace(/\?$/, "");
+    const consequence = at === -1 ? "" : question.slice(at + 2).trim().replace(/[.?]$/, "");
+    return `${ask} needs confirmation.${consequence ? ` ${consequence}.` : ""} Run again with --yes.`;
 };
 
 /** Tablo: sütunları en uzun değere göre hizalar (insan kipi) */

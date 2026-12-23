@@ -1,0 +1,219 @@
+/*
+ * Mağaza ayarları sayfalarının parçaları (../../../next/settings/store/*): anahtar görünüşlü onay kutusu, seçenek
+ * düğmeleri, çok satırlı yazı, satırlı tablolar (ağırlık dilimleri, ülke oranları), salt okunur bilgi satırları ve türe
+ * göre görünen alanlar. Renkler ve ölçüler arayüz takımının belirteçleridir (../../../editor/shell/ui.css).
+ *
+ * Türe göre görünen alanlar (`pfss-when-*`) `:has()` ile gizlenir: tarayıcı onu bilmiyorsa ya da sayfa JavaScript'siz
+ * açıldıysa bütün alanlar görünür ve form yine çalışır (işlem seçilen türün alanlarını okur).
+ */
+
+/* ─── Anahtar ─── */
+
+.pfss-check {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pfss-check.is-toggle .pfc-check {
+  justify-content: space-between;
+  flex-direction: row-reverse;
+}
+
+/*
+ * Anahtar gerçek bir onay kutusudur ve onay satırının içindedir; seçici kutunun türünü de taşır ki satırın kutu ölçüsü
+ * (../../styles/fields.css `.pfc-check input[type="checkbox"]`, 16 piksel) anahtarı kareye sıkıştırmasın.
+ */
+.pfs input[type="checkbox"].pfss-switch {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  border-radius: 999px;
+  background: rgb(104 104 104);
+  appearance: none;
+  cursor: pointer;
+  transition: background var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs input[type="checkbox"].pfss-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--pfs-white);
+  transition: transform var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfs input[type="checkbox"].pfss-switch:checked {
+  background: var(--pfs-ink);
+}
+
+.pfs input[type="checkbox"].pfss-switch:checked::after {
+  transform: translateX(14px);
+}
+
+.pfs input[type="checkbox"].pfss-switch:focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 2px;
+}
+
+.pfs input[type="checkbox"].pfss-switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ─── Seçenek düğmeleri ─── */
+
+.pfss-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pfss-choice > legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.pfss-choice-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.pfss-choice-row input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--pfs-ink);
+  cursor: pointer;
+}
+
+.pfss-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* ─── Çok satırlı yazı ─── */
+
+/* Çerçeve ve iç boşluk paylaşılan alanın `pfs-field-multi` kuralındadır (editor/shell/ui.css); burada yalnız en az boy */
+.pfs .pfs-field.pfss-area textarea {
+  min-height: 60px;
+  line-height: 20px;
+}
+
+/* ─── Satırlı tablo (ağırlık dilimleri, ülke oranları) ─── */
+
+.pfss-grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pfss-grid th {
+  padding: 0 8px 6px 0;
+  color: var(--pfs-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: start;
+}
+
+.pfss-grid td {
+  padding: 0 8px 8px 0;
+  vertical-align: top;
+}
+
+.pfss-grid th:last-child,
+.pfss-grid td:last-child {
+  padding-right: 0;
+}
+
+/* ─── Bilgi satırları ve durum ─── */
+
+.pfss-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pfss-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(160 160 160);
+}
+
+.pfss-dot.is-on {
+  background: var(--pfs-green);
+}
+
+.pfss-steps {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.pfss-table-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.pfss-done {
+  margin-bottom: 16px;
+}
+
+/* ─── Türe göre görünen alanlar ─── */
+
+.pfss-kinds:has(input[name="kind"]:checked:not([value="flat"])) .pfss-when-flat,
+.pfss-kinds:has(input[name="kind"]:checked:not([value="weight"])) .pfss-when-weight,
+.pfss-kinds:has(input[name="kind"][value="free"]:checked) .pfss-when-paid,
+.pfss-kinds:has(select[name="type"] option:checked:not([value="select"])) .pfss-when-select,
+.pfss-kinds:has(input[name="minEnabled"]:not(:checked)) .pfss-when-min,
+.pfss-kinds:has(input[name="newsletter.enabled"]:not(:checked)) .pfss-when-newsletter,
+.pfss-kinds:has(input[name="pickup.enabled"]:not(:checked)) .pfss-when-pickup {
+  display: none;
+}
+
+/* ─── Yan pencerenin alt satırı: "Sil" solda ─── */
+
+.pfss-sheet-delete {
+  margin-right: auto;
+}
+
+/* ─── Form iletisi, alt satır ve kod çipi ─── */
+
+/* Formun iletisi bölümlerin üstünde, onlarla aynı aralıkta */
+.pft-store-form > .pfc-form-msg {
+  margin: 36px 0 0;
+}
+
+.pft-store-form > .pft-form-foot {
+  margin-top: 28px;
+}
+
+/* Alanın adı, komut, anahtarın son haneleri: tek satır, eş aralıklı */
+.pft-code {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}

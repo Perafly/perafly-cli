@@ -1,0 +1,2252 @@
+/*
+ * Nilva: the shop's pages. Colours, type and spacing come from the variables in app/globals.css; change them there.
+ * Mobile first: the base rules are for phones, the media queries widen the layout.
+ */
+
+/* ─── Page chrome ─── */
+
+/* The page between the header and the footer. A plain block: each section centres itself with auto margins and keeps
+   its full width (in a flex column an auto margin would shrink a section to its content). The height keeps the footer
+   low on a short page, such as an empty cart. */
+.page {
+    min-height: 70vh;
+}
+
+.page:focus {
+    outline: none;
+}
+
+.page-alone {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: var(--margin);
+}
+
+.announcement {
+    margin: 0;
+    padding: 0.5rem var(--margin);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--step--1);
+    text-align: center;
+}
+
+.announcement a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+}
+
+.preview-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem var(--margin);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--step--1);
+}
+
+.preview-bar a {
+    color: inherit;
+    font-weight: 600;
+}
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    /* Solid: a see-through header shows the fields that scroll under it wherever the blur is not drawn */
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+}
+
+.site-header-inner {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: var(--max);
+    min-height: 4rem;
+    margin: 0 auto;
+    padding: 0.5rem var(--margin);
+}
+
+.brand {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.menu {
+    position: relative;
+}
+
+.menu-button {
+    list-style: none;
+}
+
+.menu-button::-webkit-details-marker {
+    display: none;
+}
+
+.menu-panel {
+    position: absolute;
+    left: calc(-1 * var(--margin) + 0.25rem);
+    top: calc(100% + 0.5rem);
+    width: min(20rem, calc(100vw - 1rem));
+    padding: 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.menu-panel ul {
+    display: grid;
+    gap: 0.125rem;
+}
+
+/* On a phone the header has no room for the search box: it is the first thing in the menu */
+.menu-search {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.menu-search .input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.menu-panel a {
+    display: block;
+    padding: 0.75rem 0.75rem;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.menu-panel a:hover {
+    background: var(--paper);
+}
+
+.site-nav {
+    display: none;
+}
+
+.site-nav ul {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.site-nav a {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border-radius: 999px;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.site-nav a:hover,
+.site-nav a[aria-current="page"] {
+    background: var(--paper-deep);
+}
+
+.header-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: auto;
+}
+
+.header-search {
+    display: none;
+}
+
+.header-search-input {
+    width: 14rem;
+    min-height: 2.5rem;
+    padding-block: 0.375rem;
+    border-radius: 999px;
+}
+
+.cart-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.cart-link:hover {
+    background: var(--paper-deep);
+}
+
+.cart-link-label {
+    display: none;
+}
+
+.cart-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.375rem;
+    height: 1.375rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 60rem) {
+    .menu {
+        display: none;
+    }
+
+    .site-nav {
+        display: block;
+        margin-left: 1.5rem;
+    }
+
+    .header-search {
+        display: flex;
+        align-items: center;
+        gap: 0.125rem;
+    }
+
+    .cart-link-label {
+        display: inline;
+    }
+}
+
+.site-footer {
+    margin-top: var(--section);
+    padding: clamp(2.5rem, 6vw, 4rem) var(--margin) 2rem;
+    background: var(--paper-deep);
+    border-top: 1px solid var(--line);
+    font-size: var(--step--1);
+}
+
+/* The footer's padding is the page margin, so its content is as wide as a section's: --max less the two margins */
+.footer-grid {
+    display: grid;
+    gap: 2rem;
+    max-width: calc(var(--max) - 2 * var(--margin));
+    margin: 0 auto;
+}
+
+.footer-name {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    line-height: 1.1;
+}
+
+.footer-tagline {
+    margin-top: 0.5rem;
+    color: var(--ink-soft);
+    max-width: 22rem;
+}
+
+.footer-title {
+    margin-bottom: 0.75rem;
+    font-size: var(--step--1);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+/* The contact column is not a <nav>, so the reset in globals.css does not reach its list */
+.footer-col ul {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.footer-col a {
+    color: var(--ink-soft);
+    text-decoration: none;
+}
+
+.footer-col a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+}
+
+.footer-address {
+    font-style: normal;
+    color: var(--ink-soft);
+    display: grid;
+    gap: 0.375rem;
+}
+
+.footer-social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.footer-bottom {
+    max-width: calc(var(--max) - 2 * var(--margin));
+    margin: 2.5rem auto 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+    color: var(--ink-soft);
+}
+
+@media (min-width: 40rem) {
+    .footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 60rem) {
+    .footer-grid {
+        grid-template-columns: 1.6fr repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* ─── Shared building blocks ─── */
+
+.section {
+    max-width: var(--max);
+    margin: var(--section) auto 0;
+    padding: 0 var(--margin);
+}
+
+.section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.section-head h2 {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.eyebrow {
+    color: var(--accent);
+    font-size: var(--step--1);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.lead {
+    font-size: var(--step-1);
+    color: var(--ink-soft);
+    max-width: 36rem;
+}
+
+.muted {
+    color: var(--ink-soft);
+}
+
+.block {
+    display: block;
+}
+
+/* Room for the accents of the heading below: a display heading has a tight line box, and Turkish capitals (İ, Ö, Ü)
+   reach above it */
+.breadcrumbs {
+    margin-bottom: 0.75rem;
+}
+
+.breadcrumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+}
+
+.breadcrumbs li + li::before {
+    content: "/";
+    margin-right: 0.25rem;
+    color: var(--line-strong);
+}
+
+.breadcrumbs a {
+    text-decoration: none;
+}
+
+.breadcrumbs a:hover {
+    text-decoration: underline;
+    color: var(--ink);
+}
+
+.breadcrumbs [aria-current="page"] {
+    color: var(--ink);
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.badge-sale {
+    background: var(--sale);
+    color: #fff;
+}
+
+.badge-muted {
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.badge-plain {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+}
+
+.price-now {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.price-sale {
+    color: var(--sale);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.price-was {
+    color: var(--ink-soft);
+    text-decoration: line-through;
+    font-variant-numeric: tabular-nums;
+}
+
+.notice {
+    max-width: 40rem;
+    margin: var(--section) auto;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 1.5);
+    box-shadow: var(--shadow);
+}
+
+.page-alone .notice {
+    margin: 0;
+}
+
+.notice-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-bottom: 1rem;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.notice-title {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.notice-body {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    color: var(--ink-soft);
+}
+
+.notice-body ol,
+.notice-body ul {
+    padding-left: 1.25rem;
+    display: grid;
+    gap: 0.5rem;
+}
+
+.command {
+    display: block;
+    overflow-x: auto;
+    padding: 0.625rem 0.875rem;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 8px;
+    font-family: var(--font-code);
+    font-size: 0.875rem;
+    white-space: pre;
+}
+
+.alert {
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--line-strong);
+    border-left-width: 4px;
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.alert-bad {
+    border-color: color-mix(in srgb, var(--bad) 35%, var(--paper));
+    border-left-color: var(--bad);
+    background: color-mix(in srgb, var(--bad) 6%, var(--surface));
+}
+
+.alert-warn {
+    border-color: color-mix(in srgb, var(--warn) 35%, var(--paper));
+    border-left-color: var(--warn);
+    background: color-mix(in srgb, var(--warn) 6%, var(--surface));
+}
+
+.alert-title {
+    font-weight: 600;
+}
+
+.alert-list {
+    margin-top: 0.5rem;
+    padding-left: 1.25rem;
+    display: grid;
+    gap: 0.25rem;
+    list-style: disc;
+}
+
+.alert:focus {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.empty-state {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: clamp(2.5rem, 8vw, 5rem) 1rem;
+    text-align: center;
+    background: var(--surface);
+    border: 1px dashed var(--line-strong);
+    border-radius: calc(var(--radius) * 1.5);
+}
+
+.empty-state h2,
+.empty-state h1 {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 400;
+}
+
+.empty-state p {
+    color: var(--ink-soft);
+    max-width: 30rem;
+}
+
+.empty-state-inline {
+    padding: 1rem;
+    color: var(--ink-soft);
+    text-align: center;
+}
+
+.prose {
+    max-width: 42rem;
+    line-height: 1.7;
+}
+
+.prose > * + * {
+    margin-top: 1em;
+}
+
+.prose h2,
+.prose h3 {
+    margin-top: 1.75em;
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+.prose h2 {
+    font-size: var(--step-2);
+}
+
+.prose h3 {
+    font-size: var(--step-1);
+}
+
+.prose ul,
+.prose ol {
+    padding-left: 1.25rem;
+}
+
+.prose li + li {
+    margin-top: 0.375em;
+}
+
+.prose a {
+    color: var(--accent);
+    text-underline-offset: 0.2em;
+}
+
+.prose img {
+    border-radius: var(--radius);
+}
+
+.prose blockquote {
+    padding-left: 1rem;
+    border-left: 3px solid var(--line-strong);
+    color: var(--ink-soft);
+}
+
+.spinner {
+    display: inline-block;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 999px;
+    animation: spin 0.8s linear infinite;
+    vertical-align: -0.25em;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ─── Home ─── */
+
+.hero {
+    display: grid;
+    gap: 2rem;
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: clamp(1.5rem, 5vw, 4rem) var(--margin) 0;
+    align-items: center;
+}
+
+.hero-text {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+}
+
+.hero-title {
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+}
+
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+/* The class sits on the <img> itself (components/site/Picture.tsx): the image fills its box and is cropped to it */
+.hero-image {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: calc(var(--radius) * 2);
+    background: var(--paper-deep);
+}
+
+@media (min-width: 56rem) {
+    .hero {
+        grid-template-columns: 1fr 1.1fr;
+        gap: clamp(2rem, 5vw, 5rem);
+    }
+
+    .hero-image {
+        aspect-ratio: 5 / 4;
+    }
+}
+
+.promises {
+    display: grid;
+    gap: 1rem;
+    max-width: var(--max);
+    margin: clamp(2.5rem, 6vw, 4rem) auto 0;
+    padding: 0 var(--margin);
+}
+
+.promise {
+    padding: 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.promise-title {
+    font-weight: 600;
+}
+
+.promise-text {
+    margin-top: 0.25rem;
+    color: var(--ink-soft);
+    font-size: var(--step--1);
+}
+
+@media (min-width: 40rem) {
+    .promises {
+        grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    }
+}
+
+.category-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap);
+}
+
+@media (min-width: 56rem) {
+    .category-tiles {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.category-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 10rem;
+    overflow: hidden;
+    padding: 1rem;
+    border-radius: var(--radius);
+    background: var(--paper-deep);
+    text-decoration: none;
+    isolation: isolate;
+}
+
+.category-tile-image {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 400ms var(--ease);
+}
+
+/* A category with a photo: a square tile, the name in white over a dark fade. `min-height: 0` on both shapes: with a
+   fixed ratio a minimum height becomes a minimum width, and two tiles side by side no longer fit a phone. */
+.category-tile:has(img.category-tile-image) {
+    aspect-ratio: 1;
+    min-height: 0;
+    color: #fff;
+}
+
+.category-tile:has(img.category-tile-image)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent 60%);
+}
+
+.category-tile:hover img.category-tile-image {
+    transform: scale(1.04);
+}
+
+/* A category without a photo: its initial, large and faint, behind the name */
+.category-tile:has(.category-tile-plain) {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+    border: 1px solid var(--line);
+    background: var(--accent-soft);
+    transition: background 200ms var(--ease);
+}
+
+.category-tile:has(.category-tile-plain):hover {
+    background: color-mix(in srgb, var(--accent) 16%, var(--paper));
+}
+
+.category-tile-plain {
+    display: grid;
+    place-items: start end;
+    padding: 0.25rem 1rem 0;
+    color: color-mix(in srgb, var(--accent) 16%, transparent);
+    font-family: var(--font-display);
+    font-size: clamp(4.5rem, 9vw, 7rem);
+    line-height: 1;
+    user-select: none;
+}
+
+.category-tile-name {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    line-height: 1.1;
+}
+
+.category-tile-count {
+    font-size: var(--step--1);
+    opacity: 0.8;
+}
+
+.banner {
+    display: grid;
+    overflow: hidden;
+    max-width: calc(var(--max) - 2 * var(--margin));
+    margin: var(--section) var(--margin) 0;
+    border-radius: calc(var(--radius) * 2);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+@media (min-width: calc(80rem + 6rem)) {
+    .banner {
+        margin-inline: auto;
+    }
+}
+
+.banner-text {
+    display: grid;
+    gap: 1rem;
+    align-content: center;
+    justify-items: start;
+    padding: clamp(1.75rem, 5vw, 3.5rem);
+}
+
+.banner-text h2 {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.banner-text p {
+    opacity: 0.85;
+    max-width: 30rem;
+}
+
+.banner-image {
+    width: 100%;
+    height: 100%;
+    min-height: 14rem;
+    object-fit: cover;
+}
+
+@media (min-width: 56rem) {
+    .banner:has(.banner-image) {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+/* ─── Product cards ─── */
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem var(--gap);
+}
+
+@media (min-width: 48rem) {
+    .grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 72rem) {
+    .grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.card {
+    position: relative;
+}
+
+.card-link {
+    display: grid;
+    gap: 0.75rem;
+    text-decoration: none;
+    border-radius: var(--radius);
+}
+
+.card-media {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--radius);
+    background: var(--paper-deep);
+}
+
+.card-media .badge {
+    position: absolute;
+    top: 0.625rem;
+    left: 0.625rem;
+    z-index: 2;
+}
+
+.card-image,
+.card-image-alt {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 300ms var(--ease), transform 500ms var(--ease);
+}
+
+.card-image-alt {
+    opacity: 0;
+}
+
+.card-link:hover .card-image-alt {
+    opacity: 1;
+}
+
+.card-link:hover .card-image {
+    transform: scale(1.03);
+}
+
+.card-image-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--line-strong);
+}
+
+.card-out .card-image,
+.card-out .card-image-alt {
+    filter: grayscale(0.5);
+    opacity: 0.7;
+}
+
+.card-body {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.card-title {
+    font-size: var(--step-0);
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.card-link:hover .card-title {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.card-price {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    align-items: baseline;
+    font-size: var(--step--1);
+}
+
+/* ─── Catalogue ─── */
+
+.catalog {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: clamp(1.5rem, 4vw, 3rem) var(--margin) 0;
+}
+
+.catalog-head {
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.catalog-head h1 {
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    font-weight: 400;
+    line-height: 1.05;
+}
+
+.controls {
+    display: grid;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.controls-search,
+.controls-sort {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.controls-search .input {
+    flex: 1 1 auto;
+}
+
+.controls-label {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    white-space: nowrap;
+}
+
+.controls-sort .select {
+    width: auto;
+    min-width: 12rem;
+}
+
+/* One row from tablets up: the search on the left, sorting and the button on the right */
+@media (min-width: 48rem) {
+    .controls {
+        display: flex;
+        align-items: center;
+    }
+
+    .controls-search {
+        flex: 0 1 28rem;
+    }
+
+    .controls-sort {
+        margin-left: auto;
+    }
+}
+
+.chips-nav {
+    margin: 0 calc(-1 * var(--margin)) 1.75rem;
+    padding: 0 var(--margin);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.chips-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.chips {
+    display: flex;
+    gap: 0.5rem;
+    padding-block: 0.25rem;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.5rem;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    text-decoration: none;
+    font-size: var(--step--1);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.chip:hover {
+    border-color: var(--ink);
+}
+
+.chip[aria-current="page"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+}
+
+.chip-count {
+    opacity: 0.65;
+    font-variant-numeric: tabular-nums;
+}
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.375rem;
+    margin-top: 2.5rem;
+}
+
+.pagination ol,
+.pagination ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.page-link {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.page-link:hover {
+    border-color: var(--ink);
+}
+
+.page-link[aria-current="page"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+}
+
+.page-link-off {
+    color: var(--line-strong);
+    border-color: var(--line);
+    pointer-events: none;
+}
+
+.page-gap {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2rem;
+    height: 2.75rem;
+    color: var(--ink-soft);
+}
+
+/* ─── Product page ─── */
+
+.product-page {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 1rem var(--margin) 0;
+}
+
+.product-page > .breadcrumbs {
+    margin-bottom: 1rem;
+}
+
+/* The page already has the margin: a section inside it does not add its own */
+.product-page > .section {
+    max-width: none;
+    padding-inline: 0;
+}
+
+.product {
+    display: grid;
+    gap: 2rem;
+}
+
+@media (min-width: 56rem) {
+    .product {
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: clamp(2rem, 5vw, 4.5rem);
+        align-items: start;
+    }
+
+    .product-info {
+        position: sticky;
+        top: 5.5rem;
+    }
+}
+
+.product-info {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+}
+
+.product-title {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 400;
+    line-height: 1.08;
+    text-wrap: balance;
+}
+
+.product-subtitle {
+    color: var(--ink-soft);
+}
+
+.product-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    font-size: var(--step-2);
+}
+
+.product-price .badge {
+    align-self: center;
+}
+
+.product-tax {
+    margin-top: -0.75rem;
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+}
+
+.gallery {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.gallery-main {
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    border-radius: calc(var(--radius) * 1.5);
+    background: var(--paper-deep);
+}
+
+.gallery-main img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.gallery-empty {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 5;
+    border-radius: calc(var(--radius) * 1.5);
+    background: var(--paper-deep);
+    color: var(--line-strong);
+}
+
+.gallery-thumbs {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding: 0.25rem;
+    margin: -0.25rem;
+}
+
+.gallery-thumb {
+    flex: none;
+    width: 4.5rem;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background: var(--paper-deep);
+}
+
+.gallery-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.gallery-thumb[aria-current="true"],
+.gallery-thumb[aria-pressed="true"] {
+    border-color: var(--ink);
+}
+
+.buy {
+    display: grid;
+    gap: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+}
+
+.option {
+    display: grid;
+    gap: 0.625rem;
+}
+
+.option-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.375rem;
+    margin-bottom: 0.625rem;
+    font-weight: 600;
+}
+
+.option-chosen {
+    font-weight: 400;
+    color: var(--ink-soft);
+}
+
+.option-missing {
+    font-weight: 400;
+    color: var(--bad);
+}
+
+.option-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.option-value {
+    position: relative;
+}
+
+.option-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+.option-label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    cursor: pointer;
+    font-weight: 500;
+    transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+}
+
+.option-label:hover {
+    border-color: var(--ink);
+}
+
+.option-input:checked + .option-label {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.option-input:focus-visible + .option-label {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.option-label-out {
+    color: var(--ink-soft);
+    text-decoration: line-through;
+    text-decoration-color: var(--line-strong);
+    background: transparent;
+    border-style: dashed;
+}
+
+.option-input:checked + .option-label-out {
+    background: var(--paper-deep);
+    color: var(--ink);
+    border-style: solid;
+}
+
+.availability {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--step--1);
+    font-weight: 500;
+}
+
+.availability-dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: currentColor;
+}
+
+.availability-good {
+    color: var(--good);
+}
+
+.availability-warn {
+    color: var(--warn);
+}
+
+.availability-bad {
+    color: var(--bad);
+}
+
+.availability-muted {
+    color: var(--ink-soft);
+}
+
+.buy-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.buy-row .button {
+    flex: 1 1 12rem;
+}
+
+.buy-limit {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+}
+
+.stepper {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    overflow: hidden;
+}
+
+.stepper-button {
+    width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.stepper-button:hover:not(:disabled) {
+    background: var(--paper);
+}
+
+.stepper-button:disabled {
+    color: var(--line-strong);
+}
+
+.stepper-button:focus-visible {
+    outline-offset: -3px;
+}
+
+.stepper-input {
+    width: 3rem;
+    padding: 0;
+    border: 0;
+    border-inline: 1px solid var(--line);
+    background: transparent;
+    text-align: center;
+    font-size: max(1rem, 16px);
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.stepper-input::-webkit-outer-spin-button,
+.stepper-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.stepper-input:focus-visible {
+    outline-offset: -3px;
+}
+
+.buy-row .stepper {
+    flex: none;
+}
+
+.added-inline {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--good);
+    font-weight: 500;
+}
+
+.added-inline a {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.added-panel {
+    display: grid;
+    gap: 0.875rem;
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.added-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.added-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+}
+
+.added-name {
+    color: var(--ink-soft);
+}
+
+.added-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.added-actions .button {
+    flex: 1 1 10rem;
+}
+
+.added-continue {
+    align-self: center;
+}
+
+.check {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    background: var(--good);
+    color: #fff;
+}
+
+.product-description {
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+}
+
+.product-description h2 {
+    margin-bottom: 0.75rem;
+    font-size: var(--step-1);
+    font-weight: 600;
+}
+
+.facts,
+.product-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.375rem 1rem;
+    font-size: var(--step--1);
+}
+
+.facts dt,
+.product-facts dt {
+    color: var(--ink-soft);
+}
+
+/* ─── Cart ─── */
+
+.cart,
+.checkout,
+.order,
+.info-page {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: clamp(1.5rem, 4vw, 3rem) var(--margin) 0;
+}
+
+.cart-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.cart-head h1,
+.checkout h1 {
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    font-weight: 400;
+    line-height: 1.05;
+}
+
+/* Back from the payment page without paying */
+.cart-notice {
+    margin-bottom: 1.5rem;
+}
+
+.cart-layout {
+    display: grid;
+    gap: 2rem;
+}
+
+@media (min-width: 60rem) {
+    .cart-layout {
+        grid-template-columns: minmax(0, 1fr) 24rem;
+        gap: 3rem;
+        align-items: start;
+    }
+
+    .summary {
+        position: sticky;
+        top: 5.5rem;
+    }
+}
+
+.cart-items {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+}
+
+.cart-loading {
+    padding: 3rem 0;
+    color: var(--ink-soft);
+    text-align: center;
+}
+
+.cart-clear {
+    justify-self: start;
+    font-size: var(--step--1);
+}
+
+.lines {
+    display: grid;
+    border-top: 1px solid var(--line);
+}
+
+/* Narrow: picture and text side by side, the line's total under the text at the right edge. From 40rem the total has
+   its own column, level with the product's name. */
+.line {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: 0.5rem 1rem;
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.line-problem {
+    background: linear-gradient(to right, color-mix(in srgb, var(--warn) 7%, transparent), transparent);
+}
+
+.line-image,
+.line-image-empty {
+    display: block;
+    width: 5rem;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--paper-deep);
+}
+
+.line-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.line-body {
+    display: grid;
+    gap: 0.375rem;
+    align-content: start;
+}
+
+.line-title {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+a.line-title:hover {
+    text-decoration: underline;
+}
+
+.line-variant,
+.line-unit {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+}
+
+.line-alert {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: start;
+    margin-top: 0.25rem;
+    font-size: var(--step--1);
+    color: var(--warn);
+    font-weight: 500;
+}
+
+.line-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-top: 0.5rem;
+}
+
+.line-remove {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+}
+
+.line-total {
+    grid-column: 2;
+    justify-self: end;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.line-total:empty {
+    display: none;
+}
+
+@media (min-width: 40rem) {
+    .line {
+        grid-template-columns: 6rem minmax(0, 1fr) auto;
+        gap: 1rem 1.5rem;
+    }
+
+    .line-total {
+        grid-column: auto;
+    }
+
+    .line-image,
+    .line-image-empty {
+        width: 6rem;
+    }
+}
+
+.summary {
+    display: grid;
+    gap: 1.25rem;
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 1.5);
+}
+
+.summary-title {
+    font-size: var(--step-1);
+    font-weight: 600;
+}
+
+.summary-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.summary-totals {
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+}
+
+.summary-status {
+    min-height: 1.5em;
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+}
+
+.summary-secure {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    text-align: center;
+}
+
+.code-form {
+    display: grid;
+    gap: 0.375rem;
+}
+
+.code-row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.code-row .input {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-transform: uppercase;
+}
+
+.code-row .input::placeholder {
+    text-transform: none;
+}
+
+.field-label {
+    display: block;
+    font-weight: 600;
+    font-size: var(--step--1);
+}
+
+.field-optional {
+    font-weight: 400;
+    color: var(--ink-soft);
+}
+
+.field-hint {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+}
+
+.field-ok {
+    font-size: var(--step--1);
+    color: var(--good);
+    font-weight: 500;
+}
+
+.field-error {
+    font-size: var(--step--1);
+    color: var(--bad);
+    font-weight: 500;
+}
+
+.delivery {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.choices {
+    display: grid;
+    gap: 0.5rem;
+}
+
+/* A <legend> is not a grid item, so the gap above does not reach it */
+.choices > legend {
+    margin-bottom: 0.5rem;
+}
+
+.choice {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.25rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    cursor: pointer;
+    transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+
+.choice:hover {
+    border-color: var(--ink-soft);
+}
+
+.choice:has(input:checked) {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.choice:has(input:disabled) {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.choice-name {
+    flex: 1 1 auto;
+    display: grid;
+    gap: 0.125rem;
+}
+
+.choice-name small,
+.choice-name .muted {
+    font-size: var(--step--1);
+}
+
+.choice-price {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.totals {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.totals-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.totals-row dt {
+    color: var(--ink-soft);
+}
+
+.totals-row dd {
+    margin: 0;
+    text-align: right;
+}
+
+.totals-discount dd {
+    color: var(--good);
+}
+
+.totals-note {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+}
+
+.totals-total {
+    margin-top: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+    font-size: var(--step-1);
+    font-weight: 600;
+}
+
+.totals-total dt {
+    color: var(--ink);
+}
+
+.totals-tax {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+}
+
+.totals-tax dt {
+    color: inherit;
+}
+
+/* ─── Checkout ─── */
+
+.checkout h1 {
+    margin-bottom: 1.5rem;
+}
+
+.checkout-form {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.form-section {
+    display: grid;
+    gap: 1rem;
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 1.5);
+}
+
+.form-section-title {
+    padding: 0;
+    font-size: var(--step-1);
+    font-weight: 600;
+}
+
+/* A <legend> does not sit in the fieldset's grid; this keeps its space even */
+legend.form-section-title {
+    float: left;
+    width: 100%;
+    margin-bottom: 1rem;
+}
+
+legend.form-section-title + * {
+    clear: both;
+}
+
+.field {
+    display: grid;
+    gap: 0.375rem;
+    align-content: start;
+}
+
+.field-row,
+.field-row-3 {
+    display: grid;
+    gap: 1rem;
+}
+
+@media (min-width: 40rem) {
+    .field-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .field-row-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.check-field {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    cursor: pointer;
+    line-height: 1.45;
+}
+
+.check-field input {
+    margin-top: 0.15em;
+}
+
+.address {
+    display: grid;
+    gap: 1rem;
+}
+
+.address-title {
+    font-weight: 600;
+}
+
+.pickup {
+    display: grid;
+    gap: 0.25rem;
+    padding: 1rem;
+    border-radius: var(--radius);
+    background: var(--paper);
+    border: 1px solid var(--line);
+}
+
+.pickup-title {
+    font-weight: 600;
+}
+
+.consents {
+    display: grid;
+    gap: 0.875rem;
+}
+
+.consents-privacy {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+}
+
+.consents a,
+.consents-privacy a {
+    color: var(--accent);
+    font-weight: 500;
+}
+
+.pay {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.mini-lines {
+    display: grid;
+    gap: 0.875rem;
+}
+
+.mini-line {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.mini-line-image {
+    position: relative;
+    width: 3.5rem;
+    aspect-ratio: 4 / 5;
+    border-radius: 6px;
+    background: var(--paper-deep);
+}
+
+.mini-line-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.mini-line-qty {
+    position: absolute;
+    top: -0.4rem;
+    right: -0.4rem;
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: var(--ink-soft);
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+.mini-line-body {
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.mini-line-title {
+    font-size: var(--step--1);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mini-line-meta {
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+}
+
+.mini-line-total {
+    font-size: var(--step--1);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* On phones the summary comes first, so the buyer sees what they pay for before the form */
+@media (max-width: 59.99rem) {
+    .checkout .cart-layout > .summary {
+        order: -1;
+    }
+}
+
+/* ─── Order (thank-you page) ─── */
+
+.order {
+    max-width: 46rem;
+}
+
+.order-head {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: clamp(1.5rem, 5vw, 3rem) 0 2rem;
+    text-align: center;
+}
+
+.order-head h1 {
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    font-weight: 400;
+    line-height: 1.05;
+    text-wrap: balance;
+}
+
+.order-head p {
+    color: var(--ink-soft);
+    max-width: 32rem;
+}
+
+.order-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 999px;
+    background: var(--paper-deep);
+    color: var(--ink-soft);
+}
+
+.order-good .order-mark {
+    background: color-mix(in srgb, var(--good) 14%, var(--paper));
+    color: var(--good);
+}
+
+.order-wait .order-mark {
+    background: color-mix(in srgb, var(--warn) 12%, var(--paper));
+    color: var(--warn);
+}
+
+.order-bad .order-mark {
+    background: color-mix(in srgb, var(--bad) 12%, var(--paper));
+    color: var(--bad);
+}
+
+.order-block {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 1.5);
+}
+
+.order-block h2 {
+    font-size: var(--step-1);
+    font-weight: 600;
+}
+
+.order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
+}
+
+.order-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 4rem 0;
+    color: var(--ink-soft);
+}
+
+/* ─── Info pages ─── */
+
+.info-page {
+    max-width: 52rem;
+}
+
+.info-head {
+    display: grid;
+    gap: 0.75rem;
+    padding-bottom: 1.5rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.info-head h1 {
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    font-weight: 400;
+    line-height: 1.05;
+    text-wrap: balance;
+}
+
+.info-body {
+    display: grid;
+    gap: 2.5rem;
+}
+
+.contact-card {
+    display: grid;
+    gap: 0.75rem;
+    padding: clamp(1.25rem, 3vw, 1.75rem);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) * 1.5);
+}
+
+.contact-card h2 {
+    font-size: var(--step-1);
+    font-weight: 600;
+}
+
+.contact-card dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.5rem 1rem;
+}
+
+.contact-card dt {
+    color: var(--ink-soft);
+}
+
+.contact-card dd {
+    margin: 0;
+}
+
+.contact-card a {
+    color: var(--accent);
+    font-weight: 500;
+}

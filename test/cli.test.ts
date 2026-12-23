@@ -12,6 +12,7 @@ import { run } from "../src/cli.js";
 import { setKeyringLoaderForTests } from "../src/auth/store.js";
 import { COMMAND_OPERATIONS, UNMAPPED_OPERATIONS } from "../src/commands/operations-map.js";
 import { defaultPeraflyConfig, detectFramework, parsePeraflyConfig, stripJsonc } from "../src/config/jsonc.js";
+import { confirmationMessage } from "../src/output/index.js";
 import openapi from "../src/api/openapi.json" with { type: "json" };
 
 const API = "https://api.perafly.test";
@@ -204,6 +205,13 @@ describe("takım yayını", () => {
 });
 
 describe("onaylar ve ajan kipi", () => {
+    test("onay iletisi: soru ile sonucu ayrı cümle olur; tek cümlelik soru eskisi gibi", () => {
+        expect(confirmationMessage("Make prj_1 public? Anyone with the address can open it")).toBe("Make prj_1 public needs confirmation. Anyone with the address can open it. Run again with --yes.");
+        expect(confirmationMessage("Delete acme and all its versions? This can't be undone")).toBe("Delete acme and all its versions needs confirmation. This can't be undone. Run again with --yes.");
+        expect(confirmationMessage("Unlink this folder from acme?")).toBe("Unlink this folder from acme needs confirmation. Run again with --yes.");
+        expect(confirmationMessage("Roll back to v1")).toBe("Roll back to v1 needs confirmation. Run again with --yes.");
+    });
+
     test("ajan kipi --json'u açar ama --yes yerine geçmez: rollback confirmation_required (çıkış 2)", async () => {
         await mkdir(join(dir, ".perafly"));
         await writeFile(join(dir, ".perafly", "project.json"), JSON.stringify({ projectId: PRJ, apiUrl: API }));

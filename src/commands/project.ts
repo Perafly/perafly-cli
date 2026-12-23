@@ -12,6 +12,8 @@ import { readState, saveClaimResult } from "../publish/state.js";
 import { openUrl } from "../open.js";
 import { requireConfirmation, table } from "../output/index.js";
 import { login } from "./auth.js";
+import { createRepositoryFor } from "./git.js";
+import { nextSteps, resolveTemplate, writeTemplate, type TemplateInfo } from "../templates/index.js";
 
 const enc = encodeURIComponent;
 
@@ -31,25 +33,71 @@ export const describeProject = (p: any) =>
         ...(p.takenDown ? [["Status", "taken down by Perafly"]] : [])
     ]);
 
-export const init = async (ctx: Context, opts: { create?: boolean; name?: string }) => {
+export interface InitOptions { create?: boolean; name?: string; github?: boolean; githubPublic?: boolean; template?: string; force?: boolean }
+
+export const init = async (ctx: Context, opts: InitOptions) => {
+    if ((opts.github || opts.githubPublic) && !opts.create) throw new CliError("validation_error", "--github needs --create: perafly init --create --github", { exitCode: 2 });
+    if (opts.force && opts.template === undefined) throw new CliError("validation_error", "--force only applies to --template: perafly init --template <name> --force", { exitCode: 2 });
+    if (opts.template !== undefined) return initFromTemplate(ctx, opts, resolveTemplate(opts.template));
+    const { exists, framework, project, repo } = await writeConfigAndCreate(ctx, opts);
+    ctx.output.success({ file: PERAFLY_JSONC, created: !exists, framework: framework?.slug ?? null, project, ...(repo ? { git: repo.git, gitError: repo.gitError } : {}) }, () =>
+        [
+            exists ? `${PERAFLY_JSONC} already exists and is valid.` : `Wrote ${PERAFLY_JSONC}${framework ? ` (${framework.label} app: the host builds it)` : ""}.`,
+            project ? `Created and linked ${project.name} (${project.id}).` : "",
+            repo?.text ?? ""
+        ].filter(Boolean).join("\n")
+    );
+};
+
+/** `perafly.jsonc` (varsa doğrulanır, yoksa çatıya göre yazılır) ve `--create`/`--github` */
+const writeConfigAndCreate = async (ctx: Context, opts: InitOptions) => {
     const file = join(ctx.cwd, PERAFLY_JSONC);
     const exists = await stat(file).then(() => true).catch(() => false);
     const framework = exists ? null : await detectFramework(ctx.cwd);
     if (exists) await readPeraflyConfig(ctx.cwd);
     else await writeFile(file, defaultPeraflyConfig(framework), { flag: "wx" });
     let project: any = null;
+    let repo: Awaited<ReturnType<typeof createRepositoryFor>> | null = null;
     if (opts.create) {
         if (ctx.settings.link) throw new CliError("validation_error", "This folder is already linked. Run perafly unlink first.", { exitCode: 2 });
         const { client } = await ctx.requireApiKey();
         project = (await client.post<any>("/v1/projects", { operationId: "createProject", body: opts.name ? { name: opts.name } : {}, idempotencyKey: true })).data;
         await writeProjectLink(ctx.cwd, { projectId: project.id, projectName: project.name, teamId: project.teamId ?? null, apiUrl: ctx.apiUrl });
+        // Depo açılamazsa proje ve bağ kalır; neden ve yeniden deneme komutu yazılır (backend docs/API.md §21.8)
+        if (opts.github || opts.githubPublic) repo = await createRepositoryFor(ctx, client, project, { public: opts.githubPublic });
     }
-    ctx.output.success({ file: PERAFLY_JSONC, created: !exists, framework: framework?.slug ?? null, project }, () =>
-        [
+    return { exists, framework, project, repo };
+};
+
+/**
+ * `init --template <ad>` (README §2.12): paketteki şablonu klasöre kopyalar (var olan dosya `--force` olmadan hiçbir
+ * şey yazdırmaz), sonra `init` gibi `perafly.jsonc` yazar ve sonraki adımları verir. `--json`:
+ * `{ data: { template, files, overwritten, next, framework, project } }`.
+ */
+const initFromTemplate = async (ctx: Context, opts: InitOptions, template: TemplateInfo) => {
+    // Kopyadan önce: bağlı klasörde `--create` yarım iş bırakmasın
+    if (opts.create && ctx.settings.link) throw new CliError("validation_error", "This folder is already linked. Run perafly unlink first.", { exitCode: 2 });
+    const copied = await writeTemplate(ctx.cwd, template, { force: opts.force });
+    const { exists, framework, project, repo } = await writeConfigAndCreate(ctx, opts);
+    const files = exists ? copied.written : [...copied.written, PERAFLY_JSONC];
+    const next = nextSteps(template, { linked: !!(project || ctx.settings.link) });
+    ctx.output.success({ template: template.name, files, overwritten: copied.overwritten, next, framework: framework?.slug ?? null, project, ...(repo ? { git: repo.git, gitError: repo.gitError } : {}) }, () => {
+        const width = Math.max(...next.map((s) => s.command.length));
+        const head = [
+            `Copied the ${template.name} template into ${copied.root}: ${copied.written.length} files${copied.overwritten.length ? ` (${copied.overwritten.length} overwritten)` : ""}.`,
             exists ? `${PERAFLY_JSONC} already exists and is valid.` : `Wrote ${PERAFLY_JSONC}${framework ? ` (${framework.label} app: the host builds it)` : ""}.`,
-            project ? `Created and linked ${project.name} (${project.id}).` : ""
-        ].filter(Boolean).join("\n")
-    );
+            project ? `Created and linked ${project.name} (${project.id}).` : "",
+            repo?.text ?? ""
+        ].filter(Boolean);
+        return [
+            ...head,
+            "",
+            "Next, in that folder:",
+            ...next.map((s) => `  ${s.command.padEnd(width)}  # ${s.description}`),
+            "",
+            "Local development: cp .env.example .env.local, then fill in PERAFLY_PROJECT_ID, PERAFLY_API_URL and PERAFLY_PUBLISHABLE_KEY (perafly env ls shows them)."
+        ].join("\n");
+    });
 };
 
 export const link = async (ctx: Context, ref?: string) => {
@@ -142,11 +190,13 @@ export const projectsGet = async (ctx: Context, ref?: string) => {
     ctx.output.success(p, () => describeProject(p));
 };
 
-export const projectsCreate = async (ctx: Context, opts: { name?: string; title?: string; link?: boolean }) => {
+export const projectsCreate = async (ctx: Context, opts: { name?: string; title?: string; link?: boolean; github?: boolean; githubPublic?: boolean }) => {
     const { client } = await ctx.requireApiKey();
     const p = (await client.post<any>("/v1/projects", { operationId: "createProject", body: { ...(opts.name ? { name: opts.name } : {}), ...(opts.title ? { title: opts.title } : {}) }, idempotencyKey: true })).data;
     if (opts.link) await writeProjectLink(ctx.cwd, { projectId: p.id, projectName: p.name, teamId: p.teamId ?? null, apiUrl: ctx.apiUrl });
-    ctx.output.success(p, () => `Created ${p.name} (${p.id}).${opts.link ? " Linked this folder." : ""}`);
+    // `--github`: proje açıldıktan sonra depo; açılamazsa proje kalır, `gitError` ve yeniden deneme komutu döner
+    const repo = opts.github || opts.githubPublic ? await createRepositoryFor(ctx, client, p, { public: opts.githubPublic }) : null;
+    ctx.output.success(repo ? { ...p, git: repo.git, gitError: repo.gitError } : p, () => [`Created ${p.name} (${p.id}).${opts.link ? " Linked this folder." : ""}`, repo?.text ?? ""].filter(Boolean).join("\n"));
 };
 
 export const projectsUpdate = async (ctx: Context, ref: string | undefined, opts: { name?: string; title?: string; publishRule?: string }) => {

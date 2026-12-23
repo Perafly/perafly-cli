@@ -13,7 +13,7 @@ kurulduğunu, kurumsal site ile mağazanın aynı paneli nasıl kullandığını
 | K2 | Panelin tasarımı sabittir: yapı, yerleşim ve davranış başvuru panelle birebir; ad, simge, metin ve kod bizim; arayüz Türkçe ve İngilizce (`ADMIN.lang`; varsayılan Türkçe) | Her sitede aynı deneyim; bir kez yazılır, her sitede kullanılır |
 | K3 | Paket npm paketidir ve TypeScript kaynağı olarak dağıtılır; site onu `transpilePackages` ile derler | Paket sitenin modüllerini (`@site/*`) içe aktarır: önceden derlenemez. Next 16.3.1'de geliştirme ve üretim derlemesinde doğrulandı (panel, Server Action, düzenleyici) |
 | K4 | Site ile paket arasındaki sınır sekiz `@site/*` modülü ve tek satırlık rota dosyalarıdır | Paket sitenin başka hiçbir dosyasını bilmez; sözleşme derleme anında denetlenir |
-| K5 | Kenar çubuğu veridir: sabit bölümler pakettedir, aradakileri site tarif eder (`NAV`, `VIEWS`) | Kurumsal site de mağaza da aynı ekranları kullanır; fark şemada ve tarifte durur |
+| K5 | Kenar çubuğu veridir: sabit bölümler pakettedir, aradakileri site tarif eder (`NAV`, `VIEWS`) | Kurumsal site de mağaza da aynı ekranları kullanır; fark şemada ve tarifte durur (0.4.0'da değişti: mağaza paketin yerleşik bölümüdür, tarifle değil rolün mağaza izniyle görünür; §7) |
 | K6 | Menüde yalnız çalışan şey görünür | Analitik, finans, kampanya gibi platformda karşılığı olmayan bölüm çizilmez |
 | K7 | Kurulum bir komuttur: `npx @perafly/admin init`; denetim `doctor`, sürüm yükseltince `routes` | Rotalar, bağdaştırıcı iskeleti ve yapılandırma elle yazılmaz |
 | K8 | Paket npm'dedir (`@perafly/admin`) ve siteler oradan kurar; yayınlanmamış bir değişiklik sitede `npm pack` çıktısıyla denenir (geçici `file:` bağımlılığı, §6) | Sitenin kurulumu ve barındırıcıdaki derleme aynı kaynaktan gelir; deneme yolu bir değişikliği yayından önce gerçek sitede sınamayı sağlar. Her yayın ürün sahibinin onayıyla yapılır |
@@ -52,6 +52,7 @@ Kenar çubuğu, yukarıdan aşağı:
 | Web sitesi | Sayfalar, Stiller | paket (sayfa düzenleyicisi) | düzenleyici açık |
 | | Dosyalar | paket (medya) | rol medyayı okuyabiliyor |
 | | SEO | paket (sayfa raporu) | düzenleyici açık |
+| Mağaza | Ürünler, Siparişler, Müşteriler, İndirimler, Satış araçları | paket (mağaza) | rolün mağazada herhangi bir izni var; her alt öge kendi iznine bağlı (Satış araçları her zaman) |
 | Sitenin `site` grubundaki bölümleri | koleksiyonları | sitenin `NAV` tarifi | rol en az birini okuyabiliyor |
 | İçerik | tarifte geçmeyen liste koleksiyonları | şema | varsa |
 | — 22 px boşluk — | | | |
@@ -60,7 +61,8 @@ Kenar çubuğu, yukarıdan aşağı:
 | Altta: hesap, yardım, ayarlar | | paket | her zaman |
 
 Tek ögeli bölüm alt öge açmaz: doğrudan listesine gider. Ayarlar: **Web sitesi** (hiçbir bölüme konmamış tekil
-koleksiyonlar: "Site ayarları"; site durumu), **Mağaza** (projede mağaza varsa), **Kullanıcılar ve izinler**,
+koleksiyonlar: "Site ayarları"; site durumu), **Mağaza** (rolün mağazada izni varsa: mağaza ayarlarının sekiz
+sayfası), **Uzantılar** (uzantılar ve yapay zekâ asistanı), **Kullanıcılar ve izinler** (kullanıcıları yönetebilene),
 **Hesabım**.
 
 Adresler:
@@ -76,7 +78,8 @@ Adresler:
 | `/admin/content/<koleksiyon>` | Liste |
 | `/admin/content/<koleksiyon>/<kayıt>` | Kayıt düzenleyicisi (`new`, `single`, `rec_…`) |
 | `/admin/analytics` | Ölçüm (`?range=7d\|30d\|90d`) |
-| `/admin/settings`, `/admin/settings/…` | Ayarlar (`/admin/settings/store`: Mağaza) |
+| `/admin/store`, `/admin/store/…` | Mağaza: genel bakış, ürünler, kategoriler, siparişler, müşteriler, indirimler, satış araçları ([store.md](store.md) §2) |
+| `/admin/settings`, `/admin/settings/…` | Ayarlar (`/admin/settings/store`: Mağaza ayarları; `/admin/settings/extensions`: Uzantılar; `/admin/settings/assistant`: asistan) |
 | `/admin/login`, `/admin/forgot-password`, `/admin/set-password` | Giriş |
 
 ## 4. Sitenin tarifi: `NAV` ve `VIEWS`
@@ -112,6 +115,10 @@ export const VIEWS: Readonly<Record<string, CollectionView>> = {
 | `groups` | Kayıt düzenleyicisinin kartları |
 | `hidden` | Kayıt düzenleyicisinde gösterilmeyen alanlar (başka bir yerde yazılanlar). `settings` kaydında sayfa düzenleyicisinin alanları (`theme`, `nav`, `header`, `footer`, `sections`) zaten gizlidir |
 
+Örnekteki mağaza satırları 0.3.0'ın koleksiyonlu mağazasınındır. 0.4.0'da mağaza yerleşiktir (§7): `NAV` ve `VIEWS`
+onun için bir şey yazmaz, mağaza kurulunca `products`, `orders`, `discounts`, `customers` koleksiyonları İçerik'te
+görünmez.
+
 Tarif yalnız görünümü belirler. Hiçbir şey tarif edilmezse panel şemadan çizer: listeler "İçerik"te, tekiller
 Ayarlar'da, kayıt düzenleyicisinin kartları alan türlerine göre. `perafly data apply` ile eklenen koleksiyon kod
 değişmeden panelde görünür.
@@ -130,7 +137,8 @@ Her ekran başvuru panelin bir kalıbıdır ([reference.md](reference.md)) ve d�
 | Kayıt düzenleyicisi | tam ekran sayfa: iptal · başlık · kaydet, çapa listesi, kartlar | şema, `formGroups()`, `submitRecord` |
 | Dosyalar | alt liste, ızgara, yükle, sil, depolama göstergesi | `media.list`, `uploadImage`, `deleteFile` |
 | SEO | puan kartları, sayfa tablosu | `loadSeo()` |
-| Ayarlar | tam ekran sayfa: kategoriler, kartlar, ayrıntı sayfaları | `adminNav().settings`, kullanıcılar, roller |
+| Mağaza | genel bakış, listeler (§6 kalıbı), tam ekran düzenleyiciler ve sipariş sayfası, adresle açılan yan paneller | mağaza API'si (`@perafly/site` 0.3.0 `store.admin`), `getStoreSummary` |
+| Ayarlar | tam ekran sayfa: kategoriler, kartlar, ayrıntı sayfaları; mağaza ayarları, uzantılar, asistan | `adminNav().settings`, kullanıcılar, roller, mağaza ayarları, uzantılar |
 | Arama, bildirimler, hesap, yardım | pencere ve yüzen paneller | `adminNav()`, `loadPending()`, sayfalar |
 
 Hesaplar saf fonksiyonlardadır ve testlidir (`core/admin.ts`, `core/checklist.ts`, `core/seo.ts`); ekranlar yalnız
@@ -200,16 +208,24 @@ Aynı panel, iki tarif:
 | | Kurumsal site | Mağaza |
 | --- | --- | --- |
 | Web sitesi | sayfalar, stiller, dosyalar, SEO | aynısı; ürün ve sepet blokları sitenin kataloğunda |
-| Bölümler | İçerik (hizmetler, yazılar), Talepler | Mağaza (ürünler, siparişler, indirimler), İçerik, Talepler |
-| Gelen kutusu | form talepleri | siparişler |
-| Ayarlar | site ayarları, kullanıcılar | + Mağaza (para birimi, kargo, sipariş bildirimi, dönüş yolları; ödeme bağlantısının durumu) |
+| Bölümler | İçerik (hizmetler, yazılar), Talepler | yerleşik Mağaza (ürünler, siparişler, müşteriler, indirimler, satış araçları), İçerik, Talepler |
+| Gelen kutusu | form talepleri | form talepleri; siparişler Mağaza'nın sipariş listesindedir |
+| Ayarlar | site ayarları, Uzantılar (uzantılar, yapay zekâ asistanı), kullanıcılar | + Mağaza ayarları (işletme bilgileri, ödemeler: salt okunur, ödeme adımı, gönderim, vergiler, sepet, düşük stok uyarıları, ürün alanları) |
 
-Mağazanın panelde gerektirdikleri vardır: bölüm tarifi, sekmeli liste, kartlı kayıt düzenleyicisi, gelen kutusu.
-Platform tarafı backend `docs/API.md` §24'tedir (12 Aralık 2026): koleksiyonların hazır ayarı (`perafly store setup`),
-site sahibinin Efespay hesabıyla ödeme, fiyatı sunucuda hesaplayan ve stoğu yarışsız ayıran sipariş ucu, ödeme olayı,
-zaman aşımı, kargo ve müşteri e-postaları; sitenin tarafı `@perafly/site` 0.2.0'dadır (sepet, sipariş, teşekkür
-sayfası). Panel 0.3.0 bunlara siparişin özet kartını, "Kargoya ver"i, Ayarlar → Mağaza'yı ve fiyat alanlarının para
-gösterimini ekler. Sitenin ve panelin tarafı adım adım: [store.md](store.md).
+0.4.0'da mağaza panelin içindedir. Ürün, sipariş, indirim, müşteri ve kategori veri koleksiyonu değildir: her birinin
+kendi kaynağı ve kimliği vardır (`prd_`, `ord_`, `dsc_`, `cus_`, `cat_`). Kenar çubuğundaki Mağaza ve ekranları
+paketindir, rolün mağaza izinleriyle görünür; sitenin tarifi (`NAV`, `VIEWS`) mağaza için bir şey yazmaz. Platform
+tarafı backend `docs/API.md` §24 (mağaza), §25 (uzantılar) ve §26'dadır (site asistanı): ödeme site sahibinin Efespay
+hesabına gider, fiyat, indirim, kargo ve vergi sunucuda hesaplanır, stok çeşit başına yarışsız ayrılır. Sitenin tarafı
+`@perafly/site` 0.3.0'dadır (katalog, sepet teklifi, ödeme, teşekkür sayfası).
+
+0.3.0'ın koleksiyonlu mağazası (12 Aralık 2026: koleksiyonların hazır ayarı, siparişin özet kartı, "Kargoya ver")
+sunucuda bir kez aktarılır; aktarılan sipariş `rec_…` kimliğini korur. Eski sipariş kaydının görünümü
+(`next/panel/record.tsx`, `panel/store/OrderSummary.tsx`) salt okunurdur ve kargo düğmesi yoktur. Mağaza kuruluysa
+aktarılmış eski bir `orders` kaydı mağazanın sipariş sayfasını, eski `orders` listesi mağazanın sipariş listesini açar.
+Yönlendirme yalnız mağaza o siparişi tanıyorsa yapılır (`panel/lib/storeAccess.ts` `storeHasOrder`): aktarılmamış eski
+bir kayıt eski salt okunur görünümünde kalır, bulunmayan bir sayfaya gitmez.
+Sitenin ve panelin tarafı adım adım, izinler ve yükseltme: [store.md](store.md).
 
 ## 8. Yol haritası
 
@@ -223,10 +239,12 @@ gösterimini ekler. Sitenin ve panelin tarafı adım adım: [store.md](store.md)
 | 13.6 | Paketin `perafly-cli/packages/admin`'e alınması; europcarmanlift'in paketi `.tgz`'den kurması | Bitti (barındırıcı aynı dosyalardan kurup derliyor) |
 | 13.7 | Kurulumun boş bir sitede sınanması; örnek temanın (`examples/content-site`) pakete geçmesi | Bitti (12 Aralık 2026). Boş site: `init` → `doctor` → `tsc` → derleme, panel yerel deneme projesinde iki rolle dolaşıldı. Örnek tema: kendi paneli kalktı; `@perafly/admin` yalnız panel olarak, İngilizce arayüzle (`ADMIN.lang: "en"`); iki paket npm'den |
 | 13.8 | npm'de yayın (`@perafly/site` ile birlikte) | Bitti (10 Aralık 2026): `@perafly/admin` ve `@perafly/site` npm'de; europcarmanlift npm'den kurar. 12 Aralık 2026: `@perafly/site` 0.2.0 ve `@perafly/admin` 0.3.0 yayın hattından (güvenilir yayıncı, aşamalı yayın, kaynak doğrulamalı) |
-| 13.9 | Mağaza: şema hazır ayarı, sipariş ve ödeme uçları, sepet yardımcıları, bloklar | Bitti (12 Aralık 2026): platform, `@perafly/site` 0.2.0, panel 0.3.0 (sipariş kartı, "Kargoya ver", Ayarlar → Mağaza, para gösterimi). Bloklar sitenindir: yazılışı [store.md](store.md) §3 |
+| 13.9 | Mağaza: şema hazır ayarı, sipariş ve ödeme uçları, sepet yardımcıları, bloklar | Bitti (12 Aralık 2026): platform, `@perafly/site` 0.2.0, panel 0.3.0 (sipariş kartı, "Kargoya ver", Ayarlar → Mağaza, para gösterimi). Bloklar sitenindir: yazılışı [store.md](store.md) §3 (0.4.0'da değişti: mağaza paketin yerleşik bölümüdür, koleksiyonlu mağaza bir kez aktarılır; eski sipariş kartı salt okunurdur, "Kargoya ver" yoktur; mağaza belgesinde blokların bölümü artık yoktur, sitenin tarafı store.md §6) |
 | 13.10 | Analitik: site oturumuna açık ölçüm ucu ve ekranı | Bitti (12 Aralık 2026): uç (backend §23.10), `@perafly/site` `analytics()`, panelin **Ölçüm** ekranı ve rol düzenleyicisinde "Ölçümü görür" (0.3.0) |
 | 13.11 | Panel içeriğin tek arayüzü (K12): kayıt düzenleyicisi şemanın bütün alan türlerini düzenler, Stüdyo bağlantıları kalktı | Bitti (0.2.0) |
 | 13.12 | Panelin dili ve değişiklik izleme: arayüz Türkçe ya da İngilizce (`ADMIN.lang`), tarihler sitenin saat diliminde (`ADMIN.timeZone`); kayıt düzenleyicisi değişikliği izler | Bitti (12 Aralık 2026, 0.3.0) |
+| 14.13 | Mağaza panelin içinde (Faz 14, 0.4.0): mağaza ana sayfası, ürünler, kategoriler, içe ve dışa aktarma, siparişler, müşteriler, indirimler, satış araçları, mağaza ayarları, uzantılar, yapay zekâ asistanı; rolde mağaza izinleri; `routes.json` 62 rota | Bitti (22 Aralık 2026); `@perafly/admin` 0.4.0 ile çıkar, eş bağımlılığı `@perafly/site` 0.3.0'dır. Sapmalar: [reference.md](reference.md) §14 ve "Bilinçli sapmalar" |
+| 14.19 | Panelin ve vitrinin tarayıcıda denenmesi | Bitti (22 Aralık 2026): mağaza başlangıç sitesi (`examples/shop-site`) yerel deneme projesinde, deneme ödeme sağlayıcısıyla; panel üç rolle (site yöneticisi, mağaza yöneticisi, yalnız kullanıcıları yöneten rol). Bulunan kusurlar kaynakta giderildi; ayrıntı aşağıda "Tarayıcı denemesinin bulguları" |
 
 Paketin içinde açık duran işler:
 
@@ -242,8 +260,53 @@ Paketin içinde açık duran işler:
   henüz izlemez.
 - **Sitenin verdiği metinler.** Arayüz İngilizce olsa da blok, alan, şablon adları ve `NAV`/`VIEWS` metinleri sitenin
   yazdığı dildedir: İngilizce arayüzlü site onları İngilizce yazar.
-- **Seçim alanlarının değerleri.** Listede, süzgeçte, sekmelerde ve formun açılır kutusunda seçim değerleri ham görünür
-  (`pending_payment`, `active`); yalnız sipariş kartının durum rozeti dile çevrilir. Mağazanın seçim alanları için dile
-  göre etiket sıradaki iştir.
-- **Canlıda denenmemiş iki durum.** "Kargoya ver"in 409 `store_order_state` yanıtı (yalnız iletisi eşlendi) ve
-  Ayarlar → Mağaza'da "ödeme bağlı" görünümü: yerelde Efespay yok.
+- **Veri koleksiyonlarının seçim değerleri.** Veri koleksiyonunun listesinde, süzgecinde, sekmelerinde ve formun
+  açılır kutusunda seçim değerleri ham görünür. Mağazanın ekranları API'nin değerlerini dile çevirir
+  (`panel/lib/storeLabels.ts`); veri koleksiyonları için dile göre etiket sıradaki iştir.
+- **JavaScript isteyen dört denetim.** Ürün görsellerinin sırası, ilgili ürün seçimi, indirim kapsamına ürün ekleme ve
+  zengin metin açıklama JavaScript'siz çalışmaz; panelin geri kalanı çalışır.
+- **Tarayıcı denemesinin bulguları (14.19).** Deneme, tip denetiminin ve birim testlerinin görmediği dört tür kusur
+  buldu; hepsi kaynakta giderildi:
+  - *Sunucu ve istemci sınırı.* Sunucu bileşeni, `"use client"` dosyasının dışa verdiği bir bileşeni çizebilir ama düz
+    bir işlevini çağıramaz: çağırınca sayfa 500 verir (mağazanın bütün liste sayfaları böyle düşüyordu). Kural artık
+    testtedir: `bin/boundary.test.mjs` sunucu dosyalarının istemci dosyalarından aldığı adları tarar.
+  - *Sitenin kendi CSS'i.* Başlangıç sitelerinin `globals.css`'i katmansızdır ve kök düzende yüklenir; sitenin yalın
+    kuralları (`:focus-visible`, `fieldset`) panele ulaşır. Takım (`editor/shell/ui.css`) bunlara karşı kendi
+    sıfırlamasını öge ağırlığıyla yineler (`html :where(.pfs) …`), `hidden` özniteliğini bileşenin kendi `display`'ine
+    karşı zorlar, programla odaklanan pencerenin ve ana alanın çerçevesini çizmez.
+  - *Stil dosyalarının sırası.* Aynı ağırlıktaki iki kural ayrı dosyalardaysa hangisinin kazanacağı ekrandan ekrana
+    değişir. Durum çiplerinin tonu (`.pfc-status.pfk-tone-*`) ve ayarlardaki anahtar (`input[type="checkbox"].pfss-switch`)
+    bu yüzden kendi sınıfıyla birlikte yazılır; yeni bir kural başka dosyadaki bir kuralı eziyorsa ağırlığı sıraya
+    bırakılmaz.
+  - *Kayan tablonun içindeki menü.* Açılır menü tablonun kaydırma alanında kırpılıyordu; `panel/components/DropDismiss.tsx`
+    açılan menüyü sabit konuma alır, yer yoksa yukarı açar, kaydırınca ve pencere boyu değişince kapatır.
+  Düzeltmeler ayrıca üç bağımsız incelemeden geçti (stil sırası, menü davranışı, ekran mantığı; her bulgu ikinci bir
+  okuyucuyla ve tarayıcıda sınandı). Bulduklarının giderilenleri:
+  - *Menü yardımcısı.* İçerideki tıklamayı olayın yolundan okur: tıklanan ögeyi React dinleyiciden önce sayfadan
+    çıkarmışsa (etiketin "×" düğmesi) tıklama dışarıda sayılıp paneli kapatıyordu. Menüdeki bağlantı seçilince menü
+    kapanır (indirme bağlantısı sayfayı değiştirmez, menü açık kalıyordu); içeriği büyüyen menü yeniden yerleşir;
+    menünün sonuna gelen kaydırma sayfaya geçmez. Yardımcıyı tam ekran düzenleyici de koyar (`EditorSheet`): ürün
+    görsellerinin menüsü dışarı tıklayınca kapanmıyor, Escape menü yerine düzenleyiciyi kapatıyordu. Dinleyiciler
+    sayfada bir kez kurulur, yardımcının kaç kez konduğu fark etmez.
+  - *Tablonun katmanları* (`panel/styles/kit.css`): hücredeki girdiler (1) yapışan sütunun (2), satırlar başlığın (3,
+    yapışan hücresi 4) altından geçer; açık menü (5) hepsinin üstündedir. Varyant tablosu aynı sırayı kullanır.
+  - *Etiket girdisi* etiketlerle birlikte büyür (takımın 44 piksellik tek satır kutusu ikinci satırı dışarı
+    taşırıyordu); toplu işlem panelinin genişliği sabittir (etiket eklendikçe yana büyüyordu).
+  - *Sıraya bağlı kalan kurallar* kendi sınıflarıyla yazıldı: sipariş toplamı (`.pfk-facts.pfso-sum`), müşteri özetleri
+    (`.pfk-stats.pfso-stats`), görsel karosunun menü düğmesi, satır içi fiyat ve stok alanlarının genişliği.
+  - *Dar ekran:* seçenek satırı telefon genişliğinde iki satıra iner, görsel menüsü ekranın dışına açılmaz, müşteri
+    özetleri 720 pikselin altında ikişer durur.
+  - *Mantık:* tamamı iade edilmiş ve hiç gönderilmemiş siparişte "Gönderilmedi" çipi çizilmez (`orderChips`); ürünü
+    yazamayan rolde seçenek ve varyant alanları da kapalıdır (`VariantsEditor` `disabled`); ilk mağazanın sipariş
+    özeti de ülkenin adını yazar.
+  İncelemenin iki bulgusunun anlattığı durum tarayıcıda oluşmadı: işlemden ve sıralama seçiminden sonra menünün açık
+  kalması (yönlendirme ve adres değişimi sayfanın ağacını yeniden kurar, menü kapalı gelir).
+  Ayrıca: paylaşılan çok satırlı alan (`panel/components/TextArea.tsx`) çerçevesine `pfs-field-multi` verir (tek satıra
+  sıkışıyordu); kapanmış siparişin çipleri durumunu söyler (`panel/lib/storeLabels.ts` `orderChips`: "İptal edildi",
+  "Süresi doldu"; ödenmemiş kapanan siparişte "Ödeme bekleniyor" ve "Gönderilmedi" çizilmez); sipariş sayfası ülkenin
+  adını ve ek alanın müşteriye sorulan adını yazar.
+- **Denenmemiş durumlar.** Ödemeler sayfasının "bağlı" görünümü deneme ödeme sağlayıcısıyla görüldü, gerçek bir Efespay
+  test anahtarıyla görülmedi: gerçek test ödemesi ve iadesi ürün sahibini bekliyor. Sipariş bildirimleri uzantısı yerel
+  bir adresle bağlanıp teslim kaydının (ulaşılamayan alıcı) görünümü denendi; gerçek bir https alıcısına teslim ve
+  asistanın gerçek bir istemciyle onay akışı uçtan uca testlerdedir (backend `tests/e2e`), tarayıcıda denenmedi. Panel
+  masaüstü genişliğinde (1440) denendi; telefon genişliğinde vitrin ve panelin yalnız ürün düzenleyicisi denendi.

@@ -27,7 +27,7 @@ import { resolve } from "node:path";
 import { CliError } from "../errors.js";
 import type { Context } from "../context.js";
 import { formatBytes, requireConfirmation, table } from "../output/index.js";
-import { enc, pipeToStdout, readJsonInput, safeText, saveResponse, teamProject, when } from "./shared.js";
+import { enc, pipeToStdout, readJsonInput, safeText, saveResponse, shellArg, teamProject, when } from "./shared.js";
 
 const WHAT = "Collections and records";
 const COLLECTION_RE = /^[a-z][a-z0-9_-]{0,63}$/;
@@ -152,13 +152,47 @@ export const parseContentSchema = (input: unknown): SchemaEntry[] => {
 };
 
 /**
+ * Plan değişiklik kancasını içermiyorsa (402 `plan_feature_unavailable`, `feature: "changeHooks"`) hata çıkış yolunu
+ * söyler: dosyanın geri kalanı kancasız uygulanabilir (`--no-hooks`). Başka her hata olduğu gibi döner. `again`,
+ * kişinin koştuğu komutun `--no-hooks` eklenmiş hâlidir.
+ */
+const withoutHooksHint = (error: unknown, again: string): unknown => {
+    if (!(error instanceof CliError) || error.code !== "plan_feature_unavailable" || error.details.feature !== "changeHooks") return error;
+    const upgradeTo = typeof error.details.upgradeTo === "string" && error.details.upgradeTo ? ` (the ${error.details.upgradeTo} plan includes them)` : "";
+    return new CliError(error.code, `Change hooks are not included in your plan${upgradeTo}. Everything else in the file can be applied without them: run the command again with --no-hooks.`, {
+        status: error.status, type: error.type, title: error.title, requestId: error.requestId, details: error.details, exitCode: error.exitCode,
+        recovery: again
+    });
+};
+
+/**
+ * Aynı uygulamayı kancasız yineleyen komut: aynı dosya, aynı proje ve (verildiyse) aynı `--cwd`. Dosya yolu `--cwd`'ye
+ * göre çözüldüğü ve proje bağı o klasörden okunduğu için ikisi de taşınır; yoksa öneri başka klasörde başka projeye
+ * gidebilir. Dosya stdin'den geldiyse yerine `<file>` yazılır.
+ */
+const applyWithoutHooks = (ctx: Context, file: string | undefined, ref: string) => [
+    "perafly data apply",
+    file && file !== "-" ? shellArg(file) : "<file>",
+    `--project ${shellArg(ref)}`,
+    ...(ctx.flags.cwd ? [`--cwd ${shellArg(ctx.flags.cwd)}`] : []),
+    "--no-hooks"
+].join(" ");
+
+/**
  * Dosyadaki koleksiyonları projeye uygular: olmayan oluşturulur, olan güncellenir; dosyada olmayan koleksiyona
  * dokunulmaz (silme `data collections rm` ile, açık onayla). İlişki hedefi şema yazılırken var olmalıdır: yeni
  * koleksiyonlar hedefleri önce gelecek sırada oluşturulur; birbirini gösterenler önce alansız açılır, sonra alanları
  * yazılır. İşlem yinelenebilir (aynı dosya ikinci kez hiçbir şeyi bozmaz).
+ *
+ * `--no-hooks` (`hooks: false`): dosyadaki `hook` anahtarları hiç gönderilmez. Yeni koleksiyon kancasız açılır, var
+ * olan koleksiyonun kancasına dokunulmaz. Değişiklik kancası plana bağlıdır (ücretsiz planda yoktur); kancasız site
+ * değişikliği önbellek süresi dolunca gösterir. Plan yükselince aynı dosya bayraksız uygulanır ve kancalar eklenir.
  */
-export const apply = async (ctx: Context, file: string | undefined, opts: { dryRun?: boolean }) => {
-    const entries = parseContentSchema(await readJsonInput(ctx, file, "the content schema"));
+export const apply = async (ctx: Context, file: string | undefined, opts: { dryRun?: boolean; hooks?: boolean }) => {
+    const parsed = parseContentSchema(await readJsonInput(ctx, file, "the content schema"));
+    const noHooks = opts.hooks === false;
+    const hooksSkipped = noHooks ? parsed.filter((e) => e.body.hook !== undefined).map((e) => e.name) : [];
+    const entries = noHooks ? parsed.map((e) => { const { hook: _hook, ...body } = e.body; return { ...e, body }; }) : parsed;
     const { ref, client } = await teamProject(ctx, WHAT);
     const current: any[] = (await client.get<any>(`${base(ref)}/collections`, { operationId: "listCollections" })).data.data ?? [];
     const existing = new Set(current.map((c) => c.name as string));
@@ -187,11 +221,12 @@ export const apply = async (ctx: Context, file: string | undefined, opts: { dryR
     }
     const cyclic = pending;
 
-    const result = { project: ref, created: [...ordered, ...cyclic].map((e) => e.name), updated: toUpdate.map((e) => e.name), untouched, dryRun: !!opts.dryRun };
+    const result = { project: ref, created: [...ordered, ...cyclic].map((e) => e.name), updated: toUpdate.map((e) => e.name), untouched, hooksSkipped, dryRun: !!opts.dryRun };
     const summary = () => [
         ...result.created.map((n) => `${opts.dryRun ? "Would create" : "Created"} ${n}`),
         ...result.updated.map((n) => `${opts.dryRun ? "Would update" : "Updated"} ${n}`),
         ...(untouched.length ? [`Not in the file, left as they are: ${untouched.join(", ")}`] : []),
+        ...(hooksSkipped.length ? [`${opts.dryRun ? "Would leave out" : "Left out"} the change hooks in the file (--no-hooks): ${hooksSkipped.join(", ")}. Hooks that are already set stay. Without a hook, a site that caches its reads shows a change when the cache runs out.`] : []),
         ...(opts.dryRun ? ["Nothing was changed (--dry-run)."] : [])
     ].join("\n");
     if (opts.dryRun) return ctx.output.success(result, summary);
@@ -218,7 +253,7 @@ export const apply = async (ctx: Context, file: string | undefined, opts: { dryR
     } catch (error) {
         // Yarıda kalan uygulama geri alınmaz: yapılanlar kalır. İşlem yinelenebilir olduğu için kişi düzeltip yeniden koşar
         if (done.length) ctx.output.warn(`Stopped part way (${done.join("; ")}). Fix the error and run the same command again: it is safe to repeat.`);
-        throw error;
+        throw withoutHooksHint(error, applyWithoutHooks(ctx, file, ref));
     }
     ctx.output.success(result, summary);
 };

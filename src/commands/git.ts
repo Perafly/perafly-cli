@@ -6,7 +6,11 @@
  *                                             için kurar; `origin`'e dokunmaz; anahtar adrese ve git yapılandırmasına yazılmaz
  *   perafly git credential <get|store|erase>  Git'in kimlik yardımcısı (src/git/credential.ts; Git çalıştırır)
  *   perafly git set [--production-branch] [--auto-production on|off] [--auto-previews on|off] [--repository sahip/ad
- *                   [--installation <kimlik>]]
+ *                   [--installation <kimlik>]] [--sync on|off] [--sync-previews on|off] [--preview-branch <dal>]
+ *   perafly git create [--name <depo>] [--public] [--installation <kimlik>] [--no-sync]
+ *                                             takımın GitHub kurulumunun hesabında boş depo açar, bağlar, yazmayı açar (§21.8)
+ *   perafly git sync [--wait]                 canlı sürümü şimdi üretim dalına yazar; `--wait` sonucu bekler (ajan kipi
+ *                                             beklemeyi kendiliğinden açmaz)
  *   perafly git disconnect                    GitHub bağlantısını keser (onay ister)
  *   perafly git builds [--status]             son 50 derleme
  *   perafly git approve <gbd_…>               çataldan gelen çekme isteğinin derlemesini onaylar: çatalın kodu projenin
@@ -19,6 +23,7 @@
  */
 import { CliError } from "../errors.js";
 import type { Context } from "../context.js";
+import type { ApiClient } from "../api/client.js";
 import { DEFAULT_API_URL } from "../config/index.js";
 import { requireConfirmation, table } from "../output/index.js";
 import { isValidBranch } from "../git/rules.js";
@@ -56,18 +61,115 @@ const approveHint = (rows: any[]) => {
     return waiting ? `\n\nA pull request from a fork is waiting. Read it first, then: perafly git approve ${waiting.id}` : "";
 };
 
+/* ─── Depoya yazma (backend docs/API.md §21.8) ─── */
+
+const DIVERGED: Record<string, string> = {
+    unknown_commits: "it has commits Perafly did not build",
+    protected_branch: "it is protected on GitHub",
+    content_mismatch: "it holds source files, not the published output"
+};
+const SYNC_NOTES: Record<string, string> = {
+    no_changes: "no changes", no_files: "no files", sync_disabled: "writing was turned off", repository_changed: "the repository changed", version_deleted: "the version was deleted"
+};
+const SYNC_TERMINAL = new Set(["succeeded", "skipped", "failed"]);
+
+/** Yazımın deposu: `commit.url` ya da `compareUrl` GitHub adresiyse ondan (ek istek yok); yoksa null */
+const syncRepository = (s: any): string | null => {
+    for (const raw of [s?.commit?.url, s?.compareUrl]) {
+        const m = typeof raw === "string" ? /^https:\/\/github\.com\/([A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100})\//.exec(raw) : null;
+        if (m) return m[1]!;
+    }
+    return null;
+};
+
+/**
+ * Bir yazımın tek satırlık özeti (sürümün `sync`'i ya da `git.sync.last`): `acme/site → main @ 9f2c1a2  <adres>`; yan
+ * dala yazıldıysa dal, neden ve karşılaştırma adresi; düştüyse ileti.
+ */
+export const syncSummary = (s: any, repository?: string | null): string => {
+    if (!s) return "—";
+    const repo = repository ?? syncRepository(s);
+    const target = safeText(s.targetBranch || s.branch || "?", 80);
+    const head = `${repo ? `${safeText(repo, 100)} → ` : ""}${target}`;
+    switch (s.status) {
+        case "queued":
+        case "running":
+            return `${head} (${s.status}${s.error?.message ? `; retrying after: ${safeText(s.error.message, 120)}` : ""})`;
+        case "skipped":
+            return `${head} (skipped: ${SYNC_NOTES[s.note] ?? safeText(s.note ?? "nothing to write", 40)})`;
+        case "failed":
+            return `${head} (failed${s.error?.message ? `: ${safeText(s.error.message, 160)}` : s.error?.code ? `: ${safeText(s.error.code, 60)}` : ""})`;
+        case "succeeded": {
+            const commit = s.commit?.sha ? ` @ ${shortSha(s.commit.sha)}${s.commit.url ? `  ${safeText(s.commit.url, 200)}` : ""}` : "";
+            if (s.diverged || (s.branch && s.targetBranch && s.branch !== s.targetBranch)) {
+                const why = DIVERGED[s.diverged] ?? safeText(s.diverged ?? "the branch moved", 60);
+                return `${head}: written to side branch ${safeText(s.branch, 80)} instead (${target}: ${why})${commit}${s.compareUrl ? `; merge it yourself: ${safeText(s.compareUrl, 200)}` : ""}`;
+            }
+            return `${head}${commit}`;
+        }
+        default:
+            return `${head} (${safeText(s.status ?? "?", 20)})`;
+    }
+};
+
+export const PERMISSIONS_HINT = "The Perafly GitHub App cannot write to this repository yet. Approve the app's updated permissions on GitHub (account settings → Applications → Installed GitHub Apps → Perafly), then: perafly git set --sync on";
+
+const syncRows = (g: any): string[][] => {
+    const s = g?.sync;
+    if (!s || typeof s !== "object") return [];
+    const prod = safeText(g?.productionBranch ?? "main", 80);
+    const connected = !!g?.github?.repository?.fullName;
+    const state = s.enabled
+        ? `on: live → ${prod}; ${s.previews === false ? "previews off" : `previews → ${safeText(s.previewBranch || "preview", 80)}`}`
+        : connected ? "off (turn on: perafly git set --sync on)" : "off (create a repository: perafly git create)";
+    const rows: string[][] = [["Write to GitHub", state]];
+    if (s.last) rows.push(["Last write", `${s.last.version?.number ? `v${s.last.version.number} ` : ""}${s.last.reason ? `(${safeText(s.last.reason, 20)}) ` : ""}${syncSummary(s.last, g?.github?.repository?.fullName ?? null)}`]);
+    if (s.setupError) rows.push(["Setup error", `${safeText(s.setupError.message || s.setupError.code, 200)}${s.setupError.at ? ` (${when(s.setupError.at)})` : ""}`]);
+    return rows;
+};
+
 const settingsText = (g: any) => {
     const gh = g?.github;
     const repo = gh?.repository?.fullName
         ? `${safeText(gh.repository.fullName, 100)}${gh.installation?.account ? ` (installation ${safeText(gh.installation.account, 60)})` : ""}${gh.repository.url ? `  ${safeText(gh.repository.url, 120)}` : ""}`
-        : "Not connected. Install the Perafly GitHub app from the panel, then: perafly git set --repository owner/name";
+        : "Not connected. Install the Perafly GitHub app from the panel, then: perafly git set --repository owner/name (or create one: perafly git create)";
     const prod = g?.productionBranch ?? "main";
-    return table([
+    const text = table([
         ["GitHub", repo],
         ["Production", `${safeText(prod, 80)} → ${g?.autoDeployProduction === false ? "preview (automatic live deploys off)" : "live"}`],
         ["Other branches", g?.autoDeployPreviews === false ? "not built (automatic previews off)" : "branch previews (<name>--br-<branch>)"],
-        ["Push URL", g?.push?.url ? `${safeText(g.push.url, 200)}  (set up: perafly git remote)` : "—"]
+        ["Push URL", g?.push?.url ? `${safeText(g.push.url, 200)}  (set up: perafly git remote)` : "—"],
+        ...syncRows(g)
     ]);
+    return g?.sync?.available === false && gh?.repository ? `${text}\n\n${PERMISSIONS_HINT}` : text;
+};
+
+/**
+ * Depo açma ve yazma hatalarına yol gösteren ileti (backend docs/API.md §21.7); kod, durum ve ayrıntılar korunur.
+ * Bilinmeyen hata olduğu gibi döner.
+ */
+const gitHint = (error: unknown, ref: string): unknown => {
+    if (!(error instanceof CliError)) return error;
+    const hint = (message: string, recovery: string | null) =>
+        new CliError(error.code, message, { status: error.status, type: error.type, title: error.title, requestId: error.requestId, details: error.details, retryable: error.retryable, exitCode: error.exitCode, recovery });
+    switch (error.code) {
+        case "git_already_connected":
+            return hint("This project already has a GitHub repository. Turn writing on for it instead: perafly git set --sync on", `perafly git set --sync on --project ${ref}`);
+        case "git_repository_exists":
+            return hint("A repository with this name already exists in that GitHub account. Pick another --name, or connect the existing one: perafly git set --repository owner/name", null);
+        case "github_permission_missing":
+            return error.details.permission === "contents"
+                ? hint("The Perafly GitHub App may not write to this repository: it needs \"Contents: Read and write\". Approve the app's updated permissions on GitHub (account settings → Applications → Installed GitHub Apps → Perafly), then try again.", null)
+                : hint("The Perafly GitHub App may not create repositories in this account: it needs the \"Repository creation\" permission. Approve the app's updated permissions on GitHub (account settings → Applications → Installed GitHub Apps → Perafly), or create the repository on GitHub and connect it: perafly git set --repository owner/name", null);
+        case "git_not_connected":
+            return hint("No GitHub repository is connected to this project. Create one (perafly git create) or connect one (perafly git set --repository owner/name).", `perafly git create --project ${ref}`);
+        case "git_sync_disabled":
+            return hint("Writing to GitHub is off for this project. Turn it on: perafly git set --sync on", `perafly git set --sync on --project ${ref}`);
+        case "git_nothing_to_sync":
+            return hint("Nothing is live yet, so there is nothing to write. Publish first: perafly publish", "perafly publish");
+        default:
+            return error;
+    }
 };
 
 /* ─── Komutlar ─── */
@@ -90,7 +192,7 @@ const onOff = (v: string | undefined, flag: string): boolean | undefined => {
     throw new CliError("validation_error", `${flag} is on or off.`, { exitCode: 2 });
 };
 
-export const set = async (ctx: Context, opts: { productionBranch?: string; autoProduction?: string; autoPreviews?: string; repository?: string; installation?: string }) => {
+export const set = async (ctx: Context, opts: { productionBranch?: string; autoProduction?: string; autoPreviews?: string; repository?: string; installation?: string; sync?: string; syncPreviews?: string; previewBranch?: string }) => {
     const body: Record<string, unknown> = {};
     if (opts.productionBranch !== undefined) {
         if (!isValidBranch(opts.productionBranch)) throw new CliError("validation_error", `"${opts.productionBranch}" is not a valid Git branch name.`, { exitCode: 2 });
@@ -112,10 +214,125 @@ export const set = async (ctx: Context, opts: { productionBranch?: string; autoP
         if (opts.repository === undefined) throw new CliError("validation_error", "--installation only applies with --repository.", { exitCode: 2 });
         body.installation = Number(opts.installation);
     }
-    if (!Object.keys(body).length) throw new CliError("validation_error", "Pass at least one of --production-branch, --auto-production, --auto-previews or --repository.", { exitCode: 2 });
+    // Depoya yazma (backend docs/API.md §21.8): yalnız verilen alanlar gider
+    const sync: Record<string, unknown> = {};
+    const syncOn = onOff(opts.sync, "--sync");
+    if (syncOn !== undefined) sync.enabled = syncOn;
+    const syncPreviews = onOff(opts.syncPreviews, "--sync-previews");
+    if (syncPreviews !== undefined) sync.previews = syncPreviews;
+    if (opts.previewBranch !== undefined) {
+        if (!isValidBranch(opts.previewBranch)) throw new CliError("validation_error", `"${opts.previewBranch}" is not a valid Git branch name.`, { exitCode: 2 });
+        sync.previewBranch = opts.previewBranch;
+    }
+    if (Object.keys(sync).length) body.sync = sync;
+    if (!Object.keys(body).length) throw new CliError("validation_error", "Pass at least one of --production-branch, --auto-production, --auto-previews, --repository, --sync, --sync-previews or --preview-branch.", { exitCode: 2 });
     const { ref, client } = await teamProject(ctx, WHAT);
-    const g = (await client.put<any>(`${base(ref)}/git`, { operationId: "setProjectGit", body })).data;
+    let g: any;
+    try {
+        g = (await client.put<any>(`${base(ref)}/git`, { operationId: "setProjectGit", body })).data;
+    } catch (error) {
+        throw gitHint(error, ref);
+    }
     ctx.output.success(g, () => `Saved Git settings.\n\n${settingsText(g)}`);
+};
+
+const INSTALLATION_RE = /^[1-9][0-9]{0,15}$/;
+const REPO_NAME_RE = /^[A-Za-z0-9_.-]{1,100}$/;
+
+/** `createGitRepository` gövdesi (`git create`, `projects create --github`, `init --create --github`) */
+export const repositoryBody = (opts: { name?: string; public?: boolean; installation?: string; sync?: boolean }) => {
+    const body: Record<string, unknown> = {};
+    if (opts.name !== undefined) {
+        if (!REPO_NAME_RE.test(opts.name) || opts.name === "." || opts.name === "..") throw new CliError("validation_error", "--name is a GitHub repository name: letters, digits, '-', '_' and '.' (up to 100).", { exitCode: 2 });
+        body.name = opts.name;
+    }
+    if (opts.public) body.private = false;
+    if (opts.installation !== undefined) {
+        if (!INSTALLATION_RE.test(opts.installation) || !Number.isSafeInteger(Number(opts.installation))) {
+            throw new CliError("validation_error", "--installation is a GitHub installation id (a positive whole number).", { exitCode: 2 });
+        }
+        body.installation = Number(opts.installation);
+    }
+    if (opts.sync === false) body.sync = false;
+    return body;
+};
+
+const createdText = (g: any, isPublic: boolean) => {
+    const repo = g?.github?.repository;
+    const s = g?.sync;
+    const prod = safeText(g?.productionBranch ?? "main", 80);
+    const lines = [
+        `Created ${safeText(repo?.fullName ?? "the repository", 100)} (${isPublic ? "public" : "private"})${repo?.url ? `: ${safeText(repo.url, 200)}` : ""}`,
+        "Connected it to the project.",
+        s?.enabled ? `Writing to GitHub: on (live → ${prod}${s.previews === false ? "" : `, previews → ${safeText(s.previewBranch || "preview", 80)}`}).` : "Writing to GitHub: off (turn on: perafly git set --sync on)."
+    ];
+    if (s?.enabled) {
+        lines.push(s.last && !SYNC_TERMINAL.has(s.last.status)
+            ? `The live version${s.last.version?.number ? ` (v${s.last.version.number})` : ""} is being written as the first commit. Follow it: perafly git`
+            : s.last ? `First write: ${syncSummary(s.last, repo?.fullName ?? null)}` : "Nothing is live yet: your next publish becomes the first commit.");
+    }
+    return lines.join("\n");
+};
+
+/** Projeyi açtıktan sonra depo (`projects create --github`, `init --create --github`): depo açılamazsa proje kalır */
+export const createRepositoryFor = async (ctx: Context, client: ApiClient, project: { id: string; name?: string }, opts: { public?: boolean }) => {
+    const ref = project.name ?? project.id;
+    try {
+        const g = (await client.post<any>(`${base(project.id)}/git/repository`, { operationId: "createGitRepository", body: repositoryBody({ public: opts.public }) })).data;
+        return { git: g, gitError: null, text: createdText(g, !!opts.public) };
+    } catch (error) {
+        const e = gitHint(error, ref);
+        if (!(e instanceof CliError)) throw e;
+        const recovery = `perafly git create --project ${ref}${opts.public ? " --public" : ""}`;
+        ctx.output.warn(`The project was created, but its GitHub repository was not: ${e.message} Try again: ${recovery}`);
+        return { git: null, gitError: { code: e.code, message: e.message, recovery }, text: "" };
+    }
+};
+
+export const create = async (ctx: Context, opts: { name?: string; public?: boolean; installation?: string; sync?: boolean }) => {
+    const body = repositoryBody(opts);
+    const { ref, client } = await teamProject(ctx, WHAT);
+    let g: any;
+    try {
+        g = (await client.post<any>(`${base(ref)}/git/repository`, { operationId: "createGitRepository", body })).data;
+    } catch (error) {
+        throw gitHint(error, ref);
+    }
+    ctx.output.success(g, () => createdText(g, !!opts.public));
+};
+
+const SYNC_POLLS = 30;
+const SYNC_POLL_MS = 2000;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** `git.sync.last` bu isteğin yazımı mı: kuyruğa alınma zamanı (yoksa sürüm ve neden) aynı */
+const sameWrite = (last: any, queued: any) =>
+    !!last && (queued?.createdAt ? last.createdAt === queued.createdAt : last.version?.id === queued?.version?.id && last.reason === (queued?.reason ?? "manual"));
+
+export const sync = async (ctx: Context, opts: { wait?: boolean }) => {
+    const { ref, client } = await teamProject(ctx, WHAT);
+    let s: any;
+    try {
+        s = (await client.post<any>(`${base(ref)}/git/sync`, { operationId: "syncProjectGit" })).data;
+    } catch (error) {
+        throw gitHint(error, ref);
+    }
+    const label = s?.version?.number ? `v${s.version.number}` : "The live version";
+    if (!opts.wait) {
+        ctx.output.success(s, () => `Queued: ${label} will be written to ${safeText(s?.targetBranch || s?.branch || "the production branch", 80)}.\nFollow it: perafly git (or perafly git sync --wait)`);
+        return;
+    }
+    ctx.output.info(ctx.output.paint("dim", `Writing ${label} to GitHub…`));
+    for (let i = 0; !SYNC_TERMINAL.has(s?.status); i++) {
+        if (i >= SYNC_POLLS) throw new CliError("wait_timeout", "Still writing to GitHub. It continues on the server.", { exitCode: 50, recovery: `perafly git --project ${ref}`, details: { sync: s } });
+        await (ctx.deps.sleep ?? pause)(SYNC_POLL_MS);
+        const last = (await client.get<any>(`${base(ref)}/git`, { operationId: "getProjectGit" })).data?.sync?.last;
+        if (sameWrite(last, s)) s = last;
+    }
+    if (s.status === "failed") {
+        throw new CliError("git_sync_failed", `Writing to GitHub failed: ${safeText(s.error?.message || s.error?.code || "unknown error", 300)}`, { exitCode: 1, recovery: `perafly git sync --wait --project ${ref}`, details: { sync: s } });
+    }
+    ctx.output.success(s, () => `${s.status === "skipped" ? "Nothing written" : "Written"}: ${syncSummary(s)}`);
 };
 
 export const disconnect = async (ctx: Context, opts: { yes?: boolean }) => {

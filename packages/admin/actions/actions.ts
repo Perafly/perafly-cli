@@ -18,7 +18,6 @@ import { texts } from "../i18n";
 import { failure } from "../panel/lib/errors";
 import { pathLabel, recordBody, submittedValues, topLevelField, type FormValues } from "../panel/lib/fields";
 import { grantsFromForm } from "../panel/lib/grants";
-import { isSitePath, isStoreCurrency, isWebUrl, minorFromMajor } from "../panel/lib/store";
 import { ADMIN, LOGIN, endSession, getSession, requireSession, startSession, visitor } from "../panel/lib/session";
 import type { FormState } from "../panel/lib/state";
 import { IMAGE_EXTENSIONS, MAX_UPLOAD_BYTES, fileStem, sitePath, sniffImage } from "../panel/lib/upload";
@@ -59,14 +58,6 @@ const T = texts({
         accountSaved: "Kaydedildi.",
         wrongPassword: "Şimdiki parola doğru değil.",
         passwordChanged: "Parola değiştirildi. Diğer oturumlarınız kapatıldı.",
-        storeCurrency: "Bir para birimi seçin.",
-        storeAmount: "Tutarı 49,90 gibi yazın: en çok iki ondalık basamak, binlik ayırıcı olmadan.",
-        storePath: "Sitede bir yol yazın: / ile başlar, boşluk içermez (ör. /siparis).",
-        storeSaved: "Mağaza ayarları kaydedildi.",
-        trackingUrl: "Takip adresi http:// ya da https:// ile başlamalı.",
-        shipped: "Sipariş kargoya verildi.",
-        shippedNotified: "Sipariş kargoya verildi ve müşteriye e-posta gönderildi.",
-        orderMissing: "Bu sipariş mağazanın siparişleri arasında bulunamadı; kargoya verilemedi.",
     },
     en: {
         signInMissing: "Enter your email address and password.",
@@ -100,14 +91,6 @@ const T = texts({
         accountSaved: "Saved.",
         wrongPassword: "The current password isn't correct.",
         passwordChanged: "Password changed. Your other sessions were signed out.",
-        storeCurrency: "Choose a currency.",
-        storeAmount: "Enter the amount like 49.90: at most two decimal places, no thousands separator.",
-        storePath: "Enter a path on the site: it starts with / and has no spaces (e.g. /order).",
-        storeSaved: "Store settings saved.",
-        trackingUrl: "The tracking URL must start with http:// or https://.",
-        shipped: "Order marked as shipped.",
-        shippedNotified: "Order marked as shipped. The customer was emailed.",
-        orderMissing: "This order wasn't found among the store's orders, so it couldn't be marked as shipped.",
     },
 });
 
@@ -458,60 +441,3 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
     return { notice: T.passwordChanged };
 }
 
-/* ─── Mağaza ─── */
-
-/** API'nin mağaza ayarlarında adlandırdığı alan → formdaki girdi */
-const STORE_INPUTS: Readonly<Record<string, string>> = { "shipping.flatMinor": "shippingFlat", "shipping.freeAboveMinor": "shippingFreeAbove" };
-
-/**
- * Ayarlar'daki "Mağaza": para birimi, kargo, sipariş bildirimi ve dönüş yolları. Tutarlar formda ana birimle yazılır
- * (49,90), API'ye kuruş gider. Ödeme anahtarı burada yoktur: onu takım Perafly'dan bağlar. Değiştirebilen rolü API
- * belirler (kullanıcıları yönetebilen site oturumu).
- */
-export async function saveStoreSettings(_: FormState, form: FormData): Promise<FormState> {
-    const { perafly } = await requireSession();
-    const values = typed(form);
-    const currency = text(form, "currency");
-    if (!isStoreCurrency(currency)) return { error: T.storeCurrency, field: "currency", values };
-    const flat = minorFromMajor(text(form, "shippingFlat"));
-    if (flat === undefined) return { error: T.storeAmount, field: "shippingFlat", values };
-    const freeAbove = minorFromMajor(text(form, "shippingFreeAbove"));
-    if (freeAbove === undefined) return { error: T.storeAmount, field: "shippingFreeAbove", values };
-    const successPath = text(form, "successPath");
-    if (!isSitePath(successPath)) return { error: T.storePath, field: "successPath", values };
-    const cancelPath = text(form, "cancelPath");
-    if (!isSitePath(cancelPath)) return { error: T.storePath, field: "cancelPath", values };
-    const orderEmail = text(form, "orderEmail");
-    try {
-        await perafly.store.updateSettings({ currency, shipping: { flatMinor: flat ?? 0, freeAboveMinor: freeAbove }, orderEmail: orderEmail || null, successPath, cancelPath });
-    } catch (error) {
-        const answer = fail(error, values);
-        const input = answer.path ? STORE_INPUTS[answer.path] : undefined;
-        return input ? { ...answer, field: input } : answer;
-    }
-    refresh();
-    return { notice: T.storeSaved };
-}
-
-/**
- * Siparişin "Kargoya ver"i: ödenmiş siparişi kargoya verilmiş yapar, kargo şirketini ve takip bilgisini yazar; istenirse
- * müşteriye kargo e-postası gider (`notify`). Yalnız ödenmiş sipariş kargoya verilir (409 `store_order_state`).
- */
-export async function fulfillOrder(_: FormState, form: FormData): Promise<FormState> {
-    const { perafly } = await requireSession();
-    const values = typed(form);
-    const order = text(form, "order");
-    const carrier = text(form, "carrier");
-    const trackingNumber = text(form, "trackingNumber");
-    const trackingUrl = text(form, "trackingUrl");
-    const notify = form.get("notify") === "on";
-    if (trackingUrl && !isWebUrl(trackingUrl)) return { error: T.trackingUrl, field: "trackingUrl", values };
-    try {
-        await perafly.store.fulfill(order, { ...(carrier ? { carrier } : {}), ...(trackingNumber ? { trackingNumber } : {}), ...(trackingUrl ? { trackingUrl } : {}), notify });
-    } catch (error) {
-        // Ödeme sayfasından gelmeyen (elle açılmış) sipariş kaydının mağazada karşılığı yoktur: API "bulunamadı" der
-        return fail(error, values, { not_found: T.orderMissing });
-    }
-    refresh();
-    return { notice: notify ? T.shippedNotified : T.shipped };
-}

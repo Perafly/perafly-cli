@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Duvar saati">
+<rect width="1000" height="1000" fill="#ebe8e2"/>
+<ellipse cx="500.0" cy="860.0" rx="320.0" ry="35.0" fill="#000" opacity=".07"/>
+<circle cx="500" cy="470" r="270" fill="#a8794b"/>
+<circle cx="500" cy="470" r="246" fill="#e9dcc6"/>
+<path d="M500.0 270.0L500.0 245.0" stroke="#3b3128" stroke-width="10" stroke-linecap="round"/><path d="M600.0 296.8L612.5 275.1" stroke="#3b3128" stroke-width="5" stroke-linecap="round"/><path d="M673.2 370.0L694.9 357.5" stroke="#3b3128" stroke-width="5" stroke-linecap="round"/><path d="M700.0 470.0L725.0 470.0" stroke="#3b3128" stroke-width="10" stroke-linecap="round"/><path d="M673.2 570.0L694.9 582.5" stroke="#3b3128" stroke-width="5" stroke-linecap="round"/><path d="M600.0 643.2L612.5 664.9" stroke="#3b3128" stroke-width="5" stroke-linecap="round"/><path d="M500.0 670.0L500.0 695.0" stroke="#3b3128" stroke-width="10" stroke-linecap="round"/><path d="M400.0 643.2L387.5 664.9" stroke="#3b3128" stroke-width="5" stroke-linecap="round"/><path d="M326.8 570.0L305.1 582.5" stroke="#3b3128" stroke-width="5" stroke-linecap="round"/><path d="M300.0 470.0L275.0 470.0" stroke="#3b3128" stroke-width="10" stroke-linecap="round"/><path d="M326.8 370.0L305.1 357.5" stroke="#3b3128" stroke-width="5" stroke-linecap="round"/><path d="M400.0 296.8L387.5 275.1" stroke="#3b3128" stroke-width="5" stroke-linecap="round"/>
+<path d="M500 470L500 320" stroke="#3b3128" stroke-width="12" stroke-linecap="round"/>
+<path d="M500 470L610 530" stroke="#3b3128" stroke-width="9" stroke-linecap="round"/>
+<circle cx="500" cy="470" r="16" fill="#3b3128"/>
+</svg>

@@ -1,0 +1,14 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local settings and credentials (never uploaded by `perafly publish` either)
+.env
+.env.*
+!.env.example
+
+# The folder's link to a Perafly project is kept; the local session is not
+.perafly/state.json
+.vercel/
+.DS_Store

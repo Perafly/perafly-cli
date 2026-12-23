@@ -6,7 +6,6 @@ import { Icon } from "../../editor/icons";
 import { LinkButton } from "../../editor/shell/ui";
 import { ActionForm, SubmitButton } from "../../panel/components/ActionForm";
 import { loadChecklist, loadPending, pendingText } from "../../panel/lib/home";
-import { readableCollections } from "../../panel/lib/load";
 import { requireSession } from "../../panel/lib/session";
 import { adminNav } from "../../panel/lib/site";
 import { accessOf, tolerate } from "../../panel/shell/data";
@@ -117,13 +116,8 @@ function Shortcut({ entry }: { entry: Destination }) {
  */
 export default async function AdminHome() {
     const { session } = await requireSession();
-    const [nav, waiting, groups, collections] = await Promise.all([
-        tolerate(adminNav(), null),
-        tolerate(loadPending(), []),
-        tolerate(loadChecklist(), []),
-        tolerate(readableCollections(), []),
-    ]);
-    const access = accessOf(session.grants, collections);
+    const [nav, waiting, groups] = await Promise.all([tolerate(adminNav(), null), tolerate(loadPending(), []), tolerate(loadChecklist(), [])]);
+    const access = accessOf(session.grants);
     const first = session.user?.name.trim().split(/\s+/)[0] ?? "";
     const url = /^https?:\/\//i.test(session.project.url) ? session.project.url : null;
     const analytics = analyticsShortcut(access, UI_LANG);

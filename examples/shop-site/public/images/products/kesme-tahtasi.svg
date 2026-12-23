@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Kesme tahtası">
+<rect width="1000" height="1000" fill="#efe9df"/>
+<ellipse cx="500.0" cy="860.0" rx="320.0" ry="35.0" fill="#000" opacity=".07"/>
+<path d="M240 330c0-40 30-70 70-70h300c40 0 70 30 70 70v300c0 60-50 110-110 110H350c-60 0-110-50-110-110z" fill="#b98b5a"/>
+<path d="M680 470h90a40 40 0 0 1 0 80h-90z" fill="#b98b5a"/>
+<circle cx="740" cy="510" r="14" fill="#efe9df"/>
+<path d="M290 360c80 40 160 30 240 70s90 130 60 200M300 470c70 20 120 40 160 90M330 600c40 0 80 20 100 60" fill="none" stroke="#9a6f43" stroke-width="10" stroke-linecap="round" opacity=".8"/>
+<ellipse cx="420" cy="520" rx="40" ry="22" fill="#9a6f43" opacity=".55"/>
+</svg>

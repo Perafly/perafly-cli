@@ -1,18 +1,21 @@
 /*
  * Mağaza siparişinin özeti (backend docs/API.md §24): kayıt düzenleyicisinde kartların üstündeki salt okunur kart
  * (../../next/panel/record.tsx). Satırlar (ürün × adet, birim fiyat, tutar), ara toplam, indirim, kargo ve toplam;
- * müşteri ve teslimat adresi; durum, ödeme ve kargo tarihleri; kargoya verildiyse takip bilgisi. Ödenmiş siparişte ve
- * siparişleri değiştirebilen rolde "Kargoya ver" (./ShipOrder.tsx).
+ * müşteri ve teslimat adresi; durum, ödeme ve kargo tarihleri; kargoya verildiyse takip bilgisi.
+ *
+ * Yalnız ilk mağaza sürümünün `orders` koleksiyonundaki kaydı gösterir ve işlem sunmaz. Mağaza kurulduysa sayfa
+ * mağazanın siparişine yönlenir (record.tsx); kurulmadıysa kargo API'de yapılamaz (409 `store_not_set_up`, §24.11):
+ * sipariş işleri mağazanın sipariş sayfasındadır (../../next/store/orders/detail.tsx).
  *
  * Bu alanlar ödeme anında yazılır ve formda gösterilmez (../lib/store.ts `ORDER_SYSTEM_FIELDS`): özet onların tek
  * yeridir. Tutarlar siparişin kendi para birimiyle, arayüzün yerel ayarıyla yazılır (`formatMoney`). Kart kaydın formunun
- * dışındadır: içindeki pencere kendi formunu taşır.
+ * dışındadır.
  */
 import { formatMoney, type Fields } from "@perafly/site";
-import { UI_LOCALE, formatNumber, texts } from "../../i18n";
+import { UI_LANG, UI_LOCALE, formatNumber, texts } from "../../i18n";
 import { dateLabel } from "../lib/fields";
 import { addressLines, amount, isOrderStatus, isWebUrl, orderCustomer, orderLines, type OrderStatusValue } from "../lib/store";
-import { ShipOrder } from "./ShipOrder";
+import { countryName } from "./settings/countries";
 import "../styles/store.css";
 
 const T = texts({
@@ -86,16 +89,23 @@ export function OrderStatusChip({ status }: { status: unknown }) {
 
 const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
+/** Adresin ülkesi kodla saklanır ("TR"): yeni sipariş sayfasındaki gibi adıyla yazılır. Kod değilse olduğu gibi kalır */
+const withCountryName = (address: unknown): unknown => {
+    if (!address || typeof address !== "object" || Array.isArray(address)) return address;
+    const country = text((address as Record<string, unknown>).country);
+    return /^[A-Za-z]{2}$/.test(country) ? { ...address, country: countryName(country.toUpperCase(), UI_LANG) } : address;
+};
+
 /** E-posta bağlantısı yalnız adrese benzeyen değerde; telefon bağlantısı yalnız rakam, boşluk, +, - ve parantezde */
 const mailHref = (email: string): string | null => (/^[^\s@]+@[^\s@]+$/.test(email) ? `mailto:${email}` : null);
 const telHref = (phone: string): string | null => (/^\+?[\d\s()-]{3,40}$/.test(phone) ? `tel:${phone.replace(/[^\d+]/g, "")}` : null);
 
-export function OrderSummary({ record, mayShip }: { record: Fields & { id: string; createdAt: string }; mayShip: boolean }) {
+export function OrderSummary({ record }: { record: Fields & { id: string; createdAt: string } }) {
     const currency = text(record.currency) || "TRY";
     const money = (minor: number): string => formatMoney(minor, currency, UI_LOCALE);
     const lines = orderLines(record.lines);
     const customer = orderCustomer(record.customer, record.email);
-    const address = addressLines(record.shippingAddress);
+    const address = addressLines(withCountryName(record.shippingAddress));
     const discount = amount(record.discountMinor);
     const code = text(record.discountCode);
     const shipping = amount(record.shippingMinor);
@@ -114,8 +124,6 @@ export function OrderSummary({ record, mayShip }: { record: Fields & { id: strin
                     {T.order}
                 </h2>
                 <OrderStatusChip status={record.status} />
-                {/* Siparişin işi kartın başında, sağda; sonucunun iletisi başın altında boydan boya */}
-                {mayShip ? <ShipOrder order={record.id} ready={record.status === "paid"} /> : null}
             </div>
 
             <dl className="pfc-meta">

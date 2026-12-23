@@ -1,0 +1,78 @@
+{
+  "$schema": "https://perafly.com/schemas/content.json",
+  "collections": [
+    {
+      "name": "settings",
+      "kind": "single",
+      "label": "Site ayarları",
+      "fields": [
+        { "name": "storeName", "type": "text", "label": "Mağaza adı", "required": true, "maxLength": 80 },
+        { "name": "tagline", "type": "text", "label": "Kısa tanıtım", "help": "Alt bilgide adın altında; arama motorları için varsayılan açıklama.", "maxLength": 200 },
+        { "name": "announcement", "type": "text", "label": "Duyuru satırı", "help": "Her sayfanın en üstünde tek satır: kargo, kampanya. Boş bırakılırsa görünmez.", "maxLength": 140 },
+        { "name": "navigation", "type": "list", "label": "Üst menü", "help": "Boş bırakılırsa menü tüm ürünler ve ilk dört kategoridir.", "item": { "type": "link" }, "maxItems": 8 },
+        { "name": "email", "type": "text", "label": "E-posta", "maxLength": 120 },
+        { "name": "phone", "type": "text", "label": "Telefon", "maxLength": 40 },
+        { "name": "address", "type": "text", "label": "Adres", "maxLength": 300 },
+        { "name": "social", "type": "list", "label": "Sosyal medya bağlantıları", "item": { "type": "link" }, "maxItems": 6 },
+        { "name": "footerLinks", "type": "list", "label": "Alt bilgi bağlantıları", "help": "Sayfalardan başka bağlantılar: \"Yardım\" altında listelenir.", "item": { "type": "link" }, "maxItems": 8 },
+        { "name": "footerNote", "type": "text", "label": "Alt bilgi notu", "maxLength": 300 }
+      ],
+      "rules": { "read": "public" },
+      "hook": { "path": "/api/perafly/revalidate", "events": ["create", "update", "delete"] }
+    },
+    {
+      "name": "home",
+      "kind": "single",
+      "label": "Ana sayfa",
+      "drafts": true,
+      "fields": [
+        { "name": "eyebrow", "type": "text", "label": "Üst başlık", "help": "Başlığın üstünde birkaç sözcük.", "maxLength": 80 },
+        { "name": "title", "type": "text", "label": "Başlık", "required": true, "maxLength": 140 },
+        { "name": "lead", "type": "text", "label": "Giriş", "help": "Başlığın altında bir iki cümle.", "maxLength": 300 },
+        { "name": "cta", "type": "link", "label": "Düğme", "help": "Boş bırakılırsa \"Tüm ürünler\"e gider." },
+        { "name": "secondaryCta", "type": "link", "label": "İkinci düğme" },
+        { "name": "hero", "type": "image", "label": "Üst görsel" },
+        {
+          "name": "promises",
+          "type": "list",
+          "label": "Güvenceler",
+          "help": "Üst bölümün altında kısa maddeler: kargo, iade, ödeme.",
+          "maxItems": 4,
+          "item": {
+            "type": "object",
+            "fields": [
+              { "name": "title", "type": "text", "label": "Başlık", "required": true, "maxLength": 60 },
+              { "name": "text", "type": "text", "label": "Açıklama", "maxLength": 160 }
+            ]
+          }
+        },
+        { "name": "featuredHeading", "type": "text", "label": "Öne çıkanlar başlığı", "maxLength": 80 },
+        { "name": "featuredCount", "type": "number", "label": "Kaç ürün", "help": "Panelde \"Öne çıkar\" seçilen ürünler; yoksa en yeniler.", "integer": true, "min": 1, "max": 12 },
+        { "name": "showCategories", "type": "boolean", "label": "Kategorileri göster" },
+        { "name": "categoriesHeading", "type": "text", "label": "Kategoriler başlığı", "maxLength": 80 },
+        { "name": "bannerTitle", "type": "text", "label": "Bant başlığı", "help": "Sayfanın sonundaki geniş bant. Başlık boşsa bant görünmez.", "maxLength": 120 },
+        { "name": "bannerText", "type": "text", "label": "Bant metni", "maxLength": 300 },
+        { "name": "bannerLink", "type": "link", "label": "Bant düğmesi" },
+        { "name": "bannerImage", "type": "image", "label": "Bant görseli" }
+      ],
+      "rules": { "read": "public" },
+      "hook": { "path": "/api/perafly/revalidate", "events": ["publish", "unpublish", "delete"] }
+    },
+    {
+      "name": "info_pages",
+      "label": "Sayfalar",
+      "drafts": true,
+      "fields": [
+        { "name": "title", "type": "text", "label": "Başlık", "required": true, "maxLength": 120 },
+        { "name": "slug", "type": "text", "label": "Adres", "help": "Sayfanın adresi: /<adres>. Küçük harf, rakam ve tire. urunler, urun, kategori, sepet, odeme, siparis ve admin kullanılamaz.", "required": true, "indexed": true, "maxLength": 80 },
+        { "name": "summary", "type": "text", "label": "Özet", "help": "Başlığın altında ve arama motorlarında.", "maxLength": 240 },
+        { "name": "body", "type": "richtext", "label": "Metin" },
+        { "name": "kind", "type": "select", "label": "Tür", "options": ["Sayfa", "Politika"], "indexed": true, "help": "Sayfa: hakkımızda, iletişim. Politika: iade ve değişim, satış sözleşmesi, gizlilik." },
+        { "name": "position", "type": "number", "label": "Sıra", "help": "Alt bilgide küçükten büyüğe.", "integer": true, "min": 0, "max": 999, "indexed": true },
+        { "name": "showContact", "type": "boolean", "label": "İletişim bilgilerini göster", "help": "Site ayarlarındaki e-posta, telefon ve adres metnin yanında görünür." }
+      ],
+      "rules": { "read": "public" },
+      "hook": { "path": "/api/perafly/revalidate", "events": ["publish", "unpublish", "delete"] }
+    }
+  ]
+}

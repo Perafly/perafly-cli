@@ -1,7 +1,7 @@
 /*
- * Mağazanın panel parçaları: sipariş özeti ve "Kargoya ver" (../store/), Ayarlar'daki Mağaza sayfası
- * (../../next/settings/store.tsx). Kart, çip, alan ve düğmeler var olanlardır (`pfc-card`, `pfc-status`, `pfc-field`,
- * arayüz takımı); burada yalnız yerleşim ve durumların renkleri vardır.
+ * İlk mağaza sürümünün salt okunur sipariş özeti (../store/OrderSummary.tsx; kayıt düzenleyicisinde, `orders` kaydının
+ * üstünde). Kart, çip ve alanlar var olanlardır (`pfc-card`, `pfc-status`, `pfc-field`, arayüz takımı); burada yalnız
+ * yerleşim ve durumların renkleri vardır. Mağazanın kendi ekranlarının stilleri ../store/ altındadır.
  */
 
 /* ─── Sipariş özeti ─── */
@@ -191,95 +191,12 @@
   overflow-wrap: anywhere;
 }
 
-/* "Kargoya ver" kartın başında, sağda; sonucunun iletisi (düğme artık yokken) başın altında boydan boya */
-.pfo-ship {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-left: auto;
-}
-
-.pfo-ship:has(.pfs-notice) {
-  flex-basis: 100%;
-  margin-left: 0;
-}
-
-.pfo-ship-action {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.pfo-ship-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.pfo-ship-form > .pfc-form-msg {
-  margin: 0;
-}
-
-.pfo-ship-text {
-  margin: 0;
-  color: rgb(102 102 102);
-  font-size: 14px;
-  line-height: 20px;
-}
-
-/* ─── Ayarlar: Mağaza ─── */
-
-/* Formun iletisi bölümlerin üstünde, onlarla aynı aralıkta */
-.pft-store-form > .pfc-form-msg {
-  margin: 36px 0 0;
-}
-
-.pft-store-form > .pft-form-foot {
-  margin-top: 28px;
-}
-
-.pft-amount {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px 16px;
-}
-
-.pft-pay-state {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.pft-pay-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--pfs-faint);
-}
-
-.pft-pay-dot.is-on {
-  background: var(--pfs-green);
-}
-
-.pft-code {
-  padding: 1px 5px;
-  border-radius: 3px;
-  background: var(--pfs-fill);
-  color: var(--pfs-ink);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
-  line-height: 18px;
-  white-space: nowrap;
-}
-
 @media (max-width: 720px) {
   .pfc-card.pfo-order {
     margin: 0 -24px 24px;
   }
 
-  .pfo-parties,
-  .pft-amount {
+  .pfo-parties {
     grid-template-columns: minmax(0, 1fr);
   }
 }

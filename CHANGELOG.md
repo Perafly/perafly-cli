@@ -4,6 +4,200 @@ Sürümleme anlamsaldır (README §8). `--json` biçimi, hata `code`'ları, çı
 `perafly.jsonc` şeması sözleşmedir; bunları bozan değişiklik ana sürüm ister ve aşağıda "Sözleşme" başlığında yazılır.
 Faz 4 bitene dek `0.x`.
 
+## 0.11.0 — 23 Aralık 2026
+
+Bu sürümle birlikte `@perafly/site` 0.3.0 ve `@perafly/admin` 0.4.0 çıkar (aşağıda kendi maddelerinde).
+
+### Değişenler
+
+- Yeni: `perafly init --template <shop|content>` paketteki site şablonunu klasöre kopyalar (ağ yok, şablondan bir şey
+  çalışmaz; var olan dosyada `--force` olmadan hiçbir şey yazılmaz, yeni kodlar `template_files_exist` ve
+  `template_unsafe_target`, çıkış 30), `perafly.jsonc` yazar ve sonraki adımları verir (`--json`: `{ data: { template,
+  files, overwritten, next, framework, project } }`); `perafly templates` şablonları listeler.
+- Yayını GitHub'a yazma (backend `docs/API.md` §21.8): Git'ten gelmeyen her hazır sürüm projenin bağlı deposuna işleme
+  olarak yazılır (canlı → üretim dalı, canlı olmayan → önizleme dalı; öne alma ve geri alma `Make vN live`).
+- Yeni: `perafly git create` (`createGitRepository`): `--name`, `--public`, `--installation`, `--no-sync`. Takımın GitHub
+  kurulumunun hesabında boş depo açar, bağlar, yazmayı açar; canlı sürüm ilk işleme olur.
+- Yeni: `perafly git sync` (`syncProjectGit`): canlı sürümü şimdi üretim dalına yazar. `--wait` sonucu en çok 60 saniye
+  bekler; düşen yazım yeni CLI kodu `git_sync_failed` (çıkış 1, `details.sync`), süre biterse `wait_timeout` (çıkış 50).
+  Ajan kipi beklemeyi kendiliğinden açmaz.
+- `git set`: `--sync on|off`, `--sync-previews on|off`, `--preview-branch <dal>` (gövdede `sync: { … }`).
+- `git` (durum): yazma ayarı, hedef dallar, son yazım (işleme adresi, yan dal ve karşılaştırma adresi, hata),
+  `setupError`; uygulama depoya yazamıyorsa (`sync.available: false`) güncel izinleri onaylama ipucu. `--json` aynı.
+- `projects create --github` / `--github-public` ve `init --create --github` / `--github-public`: proje açıldıktan sonra
+  depo da açılır. Depo açılamazsa proje kalır, uyarı ve `perafly git create` komutu yazılır; `--json` çıktısına (yalnız
+  bu bayraklarla) `git` ve `gitError` eklenir.
+- `publish`: sürümün `sync`'i doluysa insan çıktısında `GitHub` satırı (etkileşimli terminalde yazım kuyruktaysa ~10
+  saniye beklenir); `--json`'da `data.version.sync` olduğu gibi, beklemeden. `versions get` aynı satırı, `versions ls`
+  bir sürüm yazıldıysa `GITHUB` sütununu gösterir.
+- Depo açma ve yazma hataları (`git_already_connected`, `git_repository_exists`, `github_permission_missing`,
+  `git_not_connected`, `git_sync_disabled`, `git_nothing_to_sync`) yol gösteren ileti ve `recovery` ile döner; sunucunun
+  `permission` alanı hata nesnesinin `details`'ine geçer.
+- Yerel MCP: `createGitRepository` ve `syncProjectGit` araç değildir (kişinin işi).
+- OpenAPI kopyasında Git: `createGitRepository`, `syncProjectGit`, `GitSettings.sync`, `GitSync`, `Version.sync`,
+  `setProjectGit` gövdesinde `sync` (işlem sayısı aşağıda).
+- Ticaret modülü (backend `docs/API.md` §24–§25). Yeni: `perafly store summary`; `store products
+  ls|get|create|update|rm|duplicate|stock|import|export`; `store categories ls|create|update|rm`, `store tags`;
+  `store discounts ls|get|create|update|rm`; `store customers ls|get|update`; `store orders
+  ls|get|fulfill|cancel|refund|note|export`; `perafly extensions ls|get|connect|disconnect|action|deliveries`.
+- Tutarlar tamsayı küçük birimdir (`--price`, `--amount`, `--min-subtotal`); ondalık değer `validation_error` (çıkış 2).
+  İnsan çıktısındaki tutar biçimi artık kayan nokta kullanmaz; para birimini taşımayan yanıtta simgesiz ondalık yazılır.
+- Sayfalı mağaza listeleri `--limit`/`--offset` alır; `--json` çıktısı `{ data, pagination: { total, limit, offset,
+  nextOffset } }` (imleçli listelerden farklı olarak `nextCursor` yok).
+- `store settings`: `--data <dosya|->` ile her ayar grubu (`shippingOptions`, `pickup`, `tax`, `checkout`, `cart`,
+  `lowStock`, `productFields`, `paths` …) gönderilebilir; eski bayraklar aynen çalışır. İnsan çıktısı kargo
+  seçeneklerini, gel-al'ı ve vergiyi de gösterir.
+- `store setup` artık koleksiyon açmaz: ayarları ve `store-manager` site rolünü kurar (yanıtta `settings` de var; eski
+  `created`/`existing` alanları duruyor). İnsan çıktısının metni değişti.
+- `store fulfill` (ve yeni `store orders fulfill`) `ord_…` kimliğini de alır (aktarılan siparişler `rec_…` kalır) ve
+  `--line <satır>=<adet>` (tekrarlanabilir) ile kısmi kargolar; insan çıktısı kısmi kargoyu söyler.
+- `store orders refund` ve `store orders cancel` onay ister (`--yes`; ajan kipi onay sayılmaz) ve `Idempotency-Key`
+  gönderir. İptal önce siparişi okur (ödenmişse soruda iade tutarı). İade ve ödenmiş siparişin iptali 403 alırsa
+  hata kişinin tam girişini anlatır (`projects.write` ve `billing.manage`); `recovery`
+  `perafly login --access full`'dür, yinelenecek komut iletidedir. Askıdaki takımın 403'ü (`team_suspended`) olduğu
+  gibi geçer.
+- `store products update` stok yazmaz: `--stock` reddedilir, gövdedeki `stock` için uyarı verilir; stok `store products
+  stock` ile (`--delta`, `--set <n|none>`, `--expected`).
+- `store products import <csv>` (`--dry-run`, `--mode upsert|create`); `products export` ve `orders export` CSV'yi
+  `--out` dosyasına, yoksa stdout'a yazar (`--json`'da `{ filename, csv, count }`; `--out` ile birlikte `{ file,
+  filename, count }`, CSV dosyadadır).
+- `extensions connect` `--set ad=değer` değerini uzantının ayar formuna göre çevirir ve verilmeyen ayarları korur.
+  İmza sırrı (`pfw_…`) bir kez, uyarıyla, yalnız stderr'e yazılır; stdout'a ve `--json` verisine girmez, `--json`'da
+  yalnız `--show-secret` ile. `extensions action <ad> rotate-secret` ve `extensions disconnect` onay ister.
+- Hata nesnesinin `details`'i sunucunun mağaza alanlarını da taşır: `product`, `available`, `errors`,
+  `refundableMinor`, `minSubtotalMinor`, `totalMinor`.
+- Yerel MCP: mağaza okuma araçları `projects.read` (`getStoreSummary`, `listStoreProducts`, `getStoreProduct`,
+  `listStoreCategories`, `listStoreTags`, `listStoreDiscounts`, `getStoreDiscount`, `listStoreCustomers`,
+  `getStoreCustomer`, `listStoreOrders`, `getStoreOrderDetails`, `exportStoreProducts`, `listExtensions`,
+  `getExtension`, `listExtensionDeliveries`), yazma araçları `projects.write` (`createStoreProduct`,
+  `updateStoreProduct`, `deleteStoreProduct`, `duplicateStoreProduct`, `adjustStoreStock`, `bulkStoreProducts`,
+  `importStoreProducts`, `createStoreCategory`, `updateStoreCategory`, `deleteStoreCategory`, `createStoreDiscount`,
+  `updateStoreDiscount`, `deleteStoreDiscount`, `updateStoreCustomer`, `cancelStoreOrder`, `addStoreOrderNote`).
+  Araç olmayanlar: vitrin ve sepet fiyatı (`getStorefront`, `listCatalogProducts`, `getCatalogProduct`,
+  `listCatalogCategories`, `quoteStoreCart`), `refundStoreOrder`, `exportStoreOrders`, `connectExtension`,
+  `disconnectExtension`, `runExtensionAction`, `listAssistantConnections`, `revokeAssistantConnection`. Sunucu
+  yönergesine mağaza kuralı eklendi (tutar küçük birim, stok `adjustStoreStock` ile, iade ve bağlama kişinin işi).
+- Beceri (`skills/perafly/SKILL.md`, eklentideki kopyası): "Commerce" bölümü.
+- OpenAPI kopyası (`src/api/openapi.json`) backend'e eşitlendi: 122 → 167 işlem (45 yeni: 2 Git, 43 ticaret: mağaza
+  yönetimi, vitrin, uzantılar, asistan bağlantıları). Asistan bağlantılarının komutu yok (`perafly api` ile çağrılır).
+- Yeni: `perafly store products bulk <eylem> <ürün…>` (`bulkStoreProducts`): en çok 100 ürüne `delete` (onaylı),
+  `set-visibility`, `set-featured`, `add-tags`, `remove-tags`, `add-categories`, `remove-categories`. Eyleme ait
+  olmayan bayrak `validation_error` (çıkış 2); her ürünün sonucu `results[]`'ta.
+- `store products import` satır hatası dönerse sonucu yine yazar, sonra yeni CLI kodu `import_rows_invalid` ile **çıkış
+  2** verir (`--dry-run`'da da; `details: { rowErrors, dryRun }`; `recovery` koşulan komutun `--dry-run`'ıdır). Hatasız
+  içe aktarma çıkış 0.
+- `store products import` dosya sınırı sunucununkidir: 1.572.864 bayt (1,5 MB), 2000 satır. 1,5 MB'tan büyük dosya ağa
+  gitmeden `validation_error` (çıkış 2) alır; 2000 satırı aşan dosyayı sunucu geri çevirir, hiçbir şey yazılmaz
+  (`import_rows_invalid`, çıkış 2).
+- `store products export`: `--on-sale` / `--no-on-sale`, `--featured` / `--no-featured` (gövdede `onSale`, `featured`).
+- `extensions deliveries`: `--offset`; insan çıktısı toplamı ve sonraki ofseti yazar; `--json` API sayfasıdır
+  (`{ data, total, limit, offset }`). `extensions get` olay gönderen uzantıda teslim komutunu gösterir; bağlı olmayan
+  uzantıda `extensions action` 409 `extension_not_connected`'ta `recovery` bağlama komutudur.
+- `store setup`: yanıtın `key:publishable`'ı (kurulum yayınlanabilir veri anahtarını eksikse açar) insan çıktısında
+  okunur adla yazılır; sonraki adım ödeme bağlamanın kişinin işi olduğunu söyler.
+- `--line` / `--restock` yardımı ve örnekleri gerçek satır kimliklerini kullanır (`l1`, `l2`, …).
+- `extensions get`: `manageable: false` (salt okunur anahtar ya da ajan profili) `Manage` satırında yazılır, ayar ve
+  teslim ipuçları gösterilmez; `ls` durumun yanına `(read only)` ekler; `--json` alanı olduğu gibi verir. Bağlama,
+  ayırma, iş ve teslim uçlarındaki 403 (`team_suspended` hariç) tam girişi söyler; `recovery`:
+  `perafly login --access full`, yinelenecek komut iletidedir (`connect`'in ayarları iletiye yazılmaz: ileti aynı
+  komutu yinelemeyi söyler). `action … test` 429 `rate_limited`'ta sınırı ve `retryAfterSeconds`'tan bekleme süresini
+  yazar.
+- `store payments connect`, `payments disconnect` ve ödenmemiş siparişin `orders cancel`'ı: 409
+  `store_payment_in_progress` ve 503 `store_payment_unavailable` neyin değişmediğini söyler (eski bağlantı yerinde kalır,
+  sipariş iptal edilmez), `retryable: true`, `recovery` aynı komut. `orders refund` ve `orders cancel`'da 409
+  `store_payments_not_configured` `recovery`'si `perafly store payments connect`. `payments disconnect` onay sorusu ödeme
+  bekleyen siparişlerin iptal edildiğini söyler.
+- Hata nesnesi: `store_payment_in_progress`, `store_importing` ve `store_conflict` `retryable: true`; sunucunun
+  `variant` alanı (`store_stock_conflict`, `store_variant_in_use`) `details`'e geçer.
+- `store orders get`: toplamda vergi (`taxMinor`, dahil ya da eklenen), `Tax country` satırı (`taxCountry` boş değilse),
+  gönderi (`SHIPMENT`) ve iade (`REFUND`) tabloları.
+- Site şablonları: kopyaya yalnız değişken adlarından üretilmiş bir `.env.example` girer (kopyalanan README'nin `cp
+  .env.example .env.local` adımı için; kaynaktaki dosya okunmaz, CLI değer taşıyan satırı reddeder). Tek dosya ikili
+  şablonları gömer (`npm run build:binary`); yükü olmayan derlemede `templates_unavailable` iletisi `npx perafly init
+  --template <ad>` der.
+- `@perafly/site` 0.3.0: ticaret modülü. `store.storefront()`, `store.products.list/get`, `store.categories()`,
+  `store.quote()`, `store.setup()`; `store.admin` (özet, ürünler, stok, toplu işlem, içe/dışa aktarım, kategoriler,
+  etiketler, indirimler, müşteriler, siparişler: gönderim, not, iptal, iade, dışa aktarım); `extensions` ve
+  `assistant.connections/revoke`.
+- `@perafly/site`: liste çağrıları `{ data, total, limit, offset }` döner; çok değerli süzgeçler dizi ya da virgüllü
+  metin alır. İade ve ödenmiş siparişin iptali `Idempotency-Key` gönderir.
+- `@perafly/site`: varyantlar. Sepet satırı `{ product, variant?, quantity }`, ürün ve varyantla anahtarlanır; sepet
+  `perafly:cart:v2`'de durur, 0.2.0 sepeti (`perafly:cart`) bir kez taşınır. `useCart` aynı imzayla varyant ekler,
+  değiştirir, siler.
+- `@perafly/site`: `serverClient()` katalog okumalarını `perafly` ve `perafly:store` (`STORE_TAG`) etiketleriyle önbelleğe
+  alır; mağazanın geri kalanı `no-store`.
+- `@perafly/site`: izinler. `Grants.store` (ürün, sipariş, müşteri, indirim düzeyleri; ayarlar ve iade bayrakları),
+  `canStore`, `canStoreSettings`, `canRefund`; `covers` mağaza bölümünü de karşılaştırır. Yardımcılar: `productUrl`,
+  `variantFor`, `priceRange`.
+- `@perafly/site` tür değişikliği: 0.2.0'ın `StoreOrder` türü artık `StoreOrderView`; `StoreOrder` panelin tam
+  siparişidir. 0.2.0 çağrıları (checkout gövdesi, `store.order`, `settings`/`updateSettings` ile `shipping`, `fulfill`)
+  çalışmaya devam eder.
+- `@perafly/admin` 0.4.0 (eş bağımlılık `@perafly/site` >=0.3.0): panelin yerleşik **Mağaza** bölümü. Mağaza ana sayfası
+  (kurulum, kurulum listesi, satış ve iş sayıları); ürünler (tür sekmeleri, arama, süzgeç paneli, sıralama, sütun
+  seçici, satır içi fiyat ve stok, toplu işlem, sayfalar), tam ekran ürün düzenleyici (görseller, en çok üç seçenek ve
+  varyant tablosu, düzen, vergi, satış araçları, SEO önizlemesi, ürün alanları), stok paneli, CSV içe aktarma (önce
+  deneme) ve dışa aktarma, kategori ağacı; siparişler (sekmeler, süzgeçler, tarih aralığı, ilgi isteyenler, dışa
+  aktarma) ve sipariş sayfası (kısmi gönderim, iptal, iade, zaman çizelgesi, iç not); müşteriler; indirimler; satış
+  araçları.
+- `@perafly/admin`: Ayarlar → Mağaza sekiz sayfaya ayrıldı (genel, ödemeler, ödeme adımı, gönderim ve gel-al, vergiler,
+  sepet, düşük stok, ürün alanları). Yeni Ayarlar → Uzantılar (katalog, uzantının sayfası, ayar formu, işlemler, son
+  teslimler; imza sırrı bir kez gösterilir) ve Ayarlar → Asistan (sitenin MCP adresi, bağlı asistanlar).
+- `@perafly/admin`: mağaza erişimi koleksiyon adlarından değil rolün `grants.store` izinlerinden gelir; rol
+  düzenleyicisinde "Mağaza" bölümü (dört düzey, ayar ve iade). Yapamayacağı işlem role gösterilmez; izni API denetler.
+  Mağaza kurulunca ilk mağazanın koleksiyonları İçerik'te görünmez. Her mağaza hata kodunun Türkçe ve İngilizce cümlesi
+  var; API'nin alan yolu formdaki girdiye eşlenir.
+- `@perafly/admin`: 27 yeni rota. Var olan site yükseltmede `npx @perafly/admin routes` ve `npx @perafly/admin doctor`
+  çalıştırır (`docs/store.md` §5). Kullanılmayan `saveStoreSettings` ve `fulfillOrder`
+  eylemleri ile `panel/store/ShipOrder.tsx` kaldırıldı (0.3.0'ın "Kargoya ver" düğmesi; gönderim artık sipariş
+  sayfasındadır).
+- Örnekler: `examples/shop-site` (yeni; katalog, ürün sayfası ve varyant seçimi, sepet, ödeme, teşekkür sayfası, panel)
+  `@perafly/admin` 0.4.0 ve `@perafly/site` 0.3.0 ister; `examples/content-site` aynı sürümlere ve 0.4.0'ın rotalarına
+  geçti.
+- Tarayıcı denemesinin düzeltmeleri (yayından önce; `packages/admin/docs/architecture.md` §7). `@perafly/admin`: mağaza
+  liste sayfalarının 500 vermesi (sunucu bileşeni istemci dosyasının düz işlevini çağırıyordu; kural artık
+  `bin/boundary.test.mjs` testinde), panelin arayüz takımının sitenin kendi CSS'ine ve stil dosyalarının sırasına karşı
+  sağlamlaştırılması (durum çipleri, anahtarlar, çok satırlı alanlar, etiket girdisi, tablo katmanları), açılır menülerin
+  yerleşimi ve kapanması (`DropDismiss`), kapanmış ve iade edilmiş siparişin çipleri (`orderChips`), salt okunur rolde
+  varyant alanları. `@perafly/site`: `connectStudio` selam iletisini yalnız izinli ya da adsız üst pencereye yollar.
+  `examples/shop-site`: sepet, ödeme ve sipariş sayfalarının yerleşimi, telefon menüsü, ödemeden vazgeçip dönen
+  müşterinin yarım kalan siparişi.
+- Yeni: `perafly data apply [dosya] --no-hooks` dosyadaki her `hook`'u dışarıda bırakır: yeni koleksiyon kancasız
+  açılır, var olan koleksiyonun kancası kalır (değişiklik kancası plana bağlıdır, ücretsiz planda yoktur). `--json`
+  sonucuna `hooksSkipped` eklendi (`{ project, created, updated, untouched, hooksSkipped, dryRun }`; her zaman var,
+  bayraksız `[]`); insan çıktısı dışarıda bırakılan kancaları bir satırda yazar (`--dry-run`'da "Would leave out").
+  Kancasız sitede değişiklik hemen değil, `@perafly/site/next`'in `serverClient()` önbelleği dolunca görünür (varsayılan
+  60 saniye; bu varsayılan yeni değildir); sitede başka bir şey değişmez.
+- `data apply`: bayraksız uygulamada kanca plan yüzünden reddedilirse (402 `plan_feature_unavailable`, `details.feature`
+  `changeHooks`) kod, durum ve çıkış kodu (30) aynı kalır; ileti hangi planın kancayı içerdiğini (`details.upgradeTo`)
+  ve `--no-hooks` ile yinelemeyi söyler. `recovery` koşulan komutun aynısıdır: `perafly data apply <dosya> --project
+  <proje> --no-hooks`, `--cwd` verildiyse o da; boşluklu dosya yolu tek tırnak içinde, şema stdin'den geldiyse dosya
+  yerine `<file>`. Plan yükselince bayraksız yineleme kancaları ekler.
+- `publish`: insan özetinde `Project`'ten sonra `Access` satırı (özel ya da herkese açık; özelde `perafly share public`
+  ipucu). `--json`'da `data.project` artık `{ id, name, teamId, urls, access }`; `access`
+  `{ mode: "private" | "public" }` ya da API söylemediyse `null`.
+- Belgeler: takımın yeni projesi, takımın varsayılan erişimi herkese açık değilse özeldir; `perafly share public` açar
+  (onaylı, `--yes`), `perafly share` bugünkü erişimi gösterir. Mağazada alıcı özel siteyi de, ödemeden sonra döndüğü
+  sayfayı da açamaz.
+- `init --template`'in sonraki adımları (sıra README §2.12'de): `publish`'ten sonra `perafly share public`, mağazada
+  `perafly store payments connect`, içerik şablonunda `perafly studio --preview-path /api/perafly/preview`, en son
+  `perafly users invite <email> --role admin`. `data apply` adımı kancasız planda `--no-hooks` eklemeyi söyler.
+  Şablonun dosyası klasörde varsa `template_files_exist`'in `recovery`'si boştur (üzerine yazmak kişinin kararıdır);
+  ileti boş klasörü ya da `--force`'u söyler.
+- `store summary`, liste altlıkları, dışa aktarma özeti, içe aktarma özeti ve indirimin kapsamı tek kayıtta tekil yazar:
+  "1 order, TRY 548.00", "1–1 of 1 order", "Wrote 1 order to orders.csv."
+- Önerilen komutlar. Mağaza ve uzantı komutlarının önerdiği komut (onay sorusunun ve yeniden denemenin `recovery`'si,
+  403 iletisindeki komut) koşulan komutun bayraklarını taşır: `orders cancel` (`--reason`, `--no-restock`,
+  `--no-notify`), `orders refund` (`--amount`, `--reason`, `--restock`, `--no-notify`), `extensions action …
+  rotate-secret` (`--show-secret`), `extensions deliveries` (`--limit`, `--offset`). Belgeler: `recovery` yalnız komut
+  taşır ya da `null`'dır, açıklama `message`'dadır; komutun bilemediği değer yer tutucuyla yazılır (`perafly link
+  <project>`; README §4.1).
+- Çıktı karartma OAuth belirteçlerini (`pfo_`, `pfr_`) ve sitenin asistan bağlantısının belirteçlerini (`pfm_`, `pfn_`)
+  de kapsar; `pfm_` ve `pfn_` argümanda reddedilir (`validation_error`, çıkış 2).
+- Onay isteyen komutların `confirmation_required` iletisi yeniden yazıldı: "<iş> needs confirmation. <sonucu>. Run again
+  with --yes." (kod ve çıkış kodu aynı; ileti sözleşme değildir).
+- Şablonların `npm run seed` betiği CLI hatasını bir cümleyle anlatır; koleksiyonlar henüz yoksa önce `perafly data
+  apply content/schema.json` (gerekirse `--no-hooks`) çalıştırmayı söyler.
+
 ## 0.10.2 — 12 Aralık 2026
 
 ### Değişenler

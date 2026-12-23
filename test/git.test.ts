@@ -429,9 +429,252 @@ describe("git status, set, builds, approve, disconnect, branches", () => {
     });
 });
 
+describe("GitHub'a yazma: git set --sync, git create, git sync, publish ve sürüm çıktısı (backend §21.8)", () => {
+    const LAST = (over: Record<string, unknown> = {}) => ({
+        status: "succeeded", reason: "publish", version: { id: VER, number: 12 }, branch: "main", targetBranch: "main", diverged: null,
+        commit: { sha: SHA, url: `https://github.com/acme/site/commit/${SHA}` }, compareUrl: null, skipped: [], note: null, error: null, createdAt: "2026-12-21T10:00:00Z", finishedAt: "2026-12-21T10:00:05Z",
+        ...over
+    });
+    const SYNC = (over: Record<string, unknown> = {}) => ({ enabled: true, previews: true, previewBranch: "preview", available: true, last: LAST(), setupError: null, ...over });
+
+    test("set: --sync, --sync-previews ve --preview-branch sync gövdesine; on|off dışı ve geçersiz dal ağa gitmez; izin hatası yol gösterir", async () => {
+        const h: Handler = (c) => (c.method === "PUT" ? { status: 200, json: GIT({ sync: SYNC() }) } : undefined);
+        const r = await cli(["git", "set", "--sync", "on", "--sync-previews", "off", "--preview-branch", "staging", "--project", "acme-site", "--json"], h);
+        expect(r.code).toBe(0);
+        expect(calls[0]!.body).toEqual({ sync: { enabled: true, previews: false, previewBranch: "staging" } });
+        calls = [];
+        await cli(["git", "set", "--sync", "off", "--project", "acme-site", "--json"], h);
+        expect(calls[0]!.body).toEqual({ sync: { enabled: false } });
+        calls = [];
+        await cli(["git", "set", "--repository", "acme/site", "--sync", "on", "--project", "acme-site", "--json"], h);
+        expect(calls[0]!.body).toEqual({ repository: "acme/site", sync: { enabled: true } });
+        calls = [];
+        for (const argv of [["--sync", "yes"], ["--sync-previews", "true"], ["--preview-branch", "a..b"], ["--preview-branch", "has space"]]) {
+            const bad = await cli(["git", "set", ...argv, "--project", "acme-site", "--json"], h);
+            expect([argv, bad.code]).toEqual([argv, 2]);
+        }
+        expect(calls).toHaveLength(0);
+        const perm = await cli(["git", "set", "--sync", "on", "--project", "acme-site", "--json"], () => ({ status: 409, json: { status: 409, code: "github_permission_missing", title: "Conflict", permission: "contents" } }));
+        expect(perm.code).toBe(30);
+        expect(perm.err.error.code).toBe("github_permission_missing");
+        expect(perm.err.error.details.permission).toBe("contents");
+        expect(perm.err.error.message).toContain("Contents: Read and write");
+        const agent = await cli(["git", "set", "--sync", "on", "--project", "acme-site"], () => ({ status: 403, json: { status: 403, code: "forbidden", title: "Forbidden" } }), { PERAFLY_AGENT: "1" });
+        expect(agent.code).toBe(10);
+    });
+
+    test("durum: yazma açık, hedef dallar, son yazım; yan dal ve karşılaştırma adresi; available false ipucu; kurulum hatası", async () => {
+        const h = (git: unknown): Handler => (c) => (c.path === "/v1/projects/acme-site/git" ? { status: 200, json: git } : { status: 200, json: { data: [] } });
+        const ok = await cli(["git", "--project", "acme-site"], h(GIT({ sync: SYNC() })));
+        expect(ok.stdout).toMatch(/Write to GitHub\s+on: live → main; previews → preview/);
+        expect(ok.stdout).toMatch(new RegExp(`Last write\\s+v12 \\(publish\\) acme/site → main @ 9f2c1a2  https://github\\.com/acme/site/commit/${SHA}`));
+        expect(ok.stdout).not.toContain("Installed GitHub Apps");
+        const side = await cli(["git", "--project", "acme-site"], h(GIT({ sync: SYNC({ previews: false, last: LAST({ branch: "perafly/v12", diverged: "unknown_commits", compareUrl: "https://github.com/acme/site/compare/main...perafly/v12" }) }) })));
+        expect(side.stdout).toContain("previews off");
+        expect(side.stdout).toContain("written to side branch perafly/v12 instead (main: it has commits Perafly did not build)");
+        expect(side.stdout).toContain("https://github.com/acme/site/compare/main...perafly/v12");
+        const failed = await cli(["git", "--project", "acme-site"], h(GIT({ sync: SYNC({ last: LAST({ status: "failed", commit: null, error: { code: "github_error", message: "Repository is archived" } }) }) })));
+        expect(failed.stdout).toContain("(failed: Repository is archived)");
+        const noPerm = await cli(["git", "--project", "acme-site"], h(GIT({ sync: SYNC({ enabled: false, available: false, last: null, setupError: { code: "github_permission_missing", message: "The app may not create repositories", at: "2026-12-21T09:00:00Z" } }) })));
+        expect(noPerm.stdout).toContain("off (turn on: perafly git set --sync on)");
+        expect(noPerm.stdout).toContain("cannot write to this repository yet");
+        expect(noPerm.stdout).toContain("Installed GitHub Apps");
+        expect(noPerm.stdout).toMatch(/Setup error\s+The app may not create repositories \(2026-12-21 09:00\)/);
+        const json = await cli(["git", "--project", "acme-site", "--json"], h(GIT({ sync: SYNC({ available: false }) })));
+        expect(json.json.data.git).toEqual(GIT({ sync: SYNC({ available: false }) }));
+    });
+
+    test("create: gövde bayraklardan (varsayılanlar sunucuda); insan çıktısı; hatalar yol gösterir", async () => {
+        const created = GIT({ sync: SYNC({ last: LAST({ status: "queued", commit: null, finishedAt: null }) }) });
+        const h: Handler = (c) => (c.method === "POST" && c.path === "/v1/projects/acme-site/git/repository" ? { status: 201, json: created } : undefined);
+        const plain = await cli(["git", "create", "--project", "acme-site"], h);
+        expect(plain.code).toBe(0);
+        expect(calls[0]!.body ?? {}).toEqual({});
+        expect(plain.stdout).toContain("Created acme/site (private): https://github.com/acme/site");
+        expect(plain.stdout).toContain("Connected it to the project.");
+        expect(plain.stdout).toContain("Writing to GitHub: on (live → main, previews → preview).");
+        expect(plain.stdout).toContain("The live version (v12) is being written as the first commit");
+        calls = [];
+        const all = await cli(["git", "create", "--name", "my-site", "--public", "--installation", "4823", "--no-sync", "--project", "acme-site", "--json"], h);
+        expect(all.code).toBe(0);
+        expect(calls[0]!.body).toEqual({ name: "my-site", private: false, installation: 4823, sync: false });
+        expect(all.json.data).toEqual(created);
+        calls = [];
+        for (const argv of [["--name", "bad name"], ["--name", ".."], ["--installation", "x"]]) expect((await cli(["git", "create", ...argv, "--project", "acme-site"], h)).code).toBe(2);
+        expect(calls).toHaveLength(0);
+        const problem = (code: string, extra: Record<string, unknown> = {}): Handler => () => ({ status: 409, json: { status: 409, code, title: "Conflict", ...extra } });
+        const exists = await cli(["git", "create", "--project", "acme-site", "--json"], problem("git_repository_exists"));
+        expect([exists.code, exists.err.error.code]).toEqual([30, "git_repository_exists"]);
+        expect(exists.err.error.message).toContain("--name");
+        const connected = await cli(["git", "create", "--project", "acme-site", "--json"], problem("git_already_connected"));
+        expect(connected.err.error.recovery).toBe("perafly git set --sync on --project acme-site");
+        const perm = await cli(["git", "create", "--project", "acme-site", "--json"], problem("github_permission_missing", { permission: "repository_creation" }));
+        expect(perm.err.error.message).toContain("Repository creation");
+        expect(perm.err.error.details.permission).toBe("repository_creation");
+    });
+
+    test("sync: kuyruğa alır; --wait sonucu bekler (yan dal, düşen yazım çıkış 1); ajan kipi beklemeyi açmaz; 409'lar yol gösterir", async () => {
+        const queued = LAST({ status: "queued", reason: "manual", commit: null, finishedAt: null });
+        let polls = 0;
+        const h = (final: Record<string, unknown>): Handler => (c) => {
+            if (c.method === "POST" && c.path === "/v1/projects/acme-site/git/sync") return { status: 202, json: queued };
+            if (c.method === "GET" && c.path === "/v1/projects/acme-site/git") {
+                polls++;
+                // İlk okumada başka (eski) yazım, ikincide sürüyor, sonra sonuç
+                const last = polls === 1 ? LAST({ createdAt: "2026-12-20T00:00:00Z" }) : polls === 2 ? { ...queued, status: "running" } : { ...queued, ...final };
+                return { status: 200, json: GIT({ sync: SYNC({ last }) }) };
+            }
+            return undefined;
+        };
+        const noWait = await cli(["git", "sync", "--project", "acme-site"], h({}), { PERAFLY_AGENT: "1" });
+        expect(noWait.code).toBe(0);
+        expect(noWait.json.data).toEqual(queued);
+        expect(calls.map((c) => c.method)).toEqual(["POST"]);
+        const human = await cli(["git", "sync", "--project", "acme-site"], h({}));
+        expect(human.stdout).toContain("Queued: v12 will be written to main.");
+        calls = [];
+        polls = 0;
+        const done = await cli(["git", "sync", "--wait", "--project", "acme-site", "--json"], h({ status: "succeeded", commit: { sha: SHA, url: `https://github.com/acme/site/commit/${SHA}` } }));
+        expect(done.code).toBe(0);
+        expect(done.json.data.status).toBe("succeeded");
+        expect(done.json.data.createdAt).toBe(queued.createdAt);
+        expect(calls.filter((c) => c.method === "GET")).toHaveLength(3);
+        polls = 0;
+        const side = await cli(["git", "sync", "--wait", "--project", "acme-site"], h({ status: "succeeded", branch: "perafly/v12", diverged: "protected_branch", commit: { sha: SHA, url: "https://github.com/acme/site/commit/x" }, compareUrl: "https://github.com/acme/site/compare/main...perafly/v12" }));
+        expect(side.code).toBe(0);
+        expect(side.stdout).toContain("side branch perafly/v12");
+        expect(side.stdout).toContain("it is protected on GitHub");
+        expect(side.stdout).toContain("https://github.com/acme/site/compare/main...perafly/v12");
+        polls = 0;
+        const failed = await cli(["git", "sync", "--wait", "--project", "acme-site", "--json"], h({ status: "failed", error: { code: "github_error", message: "Not Found" } }));
+        expect(failed.code).toBe(1);
+        expect(failed.err.error.code).toBe("git_sync_failed");
+        expect(failed.err.error.message).toContain("Not Found");
+        expect(failed.err.error.details.sync.status).toBe("failed");
+        expect(failed.stdout).toBe("");
+        // Sonuç gelmezse 60 saniyede (30 × 2 s) vazgeçer: çıkış 50
+        const stuck = await cli(["git", "sync", "--wait", "--project", "acme-site", "--json"], (c) => (c.method === "POST" ? { status: 202, json: queued } : { status: 200, json: GIT({ sync: SYNC({ last: { ...queued, status: "running" } }) }) }));
+        expect([stuck.code, stuck.err.error.code]).toEqual([50, "wait_timeout"]);
+        const disabled = await cli(["git", "sync", "--project", "acme-site", "--json"], () => ({ status: 409, json: { status: 409, code: "git_sync_disabled", title: "Conflict" } }));
+        expect([disabled.code, disabled.err.error.recovery]).toEqual([30, "perafly git set --sync on --project acme-site"]);
+        const nothing = await cli(["git", "sync", "--project", "acme-site", "--json"], () => ({ status: 409, json: { status: 409, code: "git_nothing_to_sync", title: "Conflict" } }));
+        expect([nothing.code, nothing.err.error.recovery]).toEqual([30, "perafly publish"]);
+    });
+
+    test("projects create --github: depo projeden sonra; açılamazsa proje kalır, hata ve yeniden deneme komutu", async () => {
+        const project = { id: PRJ, name: "acme-site", teamId: "team1" };
+        const ok: Handler = (c) => (c.path === "/v1/projects" ? { status: 201, json: project } : c.path === `/v1/projects/${PRJ}/git/repository` ? { status: 201, json: GIT({ sync: SYNC({ last: null }) }) } : undefined);
+        const r = await cli(["projects", "create", "--name", "acme-site", "--github-public", "--json"], ok);
+        expect(r.code).toBe(0);
+        expect(calls.map((c) => [c.method, c.path])).toEqual([["POST", "/v1/projects"], ["POST", `/v1/projects/${PRJ}/git/repository`]]);
+        expect(calls[1]!.body).toEqual({ private: false });
+        expect(r.json.data.id).toBe(PRJ);
+        expect(r.json.data.git.github.repository.fullName).toBe("acme/site");
+        expect(r.json.data.gitError).toBeNull();
+        const human = await cli(["projects", "create", "--name", "acme-site", "--github"], ok);
+        expect(human.stdout).toContain("Created acme-site");
+        expect(human.stdout).toContain("Created acme/site (private)");
+        expect(human.stdout).toContain("your next publish becomes the first commit");
+        calls = [];
+        const fail = await cli(["projects", "create", "--name", "acme-site", "--github", "--json"], (c) => (c.path === "/v1/projects" ? { status: 201, json: project } : { status: 409, json: { status: 409, code: "github_permission_missing", title: "Conflict", permission: "repository_creation" } }));
+        expect(fail.code).toBe(0);
+        expect(fail.json.data.id).toBe(PRJ);
+        expect(fail.json.data.git).toBeNull();
+        expect(fail.json.data.gitError).toMatchObject({ code: "github_permission_missing", recovery: "perafly git create --project acme-site" });
+        expect(fail.stderr).toContain("perafly git create --project acme-site");
+        expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(0);
+        // Bayraksız: depo isteği yok, çıktı eskisi gibi
+        calls = [];
+        const bare = await cli(["projects", "create", "--name", "acme-site", "--json"], ok);
+        expect(bare.json.data).toEqual(project);
+        expect(calls).toHaveLength(1);
+    });
+
+    test("init --create --github: proje açılır ve bağlanır, sonra depo; --create olmadan reddedilir", async () => {
+        const project = { id: PRJ, name: "acme-site", teamId: "team1" };
+        const h: Handler = (c) => (c.path === "/v1/projects" ? { status: 201, json: project } : c.path === `/v1/projects/${PRJ}/git/repository` ? { status: 201, json: GIT({ sync: SYNC({ last: null }) }) } : undefined);
+        const r = await cli(["init", "--create", "--github", "--cwd", dir, "--json"], h);
+        expect(r.code).toBe(0);
+        expect(calls.map((c) => c.path)).toEqual(["/v1/projects", `/v1/projects/${PRJ}/git/repository`]);
+        expect(r.json.data.project.id).toBe(PRJ);
+        expect(r.json.data.git.github.repository.fullName).toBe("acme/site");
+        calls = [];
+        const noCreate = await cli(["init", "--github", "--cwd", dir], h);
+        expect(noCreate.code).toBe(2);
+        expect(calls).toHaveLength(0);
+    });
+
+    describe("publish ve versions", () => {
+        const team = { id: PRJ, name: "acme-site", teamId: "team1", urls: { live: "https://acme-site.perafly.app" }, anonymous: null, publishRule: "auto" };
+        const ver = (over: Record<string, unknown> = {}) => ({ id: VER, projectId: PRJ, number: 12, state: "ready", target: "live", url: "https://acme-site--v12.perafly.app", live: true, git: null, ...over });
+        const VSYNC = (over: Record<string, unknown> = {}) => ({ status: "queued", branch: "main", targetBranch: "main", diverged: null, commit: null, compareUrl: null, note: null, error: null, ...over });
+        const handler = (finalSync: unknown, polled: unknown = finalSync): Handler => (c) => {
+            if (c.path === "/v1/publish") return { status: 201, json: { project: team, version: ver({ state: "uploading", number: null, live: false }), uploads: [] } };
+            if (c.path.startsWith(`/v1/versions/${VER}/finalize`)) return { status: 200, json: { project: team, version: ver({ sync: finalSync }) } };
+            if (c.path === `/v1/projects/${PRJ}/versions/${VER}`) return { status: 200, json: ver({ sync: polled }) };
+            return undefined;
+        };
+        const tty = async (argv: string[], h: Handler) => {
+            const stdout = Object.assign(new Sink(), { isTTY: true });
+            const stderr = new Sink();
+            const stdin = Object.assign(Readable.from([]), { isTTY: true }) as any;
+            const code = await run(argv, { env: { PERAFLY_HOME: home, PERAFLY_API_URL: API, PERAFLY_CREDENTIAL_STORE: "plaintext", PERAFLY_TOKEN: KEY, NO_COLOR: "1" }, fetch: fakeFetch(h), sleep: async () => undefined, stdout, stderr, stdin });
+            return { code, stdout: stdout.text, stderr: stderr.text };
+        };
+
+        test("--json: sürümün sync'i aynen data.version.sync'te, beklemeden; sync yoksa satır yok", async () => {
+            const r = await cli(["publish", dir, "--cwd", dir, "--project", "acme-site", "--json"], handler(VSYNC()));
+            expect(r.code).toBe(0);
+            expect(r.json.data.version.sync).toEqual(VSYNC());
+            expect(calls.some((c) => c.path === `/v1/projects/${PRJ}/versions/${VER}`)).toBe(false);
+            const none = await cli(["publish", dir, "--cwd", dir, "--project", "acme-site"], handler(null));
+            expect(none.stdout).not.toContain("GitHub");
+            expect((await cli(["publish", dir, "--cwd", dir, "--project", "acme-site", "--json"], handler(null))).json.data.version.sync).toBeNull();
+        });
+
+        test("insan kipi (terminal değil): satır kuyruk durumunu gösterir, sürüm yeniden okunmaz", async () => {
+            const r = await cli(["publish", dir, "--cwd", dir, "--project", "acme-site"], handler(VSYNC()));
+            expect(r.stdout).toMatch(/GitHub\s+main \(queued\)/);
+            expect(calls.some((c) => c.path === `/v1/projects/${PRJ}/versions/${VER}`)).toBe(false);
+        });
+
+        test("terminalde: kuyruktaki yazım sürüm okunarak beklenir; işleme ya da yan dal satırda", async () => {
+            const done = VSYNC({ status: "succeeded", commit: { sha: SHA, url: `https://github.com/acme/site/commit/${SHA}` } });
+            const r = await tty(["publish", dir, "--cwd", dir, "--project", "acme-site"], handler(VSYNC(), done));
+            expect(r.code).toBe(0);
+            expect(r.stdout).toMatch(new RegExp(`GitHub\\s+acme/site → main @ 9f2c1a2  https://github\\.com/acme/site/commit/${SHA}`));
+            expect(calls.filter((c) => c.path === `/v1/projects/${PRJ}/versions/${VER}`)).toHaveLength(1);
+            calls = [];
+            const side = VSYNC({ status: "succeeded", branch: "perafly/v12", diverged: "content_mismatch", commit: { sha: SHA, url: `https://github.com/acme/site/commit/${SHA}` }, compareUrl: "https://github.com/acme/site/compare/main...perafly/v12" });
+            const s = await tty(["publish", dir, "--cwd", dir, "--project", "acme-site"], handler(VSYNC(), side));
+            expect(s.stdout).toContain("side branch perafly/v12");
+            // Bitmeyen yazım ~10 saniye (5 okuma) beklenir, sonra kuyruk durumu yazılır
+            calls = [];
+            const slow = await tty(["publish", dir, "--cwd", dir, "--project", "acme-site"], handler(VSYNC(), VSYNC({ status: "running" })));
+            expect(slow.code).toBe(0);
+            expect(slow.stdout).toMatch(/GitHub\s+main \(running\)/);
+            expect(calls.filter((c) => c.path === `/v1/projects/${PRJ}/versions/${VER}`)).toHaveLength(5);
+        });
+
+        test("versions get ve ls: GitHub işlemesi; hiçbiri yazılmadıysa ls sütunu yok", async () => {
+            const synced = ver({ sync: VSYNC({ status: "succeeded", commit: { sha: SHA, url: `https://github.com/acme/site/commit/${SHA}` } }) });
+            const g = await cli(["versions", "get", "v12", "--project", "acme-site"], () => ({ status: 200, json: synced }));
+            expect(g.stdout).toMatch(new RegExp(`GitHub\\s+acme/site → main @ 9f2c1a2  https://github\\.com/acme/site/commit/${SHA}`));
+            const ls = await cli(["versions", "ls", "--project", "acme-site"], () => ({ status: 200, json: { data: [synced, ver({ id: "ver_2", number: 11, live: false, sync: VSYNC({ status: "succeeded", branch: "perafly/v11", diverged: "unknown_commits", commit: { sha: "abcdef1234567", url: "x" } }) }), ver({ id: "ver_3", number: 10, live: false, sync: null })], nextCursor: null } }));
+            expect(ls.stdout).toContain("GITHUB");
+            expect(ls.stdout).toMatch(/v12.*9f2c1a2/);
+            expect(ls.stdout).toMatch(/v11.*abcdef1 \(perafly\/v11\)/);
+            const plain = await cli(["versions", "ls", "--project", "acme-site"], () => ({ status: 200, json: { data: [ver({ sync: null })], nextCursor: null } }));
+            expect(plain.stdout).not.toContain("GITHUB");
+            const json = await cli(["versions", "get", "v12", "--project", "acme-site", "--json"], () => ({ status: 200, json: synced }));
+            expect(json.json.data).toEqual(synced);
+        });
+    });
+});
+
 describe("yerel MCP: Faz 10 araçları", () => {
     test("bağlamak, kesmek ve çatal onayı araç değildir; okuma araçları projects.read ile", async () => {
-        for (const op of ["setProjectGit", "disconnectProjectGit", "approveGitBuild"]) {
+        for (const op of ["setProjectGit", "disconnectProjectGit", "approveGitBuild", "createGitRepository", "syncProjectGit"]) {
             expect([op, HIDDEN_OPERATIONS.has(op)]).toEqual([op, true]);
             expect(operationSpecs().map((s) => s.operationId)).not.toContain(op);
         }
@@ -441,7 +684,7 @@ describe("yerel MCP: Faz 10 araçları", () => {
         const h = createLocalHandlers({ root: dir, flags: { apiUrl: API }, deps: { env: { PERAFLY_HOME: home, PERAFLY_TOKEN: KEY, PERAFLY_CREDENTIAL_STORE: "plaintext" }, fetch: fakeFetch((c) => (c.path === "/v1/me" ? { status: 200, json: { permissions: ["projects.read", "projects.write", "publish.write"] } } : undefined)) } });
         const names = (await h.listTools()).map((t: any) => t.name);
         expect(names).toEqual(expect.arrayContaining(["getProjectGit", "listGitBuilds", "listProjectBranches"]));
-        for (const op of ["setProjectGit", "disconnectProjectGit", "approveGitBuild"]) expect(names).not.toContain(op);
+        for (const op of ["setProjectGit", "disconnectProjectGit", "approveGitBuild", "createGitRepository", "syncProjectGit"]) expect(names).not.toContain(op);
     });
 });
 

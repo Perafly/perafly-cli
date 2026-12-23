@@ -90,6 +90,11 @@ const keyringStub = {
 };
 const { build } = await import("tsup");
 const skill = await readFile(join(root, "skills", "perafly", "SKILL.md"), "utf8");
+// Site şablonları (`init --template`): ikilide paket klasörü yoktur, yük paketleme betiğiyle üretilip gömülür
+// (src/templates/payload.ts `__PERAFLY_EMBEDDED_TEMPLATES__`; CLI gömülü yükü de dosyadaki gibi doğrular)
+const templatesFile = join(work, "templates.json");
+run(process.execPath, [join(root, "scripts", "templates-pack.mjs"), "--out", templatesFile]);
+const templates = await readFile(templatesFile, "utf8");
 await build({
     config: false,
     silent: true,
@@ -112,7 +117,8 @@ await build({
         __PERAFLY_VERSION__: JSON.stringify(pkg.version),
         __PERAFLY_BINARY__: "true",
         // `setup agent` becerisi paketten okunur; ikilide paket klasörü yoktur
-        __PERAFLY_EMBEDDED_SKILL__: JSON.stringify(skill)
+        __PERAFLY_EMBEDDED_SKILL__: JSON.stringify(skill),
+        __PERAFLY_EMBEDDED_TEMPLATES__: JSON.stringify(templates)
     }
 });
 const main = join(work, "perafly.cjs");
@@ -123,6 +129,8 @@ const loads = [...bundle.matchAll(/(?<![\w$.'"`])(?:import|require)\(\s*(["'`])(
 const foreign = [...new Set(loads.filter((id) => !isBuiltin(id)))];
 if (foreign.length) fail(`the bundle still loads modules from disk: ${foreign.join(", ")}`);
 if (!bundle.includes(KEYRING_STUB)) fail("the keyring stub is missing from the bundle");
+// Gömülü yükün izi: paketleme betiğinin ürettiği .env.example'ın ilk satırı
+if (!bundle.includes("Names only. Copy this file to .env.local")) fail("the site templates are missing from the bundle");
 
 // 2. SEA blob'u. Kod önbelleği gömülen Node'a özgüdür: blob'u aynı Node üretir. `main` göreli yazılır: blob derleme
 //    makinesinin yolunu (kullanıcı adı) taşımasın.

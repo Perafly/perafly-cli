@@ -1,0 +1,380 @@
+/*
+ * Siparişler ve müşteriler ekranlarının kendi görünüşü (sınıflar `pfso-`). Ortak parçalar takımdadır
+ * (../../styles/kit.css, list.css, record.css); burada yalnız bu ekranlara özgü olanlar durur.
+ */
+
+/* ─── Liste: ilgi şeridi, süzgeç çipi, tarih menüsü ─── */
+
+.pfso-notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.pfs .pfso-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--pfs-fill-2);
+  color: var(--pfs-ink);
+  font-size: 13px;
+  line-height: 18px;
+  text-decoration: none;
+}
+
+.pfs .pfso-pill.is-attention {
+  background: var(--pfs-red-tint, rgb(253 236 236));
+  color: var(--pfs-red, rgb(196 34 34));
+}
+
+.pfs a.pfso-pill:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.pfs a.pfso-pill:focus-visible,
+.pfs .pfso-pill a:focus-visible {
+  outline: 2px solid var(--pfs-ink);
+  outline-offset: 2px;
+}
+
+.pfs .pfso-pill a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.pfso-range {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 260px;
+  padding: 10px;
+}
+
+.pfso-range-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pfs .pfso-range-foot a {
+  color: var(--pfs-ink-2);
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+.pfso-menu-note {
+  margin: 4px 8px 6px;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ─── Sipariş sayfası ─── */
+
+.pfso-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pfso-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pfso-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfso-line {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 0;
+}
+
+.pfso-line + .pfso-line {
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfso-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  background: var(--pfs-fill-2);
+  object-fit: cover;
+}
+
+.pfso-line-title {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.pfso-line-meta {
+  margin: 2px 0 0;
+  color: rgb(102 102 102);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfso-line-total {
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Sütun aralığı hücrenin iç boşluğundadır: ayırıcı çizgi (.is-sep) iki sütunda kesintisiz sürer */
+.pfk-facts.pfso-sum {
+  margin-top: 4px;
+  column-gap: 0;
+}
+
+.pfso-sum dd {
+  padding-left: 24px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pfso-sum .is-total {
+  font-weight: 500;
+}
+
+.pfso-sum .is-sep {
+  padding-top: 10px;
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfso-sub {
+  margin: 20px 0 8px;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.pfso-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfso-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 10px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfso-row + .pfso-row {
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfso-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pfso-muted {
+  color: rgb(102 102 102);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfs .pfso-link {
+  color: var(--pfs-ink);
+  text-decoration: underline;
+}
+
+.pfso-address {
+  margin: 0;
+  font-style: normal;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-line;
+}
+
+/* Zaman çizelgesi: en yenisi üstte */
+.pfso-timeline {
+  position: relative;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfso-event {
+  position: relative;
+  padding: 0 0 16px 22px;
+}
+
+.pfso-event::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pfs-muted);
+}
+
+.pfso-event + .pfso-event::after,
+.pfso-event:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  left: 6.5px;
+  width: 1px;
+  background: var(--pfs-line);
+}
+
+.pfso-event.is-note::before {
+  background: var(--pfs-ink);
+}
+
+.pfso-event-text {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.pfso-event-note {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--pfs-fill-2);
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pfso-event-meta {
+  margin: 2px 0 0;
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfso-note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.pfso-note-form .pfc-field {
+  align-self: stretch;
+}
+
+/* ─── Yan paneller (kargo, iptal, iade) ─── */
+
+.pfso-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pfso-text {
+  margin: 0;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfso-qty {
+  display: grid;
+  grid-template-columns: 1fr 96px;
+  gap: 12px;
+  align-items: center;
+}
+
+.pfso-qty .pfc-field {
+  margin: 0;
+}
+
+.pfso-check {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pfso-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pfso-fieldset > legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+/* ─── Müşteri ─── */
+
+/* Müşterinin dört özeti tek sırada durur (dar ekranda ikişer); değer karoya sığsın diye bir boy küçüktür. Seçiciler
+   takımın `.pfk-stats` kuralından özgüldür: iki dosyanın yüklenme sırası ekrana göre değişir */
+.pfk-stats.pfso-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 0;
+  margin-bottom: 24px;
+}
+
+.pfs .pfso-stats .pfk-stat {
+  min-height: 0;
+}
+
+.pfso-stats .pfk-stat-value {
+  font-size: 20px;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+
+/* Formun dışındaki kartlar formdakilerle aynı aralıkta (../../styles/record.css `.pfc-cards`) */
+.pfso-more {
+  margin-top: 45px;
+}
+
+/* Kartların aralığının daraldığı genişlik (record.css): özetler ikişer durur, uzun tutar karoya sığar */
+@media (max-width: 720px) {
+  .pfk-stats.pfso-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pfso-more {
+    margin-top: 24px;
+  }
+}

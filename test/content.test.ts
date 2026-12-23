@@ -13,7 +13,9 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { run } from "../src/cli.js";
 import { redact, redactDeep, REDACTED } from "../src/auth/redact.js";
 import { setKeyringLoaderForTests } from "../src/auth/store.js";
+import { assertNoSecretInArgv } from "../src/auth/token.js";
 import { parseContentSchema } from "../src/commands/data.js";
+import { shellArg } from "../src/commands/shared.js";
 import { localOrigin, parseContentFlags } from "../src/commands/site.js";
 import { HIDDEN_OPERATIONS, OPERATION_PERMISSION, operationSpecs } from "../src/mcp/tools.js";
 import contentSchema from "../schemas/content.json" with { type: "json" };
@@ -180,7 +182,7 @@ describe("data apply: içerik şeması dosyası", () => {
         expect(writes()[2]!.body).toEqual({ kind: "single", fields: FIELDS });
         expect(writes()[1]!.body).toMatchObject({ name: "posts", label: "Posts", drafts: true });
         expect(writes()[0]!.headers["Idempotency-Key"]).toBeTruthy();
-        expect(r.json.data).toEqual({ project: "acme", created: ["authors", "posts"], updated: ["home"], untouched: ["legacy"], dryRun: false });
+        expect(r.json.data).toEqual({ project: "acme", created: ["authors", "posts"], updated: ["home"], untouched: ["legacy"], hooksSkipped: [], dryRun: false });
         expect(calls.some((c) => c.method === "DELETE")).toBe(false);
     });
 
@@ -235,6 +237,72 @@ describe("data apply: içerik şeması dosyası", () => {
         expect(r.code).not.toBe(0);
         expect(r.stderr).toContain("Stopped part way (created a)");
         expect(r.stderr).toContain("safe to repeat");
+    });
+
+    const HOOK = { path: "/api/perafly/revalidate", events: ["create", "update", "delete"] };
+    const noHooksPlan = (c: Call): Reply => {
+        if (c.method === "GET") return { status: 200, json: { data: [{ name: "home", fields: [] }] } };
+        if (c.body?.hook) return { status: 402, json: { status: 402, code: "plan_feature_unavailable", title: "Not included in your plan", detail: "changeHooks is not included in your plan. The individual plan includes it.", feature: "changeHooks", upgradeTo: "individual" } };
+        return { status: c.method === "POST" ? 201 : 200, json: { name: c.body?.name } };
+    };
+
+    test("plan değişiklik kancasını içermiyorsa hata çıkış yolunu söyler: aynı komut --no-hooks ile", async () => {
+        await schema([{ name: "settings", kind: "single", fields: FIELDS, hook: HOOK }, { name: "home", kind: "single", fields: FIELDS, hook: HOOK }]);
+        const r = await cli(["data", "apply", "content.schema.json", "--project", "acme", "--cwd", dir, "--json"], noHooksPlan);
+        expect(r.code).toBe(30);
+        // Öneri aynı komuttur: aynı dosya, aynı proje, aynı klasör; yalnız --no-hooks eklenir
+        expect(r.err.error).toMatchObject({ code: "plan_feature_unavailable", status: 402, recovery: `perafly data apply content.schema.json --project acme --cwd ${shellArg(dir)} --no-hooks`, details: { feature: "changeHooks", upgradeTo: "individual" } });
+        expect(r.err.error.message).toContain("the individual plan includes them");
+        expect(r.err.error.message).toContain("--no-hooks");
+        // Kancayla ilgisi olmayan plan reddi olduğu gibi kalır (öneri eklenmez)
+        calls = [];
+        const other = await cli(["data", "apply", "content.schema.json", "--project", "acme", "--cwd", dir, "--json"], (c) => (c.method === "GET" ? { status: 200, json: { data: [] } } : { status: 402, json: { status: 402, code: "plan_feature_unavailable", title: "Not included in your plan", feature: "dataExport", upgradeTo: "team" } }));
+        expect(other.err.error.recovery).toBeNull();
+        expect(other.err.error.message).not.toContain("--no-hooks");
+        // Dosya stdin'den geldiyse öneri bir dosya adı uydurmaz
+        calls = [];
+        const piped = await cli(["data", "apply", "-", "--project", "acme", "--json"], noHooksPlan, { stdin: JSON.stringify({ collections: [{ name: "settings", fields: FIELDS, hook: HOOK }] }) });
+        expect(piped.err.error.recovery).toBe("perafly data apply <file> --project acme --no-hooks");
+        // Boşluklu dosya adı önerilen komutta tek bağımsız değişken kalır
+        calls = [];
+        await writeFile(join(dir, "my schema.json"), JSON.stringify({ collections: [{ name: "settings", fields: FIELDS, hook: HOOK }] }));
+        const spaced = await cli(["data", "apply", "my schema.json", "--project", "acme", "--cwd", dir, "--json"], noHooksPlan);
+        expect(spaced.err.error.recovery).toBe(`perafly data apply 'my schema.json' --project acme --cwd ${shellArg(dir)} --no-hooks`);
+    });
+
+    test("önerilen komuta konan bağımsız değişken: güvenliyse olduğu gibi, değilse tek tırnak içinde", () => {
+        expect(shellArg("content/schema.json")).toBe("content/schema.json");
+        expect(shellArg("prj_abcdefghjkmnpqrstvwxyz01")).toBe("prj_abcdefghjkmnpqrstvwxyz01");
+        expect(shellArg("my schema.json")).toBe("'my schema.json'");
+        expect(shellArg("it's.json")).toBe("'it'\\''s.json'");
+        expect(shellArg("$(whoami).json")).toBe("'$(whoami).json'");
+        expect(shellArg("")).toBe("''");
+    });
+
+    test("--no-hooks: kanca hiç gitmez; yeni koleksiyon kancasız açılır, var olanın kancasına dokunulmaz; atlananlar söylenir", async () => {
+        await schema([
+            { name: "settings", kind: "single", fields: FIELDS, hook: HOOK },
+            { name: "home", kind: "single", fields: FIELDS, hook: HOOK },
+            { name: "a", fields: [{ name: "b", type: "relation", collection: "b" }], hook: null },
+            { name: "b", fields: [{ name: "a", type: "relation", collection: "a" }] }
+        ]);
+        const r = await cli(["data", "apply", "content.schema.json", "--no-hooks", "--project", "acme", "--cwd", dir, "--json"], noHooksPlan);
+        expect(r.code).toBe(0);
+        expect(writes().length).toBe(6);
+        expect(writes().every((c) => !("hook" in c.body))).toBe(true);
+        expect(writes().find((c) => c.method === "PATCH" && c.path === `${P}/collections/home`)!.body).toEqual({ kind: "single", fields: FIELDS });
+        expect(r.json.data).toMatchObject({ created: ["settings", "a", "b"], updated: ["home"], hooksSkipped: ["settings", "home", "a"] });
+
+        calls = [];
+        const dry = await cli(["data", "apply", "content.schema.json", "--no-hooks", "--dry-run", "--project", "acme", "--cwd", dir], noHooksPlan);
+        expect(dry.stdout).toContain("Would leave out the change hooks in the file (--no-hooks): settings, home, a");
+        expect(writes()).toHaveLength(0);
+        // Bayraksız çıktıda kancadan söz edilmez
+        calls = [];
+        await schema([{ name: "plain", fields: FIELDS }]);
+        const plain = await cli(["data", "apply", "content.schema.json", "--project", "acme", "--cwd", dir], noHooksPlan);
+        expect(plain.code).toBe(0);
+        expect(plain.stdout).not.toContain("hooks");
     });
 });
 
@@ -444,6 +512,14 @@ describe("studio", () => {
 describe("karartma ve yerel MCP (Faz 12)", () => {
     test("site oturumu, parola belirteci ve bağlantısı hiçbir çıktıya girmez; argüman olarak da verilmez", async () => {
         expect(redact(`Bearer ${PFU} and ${PFI}`)).toBe(`Bearer ${REDACTED} and ${REDACTED}`);
+        // Sitenin asistan bağlantısı (pfm_, pfn_) ve OAuth belirteçleri (pfo_, pfr_) de sırdır
+        for (const prefix of ["pfm", "pfn", "pfo", "pfr"]) {
+            const secret = `${prefix}_${"A1b2C3d4E5".repeat(4)}`;
+            expect([prefix, redact(`token ${secret}.`)]).toEqual([prefix, `token ${REDACTED}.`]);
+        }
+        for (const prefix of ["pfm", "pfn"]) expect(() => assertNoSecretInArgv(["api", "GET", "/x", "-H", `Authorization: Bearer ${prefix}_${"A1b2C3d4E5".repeat(4)}`])).toThrow(/never passed as arguments/);
+        // Yayınlanabilir veri anahtarı sır değildir
+        expect(redact(`pfp_${"A1b2C3d4E5".repeat(4)}`)).toBe(`pfp_${"A1b2C3d4E5".repeat(4)}`);
         expect(redactDeep({ user: { email: "ada@example.com" }, setPasswordUrl: LINK, note: `open ${LINK}` })).toEqual({ user: { email: "ada@example.com" }, setPasswordUrl: REDACTED, note: `open https://perafly.test/studio/prj_abcdefghjkmnpqrstvwxyz01/set-password?token=${REDACTED}` });
         // Ham istek de aynı karartmadan geçer: davet yanıtındaki bağlantı ajan çıktısına düşmez
         const raw = await cli(["api", "POST", `${P}/users`, "--data", '{"email":"ada@example.com","role":"editor"}'], () => ({ status: 201, json: { user: { id: "usr_abc" }, setPasswordUrl: LINK } }));

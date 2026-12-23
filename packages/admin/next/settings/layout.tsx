@@ -5,10 +5,8 @@ import { IconLink } from "../../editor/shell/ui";
 import { texts } from "../../i18n";
 import { Categories } from "../../panel/settings/Categories";
 import { CloseOnEscape } from "../../panel/settings/CloseOnEscape";
-import { readableCollections } from "../../panel/lib/load";
 import { requireSession } from "../../panel/lib/session";
-import { hasStore } from "../../panel/lib/store";
-import { tolerate } from "../../panel/shell/data";
+import { storeAccessFromGrants } from "../../panel/lib/storeAccess";
 import { Sheet } from "../../panel/shell/Sheet";
 import "../../panel/styles/settings.css";
 
@@ -22,15 +20,15 @@ export const metadata: Metadata = { title: { default: T.settings, template: `%s 
 /*
  * Ayarlar: panelin üstüne açılan tam ekran sayfa (../../panel/shell/Sheet.tsx, `settings` yerleşimi). Başta "Ayarlar" ve
  * kapat (Escape de kapatır), solda kategoriler, ortada sayfanın kendisi. Kategoriler başvuru panelin kategorileridir,
- * bizde dört tane: Web sitesi, Mağaza (yalnız mağazası kurulu projede), Kullanıcılar ve izinler (yalnız kullanıcıları ve
- * rolleri yönetebilene), Hesabım.
+ * bizde beş tane: Web sitesi, Mağaza (rolün mağazada izni varsa; mağaza ayarlarının sayfaları), Uzantılar (uzantılar ve
+ * yapay zekâ asistanı), Kullanıcılar ve izinler (yalnız kullanıcıları ve rolleri yönetebilene), Hesabım.
  *
  * Düzen her gezinmede yeniden çizilmez: neyin gösterileceğine burada, neye erişileceğine her sayfa kendisi karar verir
  * (her biri `requireSession()` çağırır, "Kullanıcılar ve izinler"in sayfaları yetkiyi ayrıca denetler).
  */
 export default async function SettingsLayout({ children }: { children: ReactNode }) {
     const { session } = await requireSession();
-    const store = hasStore(await tolerate(readableCollections(), []));
+    const store = storeAccessFromGrants(session.grants).any;
     return (
         <Sheet
             label={T.settings}

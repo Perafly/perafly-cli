@@ -20,6 +20,8 @@ import { found, readableCollection, readableCollections, storeSettings } from ".
 import { requireSession } from "../../panel/lib/session";
 import { adminNav, viewOf } from "../../panel/lib/site";
 import { ORDER_SYSTEM_FIELDS, isMoneyField, isStoreOrders } from "../../panel/lib/store";
+import { storeHasOrder, storeSetUp } from "../../panel/lib/storeAccess";
+import { STORE_HREF, storeItemHref } from "../../panel/shell/model";
 import { tolerate } from "../../panel/shell/data";
 import { Sheet } from "../../panel/shell/Sheet";
 import { OrderSummary } from "../../panel/store/OrderSummary";
@@ -164,9 +166,12 @@ function Card({ id, title, children }: { id: string; title: string; children: Re
  * kayıtlı taslak değişiklik olmadan da yayınlanır. İzlemenin başlangıcı kaydın formdaki değerleridir; kayıt
  * kaydedilince imzası değişir ve formun yeni hâli başlangıç olur.
  *
- * Mağazanın siparişinde (../../panel/lib/store.ts `isStoreOrders`) kartların üstünde salt okunur özet durur
- * (../../panel/store/OrderSummary.tsx: satırlar, tutarlar, müşteri, adres, durum, "Kargoya ver"); ödeme anında yazılan
- * alanlar formda yoktur. Mağaza koleksiyonlarının tutar alanları kuruş girilir, altlarında para olarak yazılışı görünür.
+ * İlk mağaza sürümünün siparişinde (../../panel/lib/store.ts `isStoreOrders`) mağaza kurulduysa sayfa mağazanın aynı
+ * kimlikli siparişine yönlenir (API §24.11: aktarılan sipariş `rec_…` kimliğini korur; eski kayıt artık kaynak değildir),
+ * "yeni kayıt" sayfası mağazanın sipariş listesine. Kurulmadıysa, bilinmiyorsa ya da kayıt aktarılamadıysa (mağazada
+ * karşılığı yok: ../../panel/lib/storeAccess.ts `storeHasOrder`) kartların üstünde salt okunur özet
+ * durur (../../panel/store/OrderSummary.tsx: satırlar, tutarlar, müşteri, adres, durum); ödeme anında yazılan alanlar
+ * formda yoktur. Mağaza koleksiyonlarının tutar alanları kuruş girilir, altlarında para olarak yazılışı görünür.
  */
 export default async function RecordPage({ params }: Props) {
     const { perafly, session } = await requireSession();
@@ -179,6 +184,12 @@ export default async function RecordPage({ params }: Props) {
     // Tek istek: bu kullanıcının okuyabildiği bütün koleksiyonların şeması (formun kendisi ve gösterdiği koleksiyonlar)
     const collections = await readableCollections();
     const collection = await readableCollection(name);
+    // Kurulu mağazada eski sipariş kaydı bayattır: sipariş işleri mağazanın sayfasındadır. Aktarılamamış kayıt (mağazada
+    // karşılığı yok) yerinde kalır: salt okunur özetiyle görünür, var olmayan bir sayfaya yönlenmez
+    if (isStoreOrders(collection) && (await storeSetUp()) === true) {
+        if (ref === "new") redirect(STORE_HREF.orders);
+        if (await storeHasOrder(ref)) redirect(storeItemHref("order", ref));
+    }
     const base = `/admin/content/${collection.name}`;
     const single = collection.kind === "single";
     if (single && ref !== SINGLE) redirect(`${base}/${SINGLE}`);
@@ -316,8 +327,7 @@ export default async function RecordPage({ params }: Props) {
     return (
         <Sheet label={`${label}: ${title}`} layout="editor" head={head} aside={<AnchorNav anchors={anchors} label={T.cards} />}>
             <div className="pfa-sheet-col">
-                {/* Formun dışında: "Kargoya ver" penceresi kendi formunu taşır, iki form iç içe girmez */}
-                {order ? <OrderSummary record={order} mayShip={can(grants, collection.name, "update")} /> : null}
+                {order ? <OrderSummary record={order} /> : null}
                 {/* Anahtar her kayda kendi form durumunu verir */}
                 <ActionForm id={FORM} action={submitRecord} className="pfc-form" key={`${collection.name}/${ref}`} track={mayWrite ? version : undefined}>
                     <input type="hidden" name="collection" value={collection.name} />

@@ -15,7 +15,7 @@ The content is a made-up furniture workshop, Harbor & Pine. Replace it with your
 ## Before you start
 
 - Node.js 20.9 or newer.
-- The Perafly CLI, 0.10.0 or newer (`npm install -g perafly`), signed in with `perafly login`.
+- The Perafly CLI, 0.11.0 or newer (`npm install -g perafly`), signed in with `perafly login`.
 - This folder on its own. It needs nothing else from the repository it came in: copy it out and work there.
 
 ## Set it up
@@ -24,8 +24,10 @@ The content is a made-up furniture workshop, Harbor & Pine. Replace it with your
 npm install                                       # Next.js, React and the two Perafly packages
 perafly projects create --name my-site --link     # an empty project, linked to this folder
 perafly data apply content/schema.json            # the four collections, their rules and change hooks
+                                                  # (on the free plan add --no-hooks)
 npm run seed                                      # the example content (skip it to start empty)
 perafly publish                                   # Perafly installs, builds and runs the site
+perafly share public                              # a new project is private: this opens it to everyone
 perafly studio --preview-path /api/perafly/preview
 perafly users invite you@example.com --role admin
 ```
@@ -40,12 +42,19 @@ What each step leaves behind:
 3. `data apply` creates `settings`, `home`, `authors` and `posts`. Each one has a change hook, so the project gets a
    hook secret. Apply the schema **before** you publish: a version receives `PERAFLY_WEBHOOK_SECRET` when it is
    published, and the hook is what puts a change on the site at once. Without it pages still refresh, after a minute.
+
+   Change hooks are part of the paid plans. On the free plan the command stops and says so; run
+   `perafly data apply content/schema.json --no-hooks` instead. The collections are created without hooks, and pages
+   refresh after a minute. After you move to a paid plan, run the command again without `--no-hooks` to add the hooks.
 4. `npm run seed` runs `perafly data add` and `perafly data update` for the records in `content/seed.json`. It only
    adds: if the project already has authors or posts it changes nothing.
 5. `publish` uploads the source. `perafly.jsonc` says it is a Next.js app, so Perafly builds it. `.env*` files are
    never uploaded; the published site gets its `PERAFLY_*` variables from the project.
-6. `studio --preview-path` tells the project where this site previews drafts, so Studio's preview opens them here.
-7. `users invite` emails a link to `/admin/set-password`, the panel's page for it. The person sets a password there
+6. `share public` opens the site to everyone. A new project is private at first: only your team, people you share
+   it with, or someone with the share link or password can open it. Run it when the site is ready for visitors. The
+   command asks to confirm (`--yes`); `perafly share` shows who can open the project now.
+7. `studio --preview-path` tells the project where this site previews drafts, so Studio's preview opens them here.
+8. `users invite` emails a link to `/admin/set-password`, the panel's page for it. The person sets a password there
    and is signed in. (`perafly studio --set-password-path` sends these links to another page.)
 
 Then open `/admin` on the site, or run `perafly studio` for Studio. The same email and password work in both.

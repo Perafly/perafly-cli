@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Soya mumu">
+<rect width="1000" height="1000" fill="#e9ebe6"/>
+<ellipse cx="500.0" cy="860.0" rx="320.0" ry="35.0" fill="#000" opacity=".07"/>
+<path d="M340 380h320v330c0 40-30 70-70 70H410c-40 0-70-30-70-70z" fill="#dfe7e3" opacity=".9" stroke="#b6c6bf" stroke-width="6"/>
+<path d="M350 470h300v240c0 34-26 60-60 60H410c-34 0-60-26-60-60z" fill="#f4efe6"/>
+<ellipse cx="500" cy="470" rx="150" ry="20" fill="#ebe3d6"/>
+<path d="M500 470v-50" stroke="#3b3128" stroke-width="6" stroke-linecap="round"/>
+<path d="M500 300c30 40 40 70 20 100-10 14-30 14-40 0-20-30-10-60 20-100z" fill="#efb24a"/>
+<path d="M500 345c12 18 14 32 6 46-4 6-8 6-12 0-8-14-6-28 6-46z" fill="#fde7a8"/>
+<rect x="400" y="560" width="200" height="90" rx="6" fill="#fff" stroke="#c9bfae" stroke-width="3"/>
+<path d="M430 595h140M450 620h100" stroke="#8c8172" stroke-width="6" stroke-linecap="round"/>
+</svg>

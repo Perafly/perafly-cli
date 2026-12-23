@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Seramik atölyesi">
+<rect width="1000" height="1000" fill="#ece7dd"/>
+<ellipse cx="500.0" cy="860.0" rx="320.0" ry="35.0" fill="#000" opacity=".07"/>
+<rect x="180" y="610" width="640" height="40" rx="8" fill="#8b6a4a"/>
+<path d="M220 650v150M780 650v150" stroke="#8b6a4a" stroke-width="26" stroke-linecap="round"/>
+<path d="M300 610c-10-80 20-140 80-150h60c60 10 90 70 80 150z" fill="#e6d9c3"/>
+<path d="M330 520h160" stroke="#3f6f87" stroke-width="16" stroke-linecap="round"/>
+<path d="M350 560c30-14 90-14 120 0" fill="none" stroke="#c7765a" stroke-width="10" stroke-linecap="round"/>
+<rect x="560" y="520" width="150" height="90" rx="10" fill="#f4efe6" stroke="#c9bfae" stroke-width="4"/>
+<circle cx="595" cy="555" r="14" fill="#c7765a"/><circle cx="635" cy="555" r="14" fill="#3f6f87"/><circle cx="675" cy="555" r="14" fill="#e9b949"/>
+<path d="M600 520l70-170" stroke="#8b6a4a" stroke-width="12" stroke-linecap="round"/>
+<path d="M664 350l12-30 12 34z" fill="#3b3128"/>
+<path d="M250 300c60-40 140-40 200 0M550 260c60-40 140-40 200 0" fill="none" stroke="#c9bfae" stroke-width="8" stroke-linecap="round"/>
+</svg>

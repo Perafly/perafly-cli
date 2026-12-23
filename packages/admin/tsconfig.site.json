@@ -1,0 +1,41 @@
+{
+  // Paketin tamamının tip denetimi, gerçek bir siteye karşı, dosya yazmadan:
+  //
+  //   npx -p typescript@5.9.3 tsc -p packages/admin/tsconfig.site.json      (perafly-cli kökünde)
+  //
+  // Site `examples/content-site`'tır (`@site/*` modülleri, next, react ve tipleri onun node_modules'ündendir); SDK
+  // çalışma ağacındaki kaynaktır (`packages/site/src`), npm'deki sürüm değil. Artımlı derleme kapalıdır ve hiçbir şey
+  // yazılmaz: aynı anda koşan birkaç denetim birbirini bozmaz. Yalnız denetimdir; pakete girmez (package.json `files`).
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "incremental": false,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "typeRoots": ["../../examples/content-site/node_modules/@types", "../../node_modules/@types"],
+    "paths": {
+      "@site/*": ["../../examples/content-site/site/*"],
+      "@perafly/site": ["../site/src/index.ts"],
+      "@perafly/site/next": ["../site/src/next.ts"],
+      "@perafly/site/react": ["../site/src/react.ts"],
+      "@perafly/admin/*": ["./*"],
+      "next": ["../../examples/content-site/node_modules/next"],
+      "next/*": ["../../examples/content-site/node_modules/next/*"],
+      "react": ["../../examples/content-site/node_modules/@types/react"],
+      "react/*": ["../../examples/content-site/node_modules/@types/react/*"],
+      "react-dom": ["../../examples/content-site/node_modules/@types/react-dom"],
+      "react-dom/*": ["../../examples/content-site/node_modules/@types/react-dom/*"]
+    }
+  },
+  "include": ["../../examples/content-site/next-env.d.ts", "**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules", ".test-build", "**/*.test.ts"]
+}

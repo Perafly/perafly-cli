@@ -8,6 +8,7 @@ import { runPublish, type PublishResult } from "../publish/run.js";
 import { formatBytes, table } from "../output/index.js";
 import { authorName, firstLine, resolvePublishGit, type PublishGit } from "../git/ci.js";
 import { commitInfo } from "../git/repo.js";
+import { syncSummary } from "./git.js";
 
 export interface PublishFlags {
     name?: string;
@@ -61,9 +62,19 @@ const accessForbidden = (error: unknown): unknown => {
     });
 };
 
+/** Projenin erişimi (backend docs/API.md §19.1): yeni takımda proje özel açılır; yayın çıktısı bunu söyler */
+const accessMode = (r: PublishResult): "private" | "public" | null => {
+    const mode = r.project?.access?.mode;
+    return mode === "private" || mode === "public" ? mode : null;
+};
+const ACCESS_TEXT = {
+    private: "Private: team, shared people, link or password. Open it to everyone: perafly share public",
+    public: "Public: anyone with the address"
+} as const;
+
 export const jsonResult = (r: PublishResult) => ({
-    project: r.project ? { id: r.project.id, name: r.project.name ?? null, teamId: r.project.teamId ?? null, urls: r.project.urls ?? null } : null,
-    version: r.version ? { id: r.version.id, number: r.version.number ?? null, state: r.version.state, target: r.version.target ?? null, url: r.version.url ?? null, live: !!r.version.live, ...(r.version.git ? { git: r.version.git } : {}) } : null,
+    project: r.project ? { id: r.project.id, name: r.project.name ?? null, teamId: r.project.teamId ?? null, urls: r.project.urls ?? null, access: accessMode(r) ? { mode: accessMode(r) } : null } : null,
+    version: r.version ? { id: r.version.id, number: r.version.number ?? null, state: r.version.state, target: r.version.target ?? null, url: r.version.url ?? null, live: !!r.version.live, ...(r.version.git ? { git: r.version.git } : {}), ...(r.version.sync !== undefined ? { sync: r.version.sync } : {}) } : null,
     ...(r.branchUrl ? { branchUrl: r.branchUrl } : {}),
     live: r.live,
     noop: r.noop,
@@ -75,6 +86,34 @@ export const jsonResult = (r: PublishResult) => ({
     ...(r.plannedFiles ? { plannedFiles: r.plannedFiles } : {}),
     ...(r.claim || r.anonymous ? { claim: { expiresAt: r.claim?.expiresAt ?? r.anonymous?.expiresAt ?? null, claimDeadline: r.claim?.claimDeadline ?? r.anonymous?.claimDeadline ?? null, command: "perafly projects claim" } } : {})
 });
+
+const SYNC_POLLS = 5;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Sürümün GitHub'a yazımı (backend docs/API.md §21.8). Yalnız etkileşimli insan kipinde, yazım kuyruktaysa sürüm ~10 saniye
+ * (5 × 2 s) yeniden okunur ki satır işlemeyi gösterebilsin; `--json`, ajan ve CI kipinde hiç beklenmez. Okuma düşerse
+ * eldeki durum yazılır: yayın bundan düşmez.
+ */
+const settleSync = async (ctx: Context, r: PublishResult) => {
+    let sync = r.version?.sync ?? null;
+    if (!sync || !ctx.output.interactive || r.dryRun || r.noop || !r.project?.id || !r.version?.id) return sync;
+    const key = await ctx.apiKey();
+    const pk = key ? null : await ctx.projectKey();
+    const token = key?.token ?? pk?.token;
+    if (!token) return sync;
+    const client = ctx.client(token);
+    try {
+        for (let i = 0; i < SYNC_POLLS && (sync.status === "queued" || sync.status === "running"); i++) {
+            await (ctx.deps.sleep ?? pause)(2000);
+            const v = (await client.get<any>(`/v1/projects/${encodeURIComponent(r.project.id)}/versions/${encodeURIComponent(r.version.id)}`, { operationId: "getProjectVersion" })).data;
+            if (v?.sync) sync = v.sync;
+        }
+    } catch {
+        // Yazımın durumu yalnız bilgi: okuma hatası yayını düşürmez
+    }
+    return sync;
+};
 
 export const publish = async (ctx: Context, dir: string | undefined, flags: PublishFlags) => {
     // Hedef verilmezse `live`; CI'da ya da `--branch` ile dal kuralı karar verir (gövdeye konmaz)
@@ -109,6 +148,7 @@ export const publish = async (ctx: Context, dir: string | undefined, flags: Publ
         throw accessForbidden(error);
     }
     const data = jsonResult(r);
+    const sync = out.json ? r.version?.sync ?? null : await settleSync(ctx, r);
     out.success(data, () => {
         if (r.dryRun) {
             const lines = [`Dry run: ${r.files.total} file(s), ${formatBytes(r.files.bytes)}${r.project ? ` → ${r.project.id}` : r.kind === "anonymous" ? " → new project without an account" : " → new project"}`];
@@ -128,7 +168,9 @@ export const publish = async (ctx: Context, dir: string | undefined, flags: Publ
             ["Version URL", r.version?.url ?? "—"],
             ...(r.branchUrl ? [["Branch URL", r.branchUrl]] : []),
             ...(r.version?.git?.branch ? [["Branch", `${r.version.git.branch}${r.version.git.commit?.sha ? ` @ ${String(r.version.git.commit.sha).slice(0, 7)}` : ""}`]] : []),
+            ...(sync ? [["GitHub", syncSummary(sync)]] : []),
             ["Project", `${r.project?.name ?? "?"} (${r.project?.id ?? "?"})`],
+            ...(accessMode(r) ? [["Access", ACCESS_TEXT[accessMode(r)!]]] : []),
             ["Version", `${r.version?.number ? `v${r.version.number}` : r.version?.id} (${r.version?.state}${r.operation?.status === "running" ? ", still deploying" : ""})`],
             ["Files", `${r.files.uploaded} uploaded, ${r.files.reused} reused (${r.files.ignored} ignored)`],
             ["Duration", seconds(r.durationMs)]

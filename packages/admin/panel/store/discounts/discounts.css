@@ -1,0 +1,311 @@
+/*
+ * İndirim düzenleyicisi, indirim listesinin hücreleri ve satış araçları sayfası (./DiscountEditor.tsx, ./Pickers.tsx,
+ * ./SellingTools.tsx, ../../../next/store/discounts/list.tsx). Renk ve ölçüler arayüz takımının değişkenleridir
+ * (../../../editor/shell/ui.css).
+ *
+ * Seçime bağlı alanlar `:has()` ile gizlenir: formdaki işaretli düğme hangi alanın görüneceğini söyler. JavaScript
+ * gerekmez; tarayıcı `:has()` bilmiyorsa bütün alanlar görünür ve işlem yalnız seçilen türün alanını okur.
+ */
+
+/* ─── Düzenleyici ─── */
+
+.pfsd-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pfsd-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pfsd-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pfsd-narrow {
+  max-width: 240px;
+}
+
+.pfs .pfsd-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pfsd-editor:has(input[name="how"][value="automatic"]:checked) .pfsd-when-code,
+.pfsd-editor:has(input[name="kind"]:not([value="percent"]):checked) .pfsd-when-percent,
+.pfsd-editor:has(input[name="kind"]:not([value="amount"]):checked) .pfsd-when-amount,
+.pfsd-editor:has(input[name="kind"]:not([value="free_shipping"]):checked) .pfsd-when-free,
+.pfsd-editor:has(input[name="scope"]:not([value="products"]):checked) .pfsd-when-products,
+.pfsd-editor:has(input[name="scope"]:not([value="categories"]):checked) .pfsd-when-categories {
+  display: none;
+}
+
+/* Tek seçimli grup: satır satır düğmeler, her birinin altında kısa açıklama */
+.pfsd-choice {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pfsd-choice > legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.pfsd-choice-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pfsd-choice-option,
+.pfsd-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 32px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.pfsd-choice-option input,
+.pfsd-check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--pfs-ink);
+  cursor: pointer;
+}
+
+.pfsd-fieldset:disabled :is(.pfsd-choice-option, .pfsd-check),
+.pfsd-fieldset:disabled :is(.pfsd-choice-option, .pfsd-check) input {
+  cursor: default;
+}
+
+.pfsd-choice-option input:focus-visible,
+.pfsd-check input:focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 2px;
+}
+
+.pfsd-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pfsd-choice-label {
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+/* ─── Seçiciler ─── */
+
+.pfsd-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--pfs-r-panel);
+  box-shadow: inset 0 0 0 1px var(--pfs-line);
+}
+
+.pfsd-picker.is-invalid {
+  box-shadow: inset 0 0 0 1px var(--pfs-red);
+}
+
+.pfsd-picker-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pfsd-picked,
+.pfsd-results {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.pfsd-picked > li + li,
+.pfsd-results > li + li {
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfsd-tree .pfsd-depth-1 {
+  padding-inline-start: 22px;
+}
+
+.pfsd-tree .pfsd-depth-2 {
+  padding-inline-start: 44px;
+}
+
+.pfsd-search {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfsd-search-row {
+  display: flex;
+  gap: 8px;
+}
+
+.pfsd-search-row > .pfs-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.pfsd-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 0;
+}
+
+/* ─── Liste hücreleri ─── */
+
+.pfsd-cell-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pfsd-cell-code {
+  color: var(--pfs-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfsd-cell-sub {
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* ─── Satış araçları ─── */
+
+.pfsd-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfs .pfsd-tool {
+  display: flex;
+  gap: 16px;
+  height: 100%;
+  padding: 20px;
+  border-radius: var(--pfs-r-panel);
+  background: var(--pfs-white);
+  color: inherit;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px var(--pfs-line);
+}
+
+.pfs a.pfsd-tool:hover {
+  box-shadow: inset 0 0 0 1px var(--pfs-ink-2);
+}
+
+.pfs a.pfsd-tool:focus-visible {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 2px;
+}
+
+.pfsd-tool-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--pfs-r-panel);
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+}
+
+.pfsd-tool-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pfsd-tool-name {
+  color: var(--pfs-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.pfsd-tool-desc {
+  color: var(--pfs-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfsd-tool-chips {
+  margin-top: 4px;
+}
+
+.pfs .pfsd-section-title {
+  margin: 32px 0 12px;
+  color: var(--pfs-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.pfsd-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 32px;
+  padding: 16px 20px;
+  border-radius: var(--pfs-r-panel);
+  background: var(--pfs-fill);
+}
+
+.pfsd-banner-text {
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@media (max-width: 720px) {
+  .pfsd-pair,
+  .pfsd-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pfsd-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

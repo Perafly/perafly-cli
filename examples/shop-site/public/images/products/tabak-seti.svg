@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Tabak seti">
+<rect width="1000" height="1000" fill="#ebe7df"/>
+<ellipse cx="500.0" cy="860.0" rx="320.0" ry="35.0" fill="#000" opacity=".07"/>
+<ellipse cx="500" cy="700" rx="330" ry="78" fill="#cfc6b8" stroke="#b8ad9c" stroke-width="4"/><ellipse cx="500" cy="650" rx="330" ry="78" fill="#d9d1c4" stroke="#b8ad9c" stroke-width="4"/><ellipse cx="500" cy="600" rx="330" ry="78" fill="#e3dccf" stroke="#b8ad9c" stroke-width="4"/><ellipse cx="500" cy="550" rx="330" ry="78" fill="#ece6db" stroke="#b8ad9c" stroke-width="4"/><ellipse cx="500" cy="546" rx="210" ry="46" fill="#e3dccf" stroke="#c9bfae" stroke-width="3"/><path d="M260 540c40-30 120-46 160-46" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".5"/>
+</svg>

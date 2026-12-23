@@ -77,18 +77,21 @@ const planMessage = (code: string, body: any, base: string): string => {
     return parts.join(" ");
 };
 
+/** Bekleyince geçen 409'lar (backend docs/API.md §24.12): ödeme sürüyor, aktarım sürüyor, kayıt bu arada değişti */
+const RETRY_LATER = new Set(["store_payment_in_progress", "store_importing", "store_conflict"]);
+
 /** RFC 9457 gövdesinden CliError; bilinen ek alanlar `details`'e geçer */
 export const problemToError = (status: number, body: any, fallbackMessage = "Request failed"): CliError => {
     const code = typeof body?.code === "string" ? body.code : `http_${status}`;
     const message = planMessage(code, body, typeof body?.detail === "string" ? body.detail : typeof body?.title === "string" ? body.title : fallbackMessage);
     const details: Record<string, unknown> = {};
-    for (const k of ["path", "reason", "limit", "field", "missingCount", "state", "interval", "retryAfterSeconds", "execution", "status", "feature", "used", "upgradeTo"]) if (body?.[k] !== undefined) details[k] = body[k];
+    for (const k of ["path", "reason", "limit", "field", "missingCount", "state", "interval", "retryAfterSeconds", "execution", "status", "feature", "used", "upgradeTo", "permission", "product", "available", "errors", "refundableMinor", "minSubtotalMinor", "totalMinor", "variant"]) if (body?.[k] !== undefined) details[k] = body[k];
     return new CliError(code, message, {
         status,
         type: typeof body?.type === "string" ? body.type : null,
         title: typeof body?.title === "string" ? body.title : null,
         requestId: typeof body?.requestId === "string" ? body.requestId : null,
-        retryable: status === 429 || status >= 500,
+        retryable: status === 429 || status >= 500 || RETRY_LATER.has(code),
         details
     });
 };

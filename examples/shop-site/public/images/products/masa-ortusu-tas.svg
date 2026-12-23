@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Taş rengi masa örtüsü">
+<rect width="1000" height="1000" fill="#ecebe7"/>
+<ellipse cx="500.0" cy="860.0" rx="320.0" ry="35.0" fill="#000" opacity=".07"/>
+<path d="M200 300h600l-40 460H240z" fill="#b9b6ae"/>
+<path d="M200 300h600v40H200z" fill="#8f8b82" opacity=".6"/>
+<path d="M240 760l-20 40M300 760l-10 44M360 760l-4 46M420 760v46M480 760v46M540 760l4 46M600 760l10 44M660 760l14 42M720 760l20 40" stroke="#8f8b82" stroke-width="8" stroke-linecap="round"/>
+<path d="M330 330c-10 150 0 300 20 430M520 330c10 150 10 300 0 430M690 330c20 140 20 290 10 430" fill="none" stroke="#000" stroke-width="6" opacity=".07"/>
+<path d="M220 420h560M230 520h540M236 620h528" stroke="#8f8b82" stroke-width="10" opacity=".35"/>
+</svg>

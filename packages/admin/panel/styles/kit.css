@@ -1,0 +1,767 @@
+/*
+ * Mağaza ekranlarının ortak parçaları (../components/): veri tablosu, toplu işlem çubuğu, sayfa satırı, araç çubuğu,
+ * süzgeç paneli, açılır menü, sayılı sekmeler, durum çipleri, yan panel, etiket girdisi, tutar girdisi, kopyalanan alan.
+ * Ölçüler ve renkler kayıt listesinin (./list.css) ve arayüz takımının (../../editor/shell/ui.css) değerleridir; sekme,
+ * çip, alan ve düğme sınıfları oradan gelir, burada yalnız yeni parçaların yerleşimi vardır. Takımın bir parçasına ya da
+ * bağlantıya dokunan kurallar `.pfs` atasıyla yazılır (panelin eski stilleri öge ağırlığı taşır).
+ */
+
+/*
+ * ─── Durum çipleri: `pfc-status` + ton ───
+ * Ton çipin sınıfıyla birlikte yazılır: çipin nötr rengi başka bir dosyadadır (./fields.css) ve iki dosyanın sayfaya
+ * hangi sırayla girdiği ekrandan ekrana değişir; tek sınıflı ton kuralı sonra gelen nötr renge yenilirdi.
+ */
+
+.pfc-status.pfk-tone-info {
+  background: var(--pfs-blue-tint);
+  color: var(--pfs-blue-2);
+}
+
+.pfc-status.pfk-tone-success {
+  background: var(--pfs-green-tint);
+  color: var(--pfs-green-ink);
+}
+
+/* Takımda sarı yoktur: dikkat tonu yalnız burada tanımlıdır */
+.pfc-status.pfk-tone-warning {
+  background: rgb(255 243 214);
+  color: rgb(138 87 0);
+}
+
+.pfc-status.pfk-tone-danger {
+  background: var(--pfs-red-tint);
+  color: var(--pfs-red);
+}
+
+.pfc-status.pfk-tone-muted {
+  color: var(--pfs-muted);
+}
+
+.pfk-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ─── Sayılı sekmeler: list.css'in sekmeleri, yanında küçük sayı ─── */
+
+.pfk-tab-count {
+  margin-left: 6px;
+  color: var(--pfs-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pfc-tab[aria-current="page"] .pfk-tab-count {
+  color: var(--pfs-ink-2);
+}
+
+/* ─── Araç çubuğu: arama formu ve sağdaki araçlar ─── */
+
+.pfk-toolbar {
+  margin-top: 18px;
+}
+
+.pfc-tabs + .pfk-toolbar {
+  margin-top: 18px;
+}
+
+.pfk-search-form {
+  display: contents;
+}
+
+/* Gönder düğmesi yalnız klavye ve JavaScript'siz gönderim içindir */
+.pfk-search-go {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ─── Açılır menü ve süzgeç paneli (`details`: JavaScript'siz de açılır) ─── */
+
+.pfk-drop {
+  position: relative;
+}
+
+.pfk-drop > summary {
+  list-style: none;
+}
+
+.pfk-drop > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pfk-drop-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 220px;
+  padding: 6px;
+  border-radius: var(--pfs-r-panel);
+  background: var(--pfs-white);
+  box-shadow: var(--pfs-shadow-pop);
+}
+
+.pfk-drop-start .pfk-drop-menu {
+  right: auto;
+  left: 0;
+}
+
+.pfs .pfk-drop-menu .pfs-menu-item {
+  text-decoration: none;
+}
+
+.pfs .pfk-drop-menu .pfs-menu-item[aria-current] {
+  font-weight: 500;
+}
+
+.pfk-drop-menu .is-danger {
+  color: var(--pfs-red);
+}
+
+.pfk-drop-sep {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--pfs-line);
+}
+
+/* Süzgeç paneli: sağdan gelen panel, altında örtü */
+.pfk-filter[open] > summary::before {
+  content: "";
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  background: var(--pfs-overlay);
+  cursor: default;
+}
+
+.pfk-sheet {
+  position: fixed;
+  z-index: 41;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, 100vw);
+  background: var(--pfs-white);
+  box-shadow: var(--pfs-shadow-modal);
+}
+
+.pfk-sheet-wide {
+  width: min(560px, 100vw);
+}
+
+.pfk-sheet-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pfk-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+.pfs .pfk-sheet-title {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.pfs .pfk-sheet-link {
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: underline;
+}
+
+.pfk-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.pfk-sheet-foot {
+  display: flex;
+  gap: 8px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfk-sheet-foot > * {
+  flex: 1 1 auto;
+}
+
+/* Bağlantıyla açılan yan panelin örtüsü: tıklayınca kapanır */
+.pfs .pfk-sheet-back {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  background: var(--pfs-overlay);
+}
+
+.pfk-group {
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+}
+
+.pfs .pfk-group-title {
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--pfs-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.75px;
+  text-transform: uppercase;
+}
+
+.pfk-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.pfk-option input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--pfs-ink);
+}
+
+.pfk-option-count {
+  margin-left: auto;
+  color: var(--pfs-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Veri tablosu ─── */
+
+.pfk-table-wrap {
+  position: relative;
+  max-height: var(--pfk-table-max, calc(100vh - 240px));
+  overflow: auto;
+  border-bottom: 1px solid var(--pfs-line);
+}
+
+.pfk-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Tablonun katmanları, alttan üste: hücredeki girdi ve düğmeler (1), yatay kaydırmada yerinde kalan hücre (2), başlık
+   satırı (3), başlığın yerinde kalan hücresi (4), açık menü (5). Girdiler yapışan sütunun altından, satırlar başlığın
+   altından geçer */
+.pfk-table th {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--pfs-line);
+  background: var(--pfs-white);
+  color: rgb(102 102 102);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pfk-table td {
+  height: 56px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--pfs-line);
+  background: var(--pfs-white);
+  vertical-align: middle;
+}
+
+.pfk-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pfk-table tbody tr {
+  position: relative;
+}
+
+.pfk-table tbody tr:hover td {
+  background: var(--pfs-fill-2);
+}
+
+.pfk-table tr.is-selected td {
+  background: var(--pfs-blue-tint);
+}
+
+.pfk-table .is-end {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Seçim sütunu yatay kaydırmada yerinde kalır. Ad sütunu yapışmaz: satırın bağlantısı satıra gerilir ve konumlu bir
+   hücrenin içinde kalırdı */
+.pfk-table .is-sticky {
+  position: sticky;
+  z-index: 2;
+  left: 0;
+}
+
+.pfk-table th.is-sticky {
+  z-index: 4;
+}
+
+.pfk-table .pfk-col-check {
+  width: 44px;
+  padding-right: 0;
+}
+
+/* Satırın bağlantısı satırın üstüne gerilir; satırdaki girdiler, düğmeler ve menüler onun üstündedir */
+.pfk-table td :is(input, button, select, textarea, label, details, a:not(.pfc-row-link)) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Açık menü alttaki satırların da üstündedir: yoksa sonraki satırların düğmeleri menünün içinden görünür */
+.pfk-table td details[open] {
+  z-index: 5;
+}
+
+.pfk-check {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+.pfk-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--pfs-ink);
+}
+
+.pfs .pfk-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.pfs .pfk-sort:hover,
+.pfs .pfk-sort[aria-current] {
+  color: var(--pfs-ink);
+}
+
+.pfk-sort-mark {
+  display: inline-grid;
+  width: 12px;
+  font-size: 11px;
+}
+
+/* Yükleniyor: gri çubuklar */
+.pfk-skeleton {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--pfs-fill);
+  animation: pfk-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pfk-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfk-skeleton {
+    animation: none;
+  }
+}
+
+/* Toplu işlem çubuğu: seçim varken tablonun üstünde */
+.pfk-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--pfs-line);
+  background: var(--pfs-fill-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfk-bulk[hidden] {
+  display: none;
+}
+
+.pfk-bulk-count {
+  margin-right: auto;
+  color: var(--pfs-ink);
+  font-weight: 500;
+}
+
+/* ─── Sayfa satırı: "1–50 / 120", önceki ve sonraki, sayfa boyu ─── */
+
+.pfk-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 0 33px;
+  color: rgb(102 102 102);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.pfk-pager-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Gidecek sayfa yoksa ok bağlantı değil, yer tutucudur: düğme gibi durur ama soluktur ve tıklanmaz */
+.pfs .pfk-pager-nav > [aria-disabled="true"],
+.pfs .pfk-pager-nav > [aria-disabled="true"]:hover {
+  border-color: var(--pfs-line);
+  background: var(--pfs-white);
+  color: var(--pfs-faint);
+  cursor: default;
+}
+
+.pfk-pager-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ─── Yan panel ve tam ekran düzenleyicinin kartları ─── */
+
+.pfk-card-action {
+  margin-left: auto;
+}
+
+/* Başlığın alt boşluğunu satır taşır (başlık yanındaki düğmeyle ortalanır): yoksa kartın ilk alanı başlığa yapışır */
+.pfk-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.pfs .pfk-card-head .pfc-card-title {
+  margin-bottom: 0;
+}
+
+/* ─── Etiket girdisi ─── */
+
+/* Çerçeve etiketlerle birlikte büyür: takımın tek satırlık kutusu (`.pfs .pfs-field`, 44 piksel) ikinci satırı dışarı
+   taşırırdı. Kurallar takımınkinden özgüldür: hangi dosyanın önce yüklendiğine bakmaz */
+.pfs .pfs-field.pfk-tags {
+  flex-wrap: wrap;
+  gap: 6px;
+  height: auto;
+  min-height: 44px;
+  padding: 7px;
+}
+
+.pfk-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 4px 0 10px;
+  border-radius: 13px;
+  background: var(--pfs-white);
+  color: var(--pfs-ink);
+  font-size: 13px;
+  line-height: 18px;
+  box-shadow: inset 0 0 0 1px var(--pfs-line);
+}
+
+.pfk-tag button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pfs-muted);
+  cursor: pointer;
+}
+
+.pfk-tag button:hover {
+  background: var(--pfs-fill-hover);
+  color: var(--pfs-ink);
+}
+
+.pfs .pfs-field.pfk-tags .pfs-input {
+  flex: 1 1 120px;
+  width: auto;
+  min-width: 120px;
+  height: 28px;
+  padding: 0 4px;
+}
+
+/* ─── Tutar girdisi: para biriminin simgesi girdinin içinde ─── */
+
+.pfk-money {
+  display: flex;
+  align-items: center;
+}
+
+.pfk-money-symbol {
+  flex: none;
+  padding: 0 0 0 12px;
+  color: var(--pfs-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfk-money-symbol.is-after {
+  padding: 0 12px 0 0;
+}
+
+.pfs .pfk-money .pfs-input {
+  font-variant-numeric: tabular-nums;
+}
+
+.pfk-money-inline {
+  max-width: 140px;
+}
+
+/* ─── Kopyalanan alan ─── */
+
+.pfk-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pfk-copy .pfs-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pfs .pfk-copy .pfs-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}
+
+/* ─── Dar pencere ─── */
+
+@media (max-width: 720px) {
+  .pfk-table .is-narrow-hidden {
+    display: none;
+  }
+
+  .pfk-sheet,
+  .pfk-sheet-wide {
+    width: 100vw;
+  }
+}
+
+/* ─── Mağazanın ana sayfası: sayılar ve kurulum listesi ─── */
+
+.pfk-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfs .pfk-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 96px;
+  padding: 16px;
+  border-radius: var(--pfs-r-panel);
+  background: var(--pfs-white);
+  color: inherit;
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px var(--pfs-line);
+}
+
+/* Karo `li`'nin içindeyse (mağaza ana sayfası) satırdaki en uzun karonun boyuna uzar */
+.pfk-stats > li {
+  display: flex;
+}
+
+.pfs .pfk-stats > li > .pfk-stat {
+  flex: 1;
+  min-width: 0;
+}
+
+.pfs a.pfk-stat:hover {
+  box-shadow: inset 0 0 0 1px var(--pfs-ink-2);
+}
+
+.pfk-stat-label {
+  color: rgb(102 102 102);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfk-stat-value {
+  color: var(--pfs-ink);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 30px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pfk-stat-note {
+  color: var(--pfs-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfk-checklist {
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--pfs-r-panel);
+  box-shadow: inset 0 0 0 1px var(--pfs-line);
+}
+
+.pfk-checklist > li + li {
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfs .pfk-check-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.pfs a.pfk-check-row:hover {
+  background: var(--pfs-fill-2);
+}
+
+.pfk-check-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--pfs-muted);
+  box-shadow: inset 0 0 0 1.5px var(--pfs-line);
+}
+
+.pfk-check-row.is-done .pfk-check-mark {
+  background: var(--pfs-green-tint);
+  color: var(--pfs-green-ink);
+  box-shadow: none;
+}
+
+.pfk-check-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pfk-check-title {
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.pfk-check-row.is-done .pfk-check-title {
+  color: var(--pfs-muted);
+  text-decoration: line-through;
+}
+
+.pfk-check-desc {
+  color: rgb(102 102 102);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfs .pfk-section-title {
+  margin: 40px 0 0;
+  color: var(--pfs-ink);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+/* Basit sayfaların gövdesi (henüz yazılmamış ekranların yer tutucusu) */
+.pfk-placeholder {
+  margin-top: 28px;
+}
+
+.pfk-list-error {
+  margin-top: 20px;
+}
+
+/* Adresten gelen bildirim ("Stok güncellendi") bir önceki işlemindir: aynı sayfada bir form kendi cevabını yazınca
+   yerini ona bırakır, iki bildirim üst üste durmaz */
+.pfk-done:has(~ form .pfc-form-msg) {
+  display: none;
+}
+
+/* Tam ekran düzenleyicide bildirimin altında kartlar başlar: bildirim ilk karta yapışmaz, üstte de boşluk gerekmez */
+.pfa-sheet-col > .pfk-done {
+  margin: 0 0 16px;
+}
+
+/* Ad–değer listesi (özet kartları) */
+.pfk-facts {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) 1fr;
+  gap: 10px 24px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfk-facts dt {
+  color: rgb(102 102 102);
+}
+
+.pfk-facts dd {
+  margin: 0;
+  color: var(--pfs-ink);
+  overflow-wrap: anywhere;
+}

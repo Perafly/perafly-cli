@@ -11,6 +11,8 @@ import { resolveNav, type CollectionView, type NavSection, type ResolvedNav } fr
 import { UI_LANG } from "../../i18n";
 import { PAGES } from "../../pages/admin";
 import { readableCollections } from "./load";
+import { legacyStoreCollections } from "./store";
+import { storeSetUp } from "./storeAccess";
 
 const site: SiteConfig = config;
 
@@ -24,7 +26,15 @@ export const viewOf = (collection: string): CollectionView => site.VIEWS?.[colle
 
 /**
  * Oturumdaki rolün gördüğü kenar çubuğu: sitenin bölümleri, rolün okuyabildiği koleksiyonlarla. Sayfa düzenleyicisinin
- * koleksiyonu burada görünmez: kendi ekranı vardır (/admin/pages). İstek başına bir kez çözülür. Panelin koyduğu bölüm
- * adı ("İçerik") arayüzün dilindedir.
+ * koleksiyonu burada görünmez: kendi ekranı vardır (/admin/pages). İlk mağazanın (0.3.0) koleksiyonları (`products`,
+ * `orders`…; ./store.ts `legacyStoreCollections`) mağaza kurulunca görünmez: kayıtları API'nin mağazasına aktarılmıştır,
+ * yerleşik "Mağaza" bölümü onları gösterir. Mağazanın kurulu olduğu bilinmiyorsa (rolün mağaza izni yok) görünmeye devam
+ * ederler; özete yalnız böyle bir koleksiyon varken sorulur. İstek başına bir kez çözülür. Panelin koyduğu bölüm adı
+ * ("İçerik") arayüzün dilindedir.
  */
-export const adminNav = cache(async (): Promise<ResolvedNav> => resolveNav(NAV, await readableCollections(), [PAGES], UI_LANG));
+export const adminNav = cache(async (): Promise<ResolvedNav> => {
+    const collections = await readableCollections();
+    const legacy = legacyStoreCollections(collections);
+    const hidden = legacy.length && (await storeSetUp()) === true ? [PAGES, ...legacy] : [PAGES];
+    return resolveNav(NAV, collections, hidden, UI_LANG);
+});

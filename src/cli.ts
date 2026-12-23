@@ -11,6 +11,7 @@ import { Output } from "./output/index.js";
 import { VERSION } from "./version.js";
 import * as auth from "./commands/auth.js";
 import * as project from "./commands/project.js";
+import * as templatesCmd from "./templates/index.js";
 import * as versions from "./commands/versions.js";
 import { publish } from "./commands/publish.js";
 import * as apiKeys from "./commands/apiKeys.js";
@@ -22,6 +23,7 @@ import * as accessCmd from "./commands/access.js";
 import * as dataCmd from "./commands/data.js";
 import * as siteCmd from "./commands/site.js";
 import * as storeCmd from "./commands/store.js";
+import * as extensionsCmd from "./commands/extensions.js";
 import * as envCmd from "./commands/env.js";
 import * as storageCmd from "./commands/storage.js";
 import * as sftpCmd from "./commands/sftp.js";
@@ -97,10 +99,16 @@ export const run = async (argv: readonly string[], deps: ContextDeps = {}): Prom
     program.command("profiles").description("List profiles").action(action((ctx) => auth.profilesLs(ctx)));
     program.command("switch [team]").description("Make the profile for this team the default").action(action((ctx, team?: string) => auth.switchTeam(ctx, team)));
 
-    program.command("init").description("Write perafly.jsonc; with --create, create and link a project")
+    program.command("init").description("Write perafly.jsonc; with --template, start from a site template; with --create, create and link a project")
+        .option("--template <name>", "copy a site template into this folder (or --cwd) first: shop or content (see perafly templates)")
+        .option("--force", "with --template: overwrite files that already exist")
         .option("--create", "create a project and link this folder")
         .option("-n, --name <name>", "project name")
-        .action(action((ctx, opts: any) => project.init(ctx, { create: opts.create, name: opts.name })));
+        .option("--github", "with --create: also create a private GitHub repository and write each publish to it")
+        .option("--github-public", "like --github, with a public repository")
+        .action(action((ctx, opts: any) => project.init(ctx, { create: opts.create, name: opts.name, github: opts.github, githubPublic: opts.githubPublic, template: opts.template, force: opts.force })));
+    program.command("templates").description("List the site templates perafly init --template can start from")
+        .action(action((ctx) => templatesCmd.templatesLs(ctx)));
     program.command("link [project]").description("Link this folder to a project").action(action((ctx, ref?: string) => project.link(ctx, ref)));
     program.command("unlink").description("Remove this folder's project link").action(action((ctx) => project.unlink(ctx, { yes: ctx.flags.yes })));
     program.command("status").description("Sign-in, linked project and live version").action(action((ctx) => project.status(ctx)));
@@ -146,6 +154,8 @@ export const run = async (argv: readonly string[], deps: ContextDeps = {}): Prom
         .action(action((ctx, opts: any) => project.projectsLs(ctx, { q: opts.query, limit: opts.limit, cursor: opts.cursor })));
     projects.command("get [project]").description("Show a project").action(action((ctx, ref?: string) => project.projectsGet(ctx, ref)));
     projects.command("create").description("Create an empty project").option("-n, --name <name>").option("--title <title>").option("--link", "link this folder")
+        .option("--github", "also create a private GitHub repository and write each publish to it (a failure keeps the project)")
+        .option("--github-public", "like --github, with a public repository")
         .action(action((ctx, opts: any) => project.projectsCreate(ctx, opts)));
     projects.command("update [project]").description("Rename, retitle or change the publish rule").option("-n, --name <name>").option("--title <title>").option("--publish-rule <rule>", "auto or manual")
         .action(action((ctx, ref: string | undefined, opts: any) => project.projectsUpdate(ctx, ref, opts)));
@@ -260,8 +270,9 @@ export const run = async (argv: readonly string[], deps: ContextDeps = {}): Prom
     collections.command("rm <name>").description("Delete a collection and all its records (asks to confirm)").action(action((ctx, name: string) => dataCmd.collectionsRm(ctx, name, { yes: ctx.flags.yes })));
     data.command("apply [file]").description("Create or update the collections in a content schema file { collections: [...] }; deletes nothing")
         .option("--dry-run", "show what would be created and updated; change nothing")
-        .addHelpText("after", "\nThe file is JSON: { \"collections\": [{ \"name\": \"posts\", \"label\": \"Posts\", \"drafts\": true, \"fields\": [...] }, ...] } (or - for stdin).\nCollections that are in the project but not in the file stay as they are. A collection's kind (list or single) cannot be changed.\nExample:\n  perafly data apply content.schema.json --dry-run")
-        .action(action((ctx, file: string | undefined, opts: any) => dataCmd.apply(ctx, file, { dryRun: opts.dryRun })));
+        .option("--no-hooks", "leave out the change hooks in the file; hooks that are already set stay (for a plan without change hooks)")
+        .addHelpText("after", "\nThe file is JSON: { \"collections\": [{ \"name\": \"posts\", \"label\": \"Posts\", \"drafts\": true, \"fields\": [...] }, ...] } (or - for stdin).\nCollections that are in the project but not in the file stay as they are. A collection's kind (list or single) cannot be changed.\nChange hooks depend on the plan. Where the plan has none, --no-hooks applies everything else; run the command again without it after upgrading.\nExample:\n  perafly data apply content.schema.json --dry-run")
+        .action(action((ctx, file: string | undefined, opts: any) => dataCmd.apply(ctx, file, { dryRun: opts.dryRun, hooks: opts.hooks })));
     data.command("ls <collection>").description("List records")
         .option("--filter <expr>", "field=value or field:op=value (op: eq, ne, gt, gte, lt, lte, in); repeatable", collect, [])
         .option("--sort <fields>", "e.g. -createdAt (at most two, comma-separated)")
@@ -353,27 +364,188 @@ export const run = async (argv: readonly string[], deps: ContextDeps = {}): Prom
         .addHelpText("after", "\nWithout options it prints the Studio address; in an interactive terminal it also opens it in the browser.\nExamples:\n  perafly studio\n  perafly studio --local 3000\n  perafly studio --preview-path /api/perafly/preview")
         .action(action((ctx, opts: any) => siteCmd.studio(ctx, { previewPath: opts.previewPath, setPasswordPath: opts.setPasswordPath, local: opts.local })));
 
+    // Faz 14: ticaret modülü (backend docs/API.md §24–§25). Para tamsayı küçük birimdir (kuruş, sent)
     const store = program.command("store").description("The site's store: products, orders, discounts and customers, paid into the site owner's Efespay account");
-    store.command("setup").description("Create the store collections that are missing (products, orders, discounts, customers)").action(action((ctx) => storeCmd.setup(ctx)));
-    store.command("settings").description("Show or change currency, shipping, order emails and return paths")
+    store.command("setup").description("Turn the store on: settings with defaults, a store-manager site role and the publishable data key (safe to repeat)").action(action((ctx) => storeCmd.setup(ctx)));
+    store.command("summary").description("Products, stock alerts, orders to fulfil, today's and the last 30 days' sales, and what is left to set up").action(action((ctx) => storeCmd.summary(ctx)));
+    store.command("settings").description("Show or change the store settings; flags change one value, --data sends whole groups")
+        .option("--data <file>", "settings JSON (any of currency, business, shippingOptions, pickup, tax, checkout, cart, lowStock, productFields, paths, orderEmail, successPath, cancelPath), or - for stdin; each group sent replaces that group")
         .option("--currency <code>", "TRY, USD, EUR or GBP")
         .option("--shipping <minor>", "flat shipping per order, in minor units (kuruş, cents)")
         .option("--free-above <minor>", "free shipping from this subtotal after discount (none removes it)")
         .option("--order-email <email>", "where new-order emails go (none: the team owner)")
         .option("--success-path <path>", "the site page customers return to after paying, e.g. /siparis")
         .option("--cancel-path <path>", "the site page customers return to when they cancel, e.g. /sepet")
-        .action(action((ctx, opts: any) => storeCmd.settings(ctx, { currency: opts.currency, shipping: opts.shipping, freeAbove: opts.freeAbove, orderEmail: opts.orderEmail, successPath: opts.successPath, cancelPath: opts.cancelPath })));
+        .addHelpText("after", "\nExamples:\n  perafly store settings --shipping 4990 --free-above 100000\n  perafly store settings --data settings.json     { \"tax\": { \"included\": true, \"defaultRateBps\": 2000 }, \"pickup\": { \"enabled\": true, \"name\": \"Shop\" } }")
+        .action(action((ctx, opts: any) => storeCmd.settings(ctx, { data: opts.data, currency: opts.currency, shipping: opts.shipping, freeAbove: opts.freeAbove, orderEmail: opts.orderEmail, successPath: opts.successPath, cancelPath: opts.cancelPath })));
     const payments = store.command("payments").description("The site owner's Efespay account");
     payments.command("connect").description("Connect an Efespay secret key, read from stdin or a hidden prompt (never from arguments)")
         .addHelpText("after", "\nPerafly tries the key, sets up the webhook endpoint and the site's return origins at Efespay and keeps the key encrypted.\nExample:\n  printf %s \"$EFESPAY_KEY\" | perafly store payments connect")
         .action(action((ctx) => storeCmd.paymentsConnect(ctx)));
     payments.command("disconnect").description("Remove the webhook endpoint at Efespay and forget the key (asks to confirm)").action(action((ctx) => storeCmd.paymentsDisconnect(ctx, { yes: ctx.flags.yes })));
-    store.command("fulfill <order>").description("Mark a paid order as shipped and email the customer the tracking details")
+
+    const PAGE = (cmd: Command) => cmd.option("--limit <n>", "how many (1–100, default 50)").option("--offset <n>", "skip this many (next page)");
+    const products = store.command("products").description("Products with variants, stock and visibility");
+    PAGE(products.command("ls").description("List products, newest change first")
+        .option("-q, --query <text>", "search in name, SKU, barcode, tags and categories")
+        .option("--visibility <values>", "public, hidden, scheduled (comma-separated)")
+        .option("--type <values>", "physical, service (comma-separated)")
+        .option("--category <ids>", "category ids (cat_…, comma-separated)")
+        .option("--tag <tags>", "tags (comma-separated)")
+        .addOption(new Option("--stock <level>", "in, low (at or under the threshold) or out").choices(["in", "low", "out"]))
+        .option("--on-sale", "only products on sale")
+        .option("--featured", "only featured products")
+        .option("--ids <ids>", "only these products (prd_…, comma-separated)")
+        .addOption(new Option("--sort <order>", "sort order").choices(["updated", "-updated", "created", "-created", "name", "-name", "price", "-price", "stock", "-stock"])))
+        .action(action((ctx, opts: any) => storeCmd.productsLs(ctx, { query: opts.query, visibility: opts.visibility, type: opts.type, category: opts.category, tag: opts.tag, stock: opts.stock, onSale: opts.onSale, featured: opts.featured, ids: opts.ids, sort: opts.sort, limit: opts.limit, offset: opts.offset })));
+    products.command("get <product>").description("Show a product with its variants (prd_…)").action(action((ctx, id: string) => storeCmd.productsGet(ctx, id)));
+    const productWrite = (cmd: Command, create: boolean) => cmd
+        .option("--data <file>", "product JSON (name, description, images, optionNames, variants, categoryIds, tags, seo, fields …), or - for stdin")
+        .option("--name <name>", "product name")
+        .option("--price <minor>", "price in minor units (simple product)")
+        .option("--sale-price <minor>", "sale price in minor units, under the price (none removes it)")
+        .option("--sku <sku>", "stock keeping unit (none removes it)")
+        .addOption(new Option("--visibility <visibility>", "who sees it").choices(["public", "hidden", "scheduled"]))
+        .addOption(new Option("--type <type>", "physical ships; service does not").choices(["physical", "service"]))
+        .option("--stock <n>", create ? "starting stock (none: not tracked)" : "not accepted here: use perafly store products stock");
+    productWrite(products.command("create").description("Add a product; a simple one takes --price, --stock and --sku, one with options sends variants in --data"), true)
+        .addHelpText("after", "\nExamples:\n  perafly store products create --name \"Mug\" --price 24900 --stock 10\n  perafly store products create --data product.json\nFlags override the same fields in --data.")
+        .action(action((ctx, opts: any) => storeCmd.productsCreate(ctx, opts)));
+    productWrite(products.command("update <product>").description("Change a product; only what is sent changes (variants, when sent, is the whole list); stock never changes here"), false)
+        .action(action((ctx, id: string, opts: any) => storeCmd.productsUpdate(ctx, id, opts)));
+    products.command("rm <product>").description("Delete a product (asks to confirm); past orders keep their copy").action(action((ctx, id: string) => storeCmd.productsRm(ctx, id, { yes: ctx.flags.yes })));
+    products.command("duplicate <product>").description("Copy a product as a hidden draft (new slug, no SKU or barcode, stock 0)").action(action((ctx, id: string) => storeCmd.productsDuplicate(ctx, id)));
+    products.command("stock <product>").description("Change a variant's stock without racing against orders")
+        .option("--variant <id>", "variant (var_…); may be left out for a product with one variant")
+        .option("--delta <n>", "add (or with a minus sign remove) this many")
+        .option("--set <n>", "write this value (none: stop tracking stock)")
+        .option("--expected <n>", "with --set: only if the stock is this now (none: not tracked)")
+        .option("--reason <text>", "why (kept in the history)")
+        .addHelpText("after", "\nExamples:\n  perafly store products stock prd_… --delta 5\n  perafly store products stock prd_… --variant var_… --set 0 --expected 3")
+        .action(action((ctx, id: string, opts: any) => storeCmd.productsStock(ctx, id, { variant: opts.variant, delta: opts.delta, set: opts.set, expected: opts.expected, reason: opts.reason })));
+    products.command("import <file>").description("Create or update products from a CSV file (one row per variant; at most 1.5 MB and 2,000 rows)")
+        .option("--dry-run", "report what would happen; write nothing")
+        .addOption(new Option("--mode <mode>", "upsert (default) or create").choices(["upsert", "create"]))
+        .addHelpText("after", "\nIf any row has a problem the result is still printed (rows, created, updated, skipped, errors), and the command\nexits 2 with the error code import_rows_invalid, with --dry-run too. Without --dry-run the rows without problems\nare written. A clean import exits 0.\nExamples:\n  perafly store products import products.csv --dry-run && perafly store products import products.csv")
+        .action(action((ctx, file: string, opts: any) => storeCmd.productsImport(ctx, file, { dryRun: opts.dryRun, mode: opts.mode })));
+    products.command("export").description("Products as CSV in the import format")
+        .option("--out <file>", "write to this file (default: stdout)")
+        .option("--ids <ids>", "only these products (prd_…, comma-separated)")
+        .option("-q, --query <text>", "search").option("--visibility <values>").option("--type <values>").option("--category <ids>").option("--tag <tags>")
+        .addOption(new Option("--stock <level>", "in, low or out").choices(["in", "low", "out"]))
+        .option("--on-sale", "only products on sale").option("--no-on-sale", "only products not on sale")
+        .option("--featured", "only featured products").option("--no-featured", "only products that are not featured")
+        .action(action((ctx, opts: any) => storeCmd.productsExport(ctx, { out: opts.out, ids: opts.ids, query: opts.query, visibility: opts.visibility, type: opts.type, category: opts.category, tag: opts.tag, stock: opts.stock, onSale: opts.onSale, featured: opts.featured })));
+    products.command("bulk <action> <product...>").description("One change to up to 100 products: delete (asks to confirm), set-visibility, set-featured, add-tags, remove-tags, add-categories, remove-categories")
+        .addOption(new Option("--visibility <visibility>", "with set-visibility").choices(["public", "hidden"]))
+        .option("--featured", "with set-featured: feature them").option("--no-featured", "with set-featured: stop featuring them")
+        .option("--tags <tags>", "with add-tags, remove-tags: tags, comma-separated (1–50)")
+        .option("--categories <ids>", "with add-categories, remove-categories: category ids (cat_…, comma-separated, 1–20)")
+        .addHelpText("after", "\nEach product reports its own result (not_found, store_conflict); the others are still changed.\nExamples:\n  perafly store products bulk set-visibility prd_1 prd_2 --visibility hidden\n  perafly store products bulk add-tags prd_1 prd_2 --tags summer,sale\n  perafly store products bulk delete prd_1 prd_2 --yes")
+        .action(action((ctx, act: string, ids: string[], opts: any) => storeCmd.productsBulk(ctx, act, ids, { visibility: opts.visibility, featured: opts.featured, tags: opts.tags, categories: opts.categories, yes: ctx.flags.yes })));
+
+    const categories = store.command("categories").description("Product categories (a tree of at most three levels)");
+    categories.command("ls").description("List categories with their product counts").action(action((ctx) => storeCmd.categoriesLs(ctx)));
+    const categoryWrite = (cmd: Command) => cmd
+        .option("--data <file>", "category JSON (name, slug, parentId, position, description, image, seo), or - for stdin")
+        .option("--name <name>", "category name").option("--slug <slug>", "address part, e.g. mugs")
+        .option("--parent <id>", "parent category (cat_…; none: top level)").option("--position <n>", "order among its siblings")
+        .option("--description <text>", "description (none removes it)");
+    categoryWrite(categories.command("create").description("Add a category")).action(action((ctx, opts: any) => storeCmd.categoriesCreate(ctx, opts)));
+    categoryWrite(categories.command("update <category>").description("Rename, move or reorder a category (cat_…)")).action(action((ctx, id: string, opts: any) => storeCmd.categoriesUpdate(ctx, id, opts)));
+    categories.command("rm <category>").description("Delete a category (asks to confirm); its subcategories move up one level").action(action((ctx, id: string) => storeCmd.categoriesRm(ctx, id, { yes: ctx.flags.yes })));
+    store.command("tags").description("Product tags in use, with how many products carry each").action(action((ctx) => storeCmd.tags(ctx)));
+
+    const discounts = store.command("discounts").description("Discount codes and automatic discounts (one applies per order: the one that saves most)");
+    PAGE(discounts.command("ls").description("List discounts")
+        .option("-q, --query <text>", "search in name and code")
+        .addOption(new Option("--status <status>", "only this status").choices(["active", "scheduled", "inactive"]))
+        .option("--automatic", "only automatic discounts").option("--no-automatic", "only discounts with a code"))
+        .action(action((ctx, opts: any) => storeCmd.discountsLs(ctx, { query: opts.query, status: opts.status, automatic: opts.automatic, limit: opts.limit, offset: opts.offset })));
+    discounts.command("get <discount>").description("Show a discount (dsc_…)").action(action((ctx, id: string) => storeCmd.discountsGet(ctx, id)));
+    const discountWrite = (cmd: Command) => cmd
+        .option("--data <file>", "discount JSON (name, code, automatic, kind, value, scope, minSubtotalMinor, usageLimit, oncePerCustomer, startsAt, endsAt, enabled), or - for stdin")
+        .option("--name <name>", "name shown to people").option("--code <code>", "what the customer types (none: automatic)").option("--automatic", "applies without a code")
+        .option("--percent <n>", "percentage off (1–100)").option("--amount <minor>", "amount off in minor units").option("--free-shipping", "free shipping")
+        .option("--min-subtotal <minor>", "minimum subtotal in minor units (none removes it)").option("--usage-limit <n>", "how many times it can be used (none: no limit)")
+        .option("--starts-at <iso>", "start time (none: now)").option("--ends-at <iso>", "end time (none: no end)")
+        .addOption(new Option("--enabled <on|off>", "turn it on or off").choices(["on", "off"]));
+    discountWrite(discounts.command("create").description("Add a discount"))
+        .addHelpText("after", "\nExamples:\n  perafly store discounts create --name \"Welcome\" --code WELCOME10 --percent 10\n  perafly store discounts create --name \"Free shipping\" --automatic --free-shipping --min-subtotal 50000")
+        .action(action((ctx, opts: any) => storeCmd.discountsCreate(ctx, opts)));
+    discountWrite(discounts.command("update <discount>").description("Change a discount; only what is sent changes")).action(action((ctx, id: string, opts: any) => storeCmd.discountsUpdate(ctx, id, opts)));
+    discounts.command("rm <discount>").description("Delete a discount (asks to confirm); orders that used it keep their totals").action(action((ctx, id: string) => storeCmd.discountsRm(ctx, id, { yes: ctx.flags.yes })));
+
+    const customers = store.command("customers").description("Customers who placed a paid order");
+    PAGE(customers.command("ls").description("List customers with order count and spend")
+        .option("-q, --query <text>", "name, email or phone").option("--marketing", "only customers who accept marketing email")
+        .addOption(new Option("--sort <order>", "sort order").choices(["-lastOrder", "lastOrder", "-spent", "spent", "name", "-name"])))
+        .action(action((ctx, opts: any) => storeCmd.customersLs(ctx, { query: opts.query, marketing: opts.marketing, sort: opts.sort, limit: opts.limit, offset: opts.offset })));
+    customers.command("get <customer>").description("Show a customer (cus_…)").action(action((ctx, id: string) => storeCmd.customersGet(ctx, id)));
+    customers.command("update <customer>").description("Change a customer's name, phone, note, tags or marketing consent")
+        .option("--data <file>", "JSON { name, phone, note, tags, acceptsMarketing }, or - for stdin")
+        .option("--name <name>").option("--phone <phone>", "none removes it").option("--note <text>", "none removes it").option("--tags <tags>", "the whole tag list, comma-separated")
+        .addOption(new Option("--marketing <on|off>", "accepts marketing email").choices(["on", "off"]))
+        .action(action((ctx, id: string, opts: any) => storeCmd.customersUpdate(ctx, id, { data: opts.data, name: opts.name, phone: opts.phone, note: opts.note, tags: opts.tags, marketing: opts.marketing })));
+
+    const orders = store.command("orders").description("Orders: paid ones by default; unpaid under --view pending");
+    PAGE(orders.command("ls").description("List orders, newest first")
+        .option("-q, --query <text>", "order number, customer name or email")
+        .addOption(new Option("--view <view>", "tab: all (paid), unfulfilled, fulfilled, cancelled, pending (awaiting payment), abandoned").choices(["all", "unfulfilled", "fulfilled", "cancelled", "pending", "abandoned"]))
+        .option("--status <values>", "pending_payment, paid, fulfilled, cancelled, expired, refunded (comma-separated)")
+        .option("--payment-status <values>", "pending, paid, partially_refunded, refunded (comma-separated)")
+        .option("--fulfillment-status <values>", "unfulfilled, partial, fulfilled (comma-separated)")
+        .addOption(new Option("--method <method>", "delivery method").choices(["shipping", "pickup"]))
+        .option("--product <id>", "orders with this product (prd_…)").option("--customer <id>", "customer id (cus_…) or email")
+        .option("--from <iso>", "created at or after").option("--to <iso>", "created before").option("--attention", "only orders that need attention")
+        .addOption(new Option("--sort <order>", "sort order").choices(["created", "-created", "total", "-total", "number", "-number"])))
+        .action(action((ctx, opts: any) => storeCmd.ordersLs(ctx, { query: opts.query, view: opts.view, status: opts.status, paymentStatus: opts.paymentStatus, fulfillmentStatus: opts.fulfillmentStatus, method: opts.method, product: opts.product, customer: opts.customer, from: opts.from, to: opts.to, attention: opts.attention, sort: opts.sort, limit: opts.limit, offset: opts.offset })));
+    orders.command("get <order>").description("Show an order: customer, address, lines, fulfilments, refunds (ord_… or rec_…)").action(action((ctx, id: string) => storeCmd.ordersGet(ctx, id)));
+    const fulfillOptions = (cmd: Command) => cmd
+        .option("--line <id=qty>", "ship only this many of a line, e.g. l1=2 (line ids l1, l2, … are in orders get); repeatable (default: everything that is left)", collect, [])
         .option("--carrier <name>", "the shipping company")
         .option("--tracking-number <number>", "the tracking number")
         .option("--tracking-url <url>", "the tracking page (https)")
         .option("--no-notify", "do not email the customer")
-        .action(action((ctx, order: string, opts: any) => storeCmd.fulfill(ctx, order, { carrier: opts.carrier, trackingNumber: opts.trackingNumber, trackingUrl: opts.trackingUrl, notify: opts.notify })));
+        .action(action((ctx, order: string, opts: any) => storeCmd.fulfill(ctx, order, { line: opts.line, carrier: opts.carrier, trackingNumber: opts.trackingNumber, trackingUrl: opts.trackingUrl, notify: opts.notify })));
+    fulfillOptions(orders.command("fulfill <order>").description("Ship a paid order, or some of its lines, and email the customer the tracking details"));
+    fulfillOptions(store.command("fulfill <order>").description("Same as perafly store orders fulfill (ord_… or rec_…)"));
+    orders.command("cancel <order>").description("Cancel an order (asks to confirm). A paid one is refunded in full first: a person's job with a full sign-in")
+        .option("--reason <text>", "why (at most 500 characters)").option("--no-restock", "do not put the items back in stock").option("--no-notify", "do not email the customer")
+        .action(action((ctx, order: string, opts: any) => storeCmd.ordersCancel(ctx, order, { reason: opts.reason, restock: opts.restock, notify: opts.notify, yes: ctx.flags.yes })));
+    orders.command("refund <order>").description("Refund a paid order in full or in part to the customer's card (asks to confirm; a person's job with a full sign-in)")
+        .option("--amount <minor>", "amount in minor units (default: everything that is left)")
+        .option("--reason <text>", "why (at most 500 characters)")
+        .option("--restock <id=qty>", "put this many of a line back in stock, e.g. l1=1 (line ids are in orders get); repeatable", collect, [])
+        .option("--no-notify", "do not email the customer")
+        .addHelpText("after", "\nThe refund goes through the site owner's Efespay account and stays pending until Efespay confirms it.\nExample:\n  perafly store orders refund ord_… --amount 4990 --reason \"Damaged\" --yes")
+        .action(action((ctx, order: string, opts: any) => storeCmd.ordersRefund(ctx, order, { amount: opts.amount, reason: opts.reason, restock: opts.restock, notify: opts.notify, yes: ctx.flags.yes })));
+    orders.command("note <order> <text...>").description("Add an internal note to the order's timeline (the customer never sees it)")
+        .action(action((ctx, order: string, text: string[]) => storeCmd.ordersNote(ctx, order, text)));
+    orders.command("export").description("Orders as CSV, one row per line item (carries customer details)")
+        .option("--out <file>", "write to this file (default: stdout)")
+        .option("--ids <ids>", "only these orders (comma-separated)")
+        .option("--view <view>", "a tab of perafly store orders ls").option("--from <iso>", "created at or after").option("--to <iso>", "created before")
+        .action(action((ctx, opts: any) => storeCmd.ordersExport(ctx, { out: opts.out, ids: opts.ids, view: opts.view, from: opts.from, to: opts.to })));
+
+    const extensions = program.command("extensions").description("Extensions of the project: change hooks, product feed, order report, site assistant");
+    extensions.command("ls").description("Extensions the project can connect, and which are connected").action(action((ctx) => extensionsCmd.ls(ctx)));
+    extensions.command("get <extension>").description("What an extension does, its settings and, when connected, its state").action(action((ctx, slug: string) => extensionsCmd.get(ctx, slug)));
+    extensions.command("connect <extension>").description("Connect an extension or change its settings (a person's job with a full sign-in)")
+        .option("--set <name=value>", "a setting; repeatable (multiselect: comma-separated values)", collect, [])
+        .option("--data <file>", "settings JSON { name: value }, or - for stdin")
+        .option("--show-secret", "with --json: also write a new signing secret to stderr (it is never in the JSON)")
+        .addHelpText("after", "\nA signing secret (webhooks) is shown once, on stderr; it cannot be read again.\nExample:\n  perafly extensions connect webhooks --set url=https://example.com/hook --set events=order.paid,order.fulfilled")
+        .action(action((ctx, slug: string, opts: any) => extensionsCmd.connect(ctx, slug, { set: opts.set, data: opts.data, showSecret: opts.showSecret })));
+    extensions.command("disconnect <extension>").description("Disconnect an extension (asks to confirm); its secret and connections are removed")
+        .action(action((ctx, slug: string) => extensionsCmd.disconnect(ctx, slug, { yes: ctx.flags.yes })));
+    extensions.command("action <extension> <action>").description("Run an action: test (a test delivery) or rotate-secret (asks to confirm; the new secret is shown once)")
+        .option("--show-secret", "with --json: also write a new signing secret to stderr")
+        .action(action((ctx, slug: string, name: string, opts: any) => extensionsCmd.action(ctx, slug, name, { showSecret: opts.showSecret, yes: ctx.flags.yes })));
+    extensions.command("deliveries <extension>").description("Recent deliveries of an extension that sends events, newest first (kept for 30 days)")
+        .option("--limit <n>", "how many (1–100, default 50)").option("--offset <n>", "skip this many (next page, at most 5000)")
+        .addHelpText("after", "\nThe human output ends with the total and the next --offset. --json prints the API page as is: { data, total, limit, offset }.")
+        .action(action((ctx, slug: string, opts: any) => extensionsCmd.deliveries(ctx, slug, { limit: opts.limit, offset: opts.offset })));
 
     const envGroup = program.command("env").description("Environment variables of the project; changes apply from the next version");
     envGroup.command("ls").description("List variables (sensitive values are never shown)").action(action((ctx) => envCmd.ls(ctx)));
@@ -430,7 +602,19 @@ export const run = async (argv: readonly string[], deps: ContextDeps = {}): Prom
         .addOption(new Option("--auto-previews <on|off>", "build other branches as branch previews").choices(["on", "off"]))
         .option("--repository <owner/name>", "GitHub repository from the team's installations")
         .option("--installation <id>", "with --repository: the GitHub installation to look in (default: all of the team's)")
-        .action(action((ctx, opts: any) => gitCmd.set(ctx, { productionBranch: opts.productionBranch, autoProduction: opts.autoProduction, autoPreviews: opts.autoPreviews, repository: opts.repository, installation: opts.installation })));
+        .addOption(new Option("--sync <on|off>", "write each publish to the repository as a commit (live → production branch)").choices(["on", "off"]))
+        .addOption(new Option("--sync-previews <on|off>", "also write versions that did not go live, to the preview branch").choices(["on", "off"]))
+        .option("--preview-branch <branch>", "branch for versions that did not go live (default: preview)")
+        .action(action((ctx, opts: any) => gitCmd.set(ctx, { productionBranch: opts.productionBranch, autoProduction: opts.autoProduction, autoPreviews: opts.autoPreviews, repository: opts.repository, installation: opts.installation, sync: opts.sync, syncPreviews: opts.syncPreviews, previewBranch: opts.previewBranch })));
+    gitGroup.command("create").description("Create an empty GitHub repository for the project, connect it and write each publish to it")
+        .option("--name <repo>", "repository name (default: the project name)")
+        .option("--public", "create a public repository (default: private)")
+        .option("--installation <id>", "the GitHub installation (account) to create it in; needed when the team has several")
+        .option("--no-sync", "connect only; don't write publishes to it")
+        .action(action((ctx, opts: any) => gitCmd.create(ctx, { name: opts.name, public: opts.public, installation: opts.installation, sync: opts.sync })));
+    gitGroup.command("sync").description("Write the live version to the production branch now")
+        .option("--wait", "wait up to 60 seconds for the commit (exit 1 if it fails)")
+        .action(action((ctx, opts: any) => gitCmd.sync(ctx, { wait: opts.wait })));
     gitGroup.command("disconnect").description("Disconnect the GitHub repository (asks to confirm); versions and branch previews stay").action(action((ctx) => gitCmd.disconnect(ctx, { yes: ctx.flags.yes })));
     gitGroup.command("builds").description("The last 50 Git builds")
         .addOption(new Option("--status <status>", "only this status").choices(["queued", "running", "succeeded", "failed", "superseded", "awaiting_approval", "canceled"]))

@@ -7,13 +7,15 @@ import { cleanups } from "./stubs/react";
 type Listener = (event: { source: unknown; origin: string; data: unknown }) => void;
 
 /** A framed page: `window.parent` is another window; scripts added to the head are recorded */
-const frame = () => {
+const frame = (ancestorOrigins?: string[]) => {
     const listeners = new Set<Listener>();
     const posted: { message: unknown; target: string }[] = [];
     const scripts: { src: string; async: boolean; attributes: Record<string, string> }[] = [];
     const parent = { postMessage: (message: unknown, target: string) => posted.push({ message, target }) };
     const window = {
         parent,
+        // Chromium and WebKit name the framing page's origin; Firefox has no `ancestorOrigins`
+        ...(ancestorOrigins ? { location: { ancestorOrigins } } : {}),
         addEventListener: (_type: string, listener: Listener) => listeners.add(listener),
         removeEventListener: (_type: string, listener: Listener) => listeners.delete(listener)
     };
@@ -64,6 +66,22 @@ describe("connectStudio", () => {
         // One bridge per page, and the loader stops listening once it has loaded it
         expect(page.listeners.size).toBe(0);
         stop();
+    });
+
+    test("a parent the browser names is addressed only when it is an allowed origin", () => {
+        // The site's own panel frames its pages: nothing is sent, so the browser has no undelivered message to report
+        const own = frame(["http://localhost:3000"]);
+        connectStudio({ studioOrigin: ["https://perafly.com", "http://localhost:5281"] });
+        expect(own.posted).toEqual([]);
+        expect(own.listeners.size).toBe(1);
+        Reflect.deleteProperty(globalThis, "window");
+        Reflect.deleteProperty(globalThis, "document");
+
+        const studio = frame(["http://localhost:5281"]);
+        connectStudio({ studioOrigin: ["https://perafly.com", "http://localhost:5281"] });
+        expect(studio.posted).toEqual([{ message: { type: "pf:hello", v: 1 }, target: "http://localhost:5281" }]);
+        studio.deliver("http://localhost:5281", { type: "pf:init", v: 1 });
+        expect(studio.scripts).toHaveLength(1);
     });
 
     test("ignores another origin, another window, another message and another protocol version", () => {

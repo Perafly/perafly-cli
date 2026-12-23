@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Seramik vazo">
+<rect width="1000" height="1000" fill="#efe8e1"/>
+<ellipse cx="500.0" cy="860.0" rx="320.0" ry="35.0" fill="#000" opacity=".07"/>
+<path d="M450 220h100v90c0 30 20 50 50 80 60 60 90 130 80 220-10 110-80 190-180 190s-170-80-180-190c-10-90 20-160 80-220 30-30 50-50 50-80z" fill="#c7765a"/>
+<ellipse cx="500" cy="220" rx="62" ry="16" fill="#a95f46"/>
+<ellipse cx="500" cy="220" rx="44" ry="9" fill="#5e3426"/>
+<path d="M370 560c60 30 200 30 260 0" fill="none" stroke="#e9c6b2" stroke-width="12" opacity=".7"/>
+<path d="M400 440c-40 60-50 140-30 220" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" opacity=".25"/>
+<path d="M500 220c-20-60-70-110-120-130M500 220c10-80 40-130 90-150M500 220c30-40 80-60 130-56" fill="none" stroke="#5c6b4a" stroke-width="8" stroke-linecap="round"/>
+<circle cx="378" cy="88" r="20" fill="#e8d6a8"/><circle cx="592" cy="68" r="18" fill="#e8d6a8"/><circle cx="632" cy="164" r="16" fill="#e8d6a8"/>
+</svg>

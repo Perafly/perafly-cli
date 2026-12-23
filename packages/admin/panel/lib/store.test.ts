@@ -5,8 +5,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  NO_STORE,
   addressLines,
+  bpsFromPercent,
   hasStore,
+  integerFrom,
+  isIdempotencyKey,
+  isoFromLocalDay,
+  isoFromLocalInput,
+  legacyStoreCollections,
+  localDayFromIso,
+  localInputFromIso,
+  percentFromBps,
+  storeAccessOf,
+  storeAllows,
+  storeGrantInput,
+  storeGrantsFromForm,
+  storeLevelOf,
+  tagsFrom,
   isMoneyField,
   isOrderStatus,
   isSitePath,
@@ -134,4 +150,106 @@ test("kargo takip adresi: http(s) ile başlayan, boşluksuz adres", () => {
   assert.equal(isWebUrl("https://ex ample.com"), false);
   assert.equal(isWebUrl("https://example.com/a b"), false);
   assert.equal(isWebUrl(`https://example.com/${"a".repeat(500)}`), false);
+});
+
+test("eski mağazanın koleksiyonları: adları (mağaza kurulunca İçerik'te gizlenir)", () => {
+  assert.deepEqual(legacyStoreCollections([PRODUCTS, shape("posts", "title"), ORDERS, shape("orders2", "number")]), ["products", "orders"]);
+  assert.deepEqual(legacyStoreCollections([]), []);
+});
+
+test("mağaza izinleri: düzeyler, erişim ve rol formu", () => {
+  assert.equal(storeLevelOf("write"), "write");
+  assert.equal(storeLevelOf("admin"), "none");
+  assert.equal(storeLevelOf(undefined), "none");
+  const access = storeAccessOf({ products: "write", orders: "read", customers: "none", discounts: "none", settings: false, refunds: false });
+  assert.equal(access.any, true);
+  assert.equal(storeAllows(access, "products", "write"), true);
+  assert.equal(storeAllows(access, "orders"), true);
+  assert.equal(storeAllows(access, "orders", "write"), false);
+  assert.equal(storeAllows(access, "customers"), false);
+  assert.equal(NO_STORE.any, false);
+  assert.equal(storeAllows(NO_STORE, "products"), false);
+
+  const form = new Map<string, string>([
+    [storeGrantInput("products"), "write"],
+    [storeGrantInput("orders"), "read"],
+    [storeGrantInput("customers"), "bogus"],
+    [storeGrantInput("discounts"), "none"],
+    [storeGrantInput("settings"), "on"],
+  ]);
+  assert.deepEqual(storeGrantsFromForm((name) => form.get(name) ?? null), { products: "write", orders: "read", customers: "none", discounts: "none", settings: true, refunds: false });
+  // Bölümü taşımayan form: rolün kayıtlı bölümü korunur
+  assert.equal(storeGrantsFromForm(() => null), null);
+  assert.equal(storeGrantInput("refunds"), "store.refunds");
+});
+
+test("tamsayı girdisi: sınır içinde, binlik ayırıcısız", () => {
+  assert.equal(integerFrom("12"), 12);
+  assert.equal(integerFrom(" 0 "), 0);
+  assert.equal(integerFrom(""), null);
+  assert.equal(integerFrom("-3"), undefined);
+  assert.equal(integerFrom("-3", -100), -3);
+  assert.equal(integerFrom("1.5"), undefined);
+  assert.equal(integerFrom("1.000"), undefined);
+  assert.equal(integerFrom("101", 0, 100), undefined);
+  assert.equal(integerFrom("abc"), undefined);
+});
+
+test("oranlar: yüzde ve baz puan, en çok iki ondalık", () => {
+  assert.equal(bpsFromPercent("20"), 2000);
+  assert.equal(bpsFromPercent("18,5"), 1850);
+  assert.equal(bpsFromPercent("8.25"), 825);
+  assert.equal(bpsFromPercent("%20"), 2000);
+  assert.equal(bpsFromPercent("100"), 10000);
+  assert.equal(bpsFromPercent("100,01"), undefined);
+  assert.equal(bpsFromPercent("1,234"), undefined);
+  assert.equal(bpsFromPercent("-1"), undefined);
+  assert.equal(bpsFromPercent(""), null);
+  assert.equal(percentFromBps(2000), "20");
+  assert.equal(percentFromBps(1850), "18,5");
+  assert.equal(percentFromBps(825, "en"), "8.25");
+  assert.equal(percentFromBps(5), "0,05");
+  for (const bps of [0, 1, 10, 99, 100, 825, 1850, 2000, 10000]) assert.equal(bpsFromPercent(percentFromBps(bps)), bps);
+});
+
+test("etiketler: virgül ya da satırla, kırpılmış, tekrarsız", () => {
+  assert.deepEqual(tagsFrom("yaz, Yaz ,  indirim  günü,,\nkış"), ["yaz", "indirim günü", "kış"]);
+  assert.deepEqual(tagsFrom("İstanbul, istanbul"), ["İstanbul"]);
+  assert.deepEqual(tagsFrom(""), []);
+  assert.equal(tagsFrom(Array.from({ length: 80 }, (_, index) => `t${index}`).join(",")).length, 50);
+  // Kendi sınırı olan girdi (gönderim seçeneğinin ülkeleri) sınırını verir: ürün etiketinin 50'si ona uygulanmaz
+  assert.equal(tagsFrom(Array.from({ length: 300 }, (_, index) => `t${index}`).join(","), 250).length, 250);
+  assert.deepEqual(tagsFrom("a,b,c", 2), ["a", "b"]);
+});
+
+test("işlem anahtarı: 8–128 harf, rakam, - ya da _", () => {
+  assert.equal(isIdempotencyKey("rfn-2026-12-22-abcdef"), true);
+  assert.equal(isIdempotencyKey("short"), false);
+  assert.equal(isIdempotencyKey("has space here"), false);
+  assert.equal(isIdempotencyKey("a".repeat(129)), false);
+  assert.equal(isIdempotencyKey(undefined), false);
+});
+
+test("tarih girdileri: arayüzün saat diliminde, API'ye UTC", () => {
+  assert.equal(localInputFromIso("2026-12-24T06:30:00.000Z", "Europe/Istanbul"), "2026-12-24T09:30");
+  assert.equal(localInputFromIso("2026-12-24T06:30:00.000Z", "UTC"), "2026-12-24T06:30");
+  assert.equal(localInputFromIso(null, "UTC"), "");
+  assert.equal(localInputFromIso("dün", "UTC"), "");
+  assert.equal(isoFromLocalInput("2026-12-24T09:30", "Europe/Istanbul"), "2026-12-24T06:30:00.000Z");
+  assert.equal(isoFromLocalInput("2026-12-24T09:30", "UTC"), "2026-12-24T09:30:00.000Z");
+  // Yaz saati olan dilimde iki mevsim
+  assert.equal(isoFromLocalInput("2026-07-01T12:00", "Europe/London"), "2026-07-01T11:00:00.000Z");
+  assert.equal(isoFromLocalInput("2026-01-15T12:00", "Europe/London"), "2026-01-15T12:00:00.000Z");
+  assert.equal(isoFromLocalInput("", "UTC"), null);
+  assert.equal(isoFromLocalInput("2026-02-30T10:00", "UTC"), undefined);
+  assert.equal(isoFromLocalInput("2026-12-24 09:30", "UTC"), undefined);
+  assert.equal(isoFromLocalInput("2026-12-24T24:00", "UTC"), undefined);
+  for (const iso of ["2026-03-29T00:30:00.000Z", "2026-10-25T01:30:00.000Z", "2026-12-31T21:00:00.000Z"]) {
+    assert.equal(isoFromLocalInput(localInputFromIso(iso, "Europe/Istanbul"), "Europe/Istanbul"), iso);
+  }
+  assert.equal(localDayFromIso("2026-12-31T21:30:00.000Z", "Europe/Istanbul"), "2027-01-01");
+  assert.equal(isoFromLocalDay("2027-01-01", "Europe/Istanbul"), "2026-12-31T21:00:00.000Z");
+  assert.equal(isoFromLocalDay("2026-12-31", "Europe/Istanbul", true), "2026-12-31T21:00:00.000Z");
+  assert.equal(isoFromLocalDay("", "UTC"), null);
+  assert.equal(isoFromLocalDay("31.12.2026", "UTC"), undefined);
 });

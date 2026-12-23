@@ -27,7 +27,9 @@ export function PeraflyBridge({ studioOrigin }: StudioOptions): null {
  *
  * ```tsx
  * const cart = createCart();          // once, at module level
- * const { lines, count, add } = useCart(cart);
+ * const { lines, count, add, set, remove } = useCart(cart);
+ * add({ product: product.id, variant: variant.id });   // or add(product.id) for a simple product
+ * set({ product: line.product, variant: line.variant }, 3);
  * ```
  */
 export function useCart(cart: Cart): { lines: CartLine[]; count: number; add: Cart["add"]; set: Cart["set"]; remove: Cart["remove"]; clear: Cart["clear"] } {

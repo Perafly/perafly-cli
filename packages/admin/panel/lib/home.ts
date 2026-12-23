@@ -39,10 +39,12 @@ const tolerate = async <T>(promise: Promise<T>, fallback: T): Promise<T> => {
  */
 export const loadPending = cache(async (): Promise<PendingCount[]> => {
     const { perafly } = await requireSession();
-    const collections = await readableCollections();
+    const [collections, nav] = await Promise.all([readableCollections(), adminNav()]);
+    // Kenar çubuğunda olmayan koleksiyon sayılmaz (kurulan mağazanın eski koleksiyonları: ./site.ts `adminNav`)
+    const shown = new Set([...nav.sections.flatMap((section) => section.items), ...nav.settings].map((entry) => entry.collection));
     const counts = await Promise.all(
         collections.map(async (collection: Collection): Promise<PendingCount | null> => {
-            const rule = collection.kind === "list" && collection.name !== PAGES ? pending(collection.name) : null;
+            const rule = collection.kind === "list" && collection.name !== PAGES && shown.has(collection.name) ? pending(collection.name) : null;
             if (!rule) return null;
             const page = await tolerate(perafly.collection(collection.name).list({ filter: rule.filter, limit: COUNT_LIMIT }), null);
             if (!page?.data.length) return null;

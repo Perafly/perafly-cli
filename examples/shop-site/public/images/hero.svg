@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-label="Atölye masası">
+<rect x="0" y="0" width="1600" height="1000" fill="#e9e3d8"/>
+<rect x="0" y="690" width="1600" height="310" fill="#d9cfbf"/>
+<rect x="980" y="120" width="460" height="520" rx="6" fill="#f6f2ea" stroke="#cfc4b3" stroke-width="8"/>
+<path d="M1210 120v520M980 380h460" stroke="#cfc4b3" stroke-width="8"/>
+<path d="M1040 640c40-120 120-170 170-170s130 50 170 170" fill="#c9d6c8" opacity=".7"/>
+<rect x="240" y="560" width="900" height="34" rx="8" fill="#8b6a4a"/>
+<path d="M300 594v300M1080 594v300" stroke="#8b6a4a" stroke-width="30" stroke-linecap="round"/>
+<path d="M380 560c-6-60 10-110 60-120h40c50 10 66 60 60 120z" fill="#c7765a"/>
+<path d="M610 560V430c0-24 20-40 44-40h112c24 0 44 16 44 40v130z" fill="#3f6f87"/>
+<path d="M810 440c54 0 80 28 80 64s-28 66-82 70" fill="none" stroke="#3f6f87" stroke-width="24" stroke-linecap="round"/>
+<ellipse cx="710" cy="392" rx="100" ry="16" fill="#577f93"/>
+<path d="M920 560c-10-120 10-200 60-250M980 310c-30-60-80-90-130-90M980 310c20-60 70-90 120-90" fill="none" stroke="#5c6b4a" stroke-width="10" stroke-linecap="round"/>
+<path d="M900 560h120l-16-90h-88z" fill="#e6d9c3"/>
+<ellipse cx="700" cy="900" rx="560" ry="40" fill="#000" opacity=".06"/>
+</svg>

@@ -3,8 +3,10 @@
 /*
  * Bir rolün izinleri: içerikler × işlemler ızgarası. Önce kendi satırı olmayan her içerik için bir satır (`*`), sonra her
  * içerik için o satıra uyan ("Tüm içeriklerle aynı") ya da kendi izinleri olan bir satır; altında medya erişimi,
- * kullanıcıları yönetme ve ölçümü görme izni, açıklamalı satırlar olarak. Kutular gerçek onay kutularıdır: form JavaScript olmadan da
- * gönderilir. Girdi adları ../lib/grants.ts'ten gelir; formu geri okuyan da odur.
+ * kullanıcıları yönetme ve ölçümü görme izni, açıklamalı satırlar olarak; en altta mağaza izinleri: ürünler, siparişler,
+ * müşteriler ve indirimler için birer düzey (yok, görüntüle, düzenle), mağaza ayarları ve iade için birer kutu. Kutular
+ * gerçek onay kutularıdır: form JavaScript olmadan da gönderilir. Girdi adları ../lib/grants.ts ve ../lib/store.ts'ten
+ * gelir; formu geri okuyan da onlardır.
  */
 import { useId, useRef, useState } from "react";
 import type { ContentAction, Grants, MediaAccess } from "@perafly/site";
@@ -13,6 +15,7 @@ import { lower, texts } from "../../i18n";
 import { useFormAnswer } from "./ActionForm";
 import { useSignalChange } from "./changes";
 import { ACTIONS, ALL, MEDIA, grantInput } from "../lib/grants";
+import { STORE_AREAS, STORE_LEVELS, storeGrantInput, storeLevelOf, type StoreAreaValue, type StoreLevelValue } from "../lib/store";
 import "../styles/settings.css";
 
 const T = texts({
@@ -35,6 +38,18 @@ const T = texts({
         rowPermissions: (label: string) => `${label}: izinler`,
         inherit: "Tüm içeriklerle aynı",
         own: "Kendi izinleri",
+        storeTitle: "Mağaza izinleri",
+        storeAreas: {
+            products: { title: "Ürünler", text: "Ürünler, kategoriler, etiketler, stok; içe ve dışa aktarma." },
+            orders: { title: "Siparişler", text: "Görüntüle: siparişleri görür. Düzenle: gönderir, not ekler, ödenmemiş siparişi iptal eder." },
+            customers: { title: "Müşteriler", text: "Görüntüle: müşterileri görür. Düzenle: adlarını, notlarını ve etiketlerini değiştirir." },
+            discounts: { title: "İndirimler", text: "Görüntüle: indirimleri görür. Düzenle: ekler, değiştirir ve siler." },
+        } as Record<StoreAreaValue, { title: string; text: string }>,
+        storeLevels: { none: "Yok", read: "Görüntüle", write: "Düzenle" } as Record<StoreLevelValue, string>,
+        storeSettingsTitle: "Mağaza ayarlarını yönetir",
+        storeSettingsText: "Mağazayı kurar; ödeme, gönderim, vergi ve ödeme adımı ayarlarını değiştirir.",
+        refundsTitle: "İade yapar",
+        refundsText: "Ödenmiş siparişi iade eder ya da iptal eder. Bağlı yapay zekâ asistanları bu izni hiçbir zaman almaz.",
     },
     en: {
         actions: { read: "Read", create: "Create", update: "Edit", delete: "Delete", publish: "Publish" },
@@ -54,6 +69,18 @@ const T = texts({
         rowPermissions: (label: string) => `${label}: permissions`,
         inherit: "Same as all content",
         own: "Its own permissions",
+        storeTitle: "Store permissions",
+        storeAreas: {
+            products: { title: "Products", text: "Products, categories, tags and stock; importing and exporting." },
+            orders: { title: "Orders", text: "View: sees orders. Edit: ships them, adds notes and cancels unpaid orders." },
+            customers: { title: "Customers", text: "View: sees customers. Edit: changes their names, notes and tags." },
+            discounts: { title: "Discounts", text: "View: sees discounts. Edit: adds, changes and deletes them." },
+        },
+        storeLevels: { none: "None", read: "View", write: "Edit" },
+        storeSettingsTitle: "Manages store settings",
+        storeSettingsText: "Sets up the store and changes payment, shipping, tax and checkout settings.",
+        refundsTitle: "Issues refunds",
+        refundsText: "Refunds or cancels paid orders. Connected AI assistants never get this permission.",
     },
 });
 
@@ -77,6 +104,10 @@ export function GrantsEditor({ grants, collections, disabled }: Props) {
     const users = typed ? typed.users === "on" : grants?.users === true;
     // Bu izinden önce kaydedilmiş rolde alan yoktur: kapalı sayılır
     const analytics = typed ? typed.analytics === "on" : grants?.analytics === true;
+    // Mağazadan önce kaydedilmiş rolde bölüm yoktur: her şey kapalı sayılır
+    const storeLevel = (area: StoreAreaValue): StoreLevelValue => storeLevelOf(typed ? typed[storeGrantInput(area)] : grants?.store?.[area]);
+    const storeSettings = typed ? typed[storeGrantInput("settings")] === "on" : grants?.store?.settings === true;
+    const refunds = typed ? typed[storeGrantInput("refunds")] === "on" : grants?.store?.refunds === true;
     const id = useId();
 
     return (
@@ -167,6 +198,71 @@ export function GrantsEditor({ grants, collections, disabled }: Props) {
                     <div className="pft-row-side">
                         <label className="pft-check">
                             <input type="checkbox" id={`${id}-analytics`} name="analytics" defaultChecked={analytics} disabled={disabled} aria-describedby={`${id}-analytics-text`} />
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <h3 className="pft-label">{T.storeTitle}</h3>
+            <div className="pft-rows">
+                {STORE_AREAS.map((area) => (
+                    <div className="pft-row" key={area}>
+                        <div className="pft-row-main">
+                            <label className="pft-row-title" htmlFor={`${id}-store-${area}`}>
+                                {T.storeAreas[area].title}
+                            </label>
+                            <p className="pft-row-text" id={`${id}-store-${area}-text`}>
+                                {T.storeAreas[area].text}
+                            </p>
+                        </div>
+                        <div className="pft-row-side">
+                            <span className="pfs-select-wrap">
+                                <select
+                                    id={`${id}-store-${area}`}
+                                    className="pfs-select"
+                                    name={storeGrantInput(area)}
+                                    key={storeLevel(area)}
+                                    defaultValue={storeLevel(area)}
+                                    disabled={disabled}
+                                    aria-describedby={`${id}-store-${area}-text`}
+                                >
+                                    {STORE_LEVELS.map((level) => (
+                                        <option key={level} value={level}>
+                                            {T.storeLevels[level]}
+                                        </option>
+                                    ))}
+                                </select>
+                                <Icon name="chevronDown" size={14} />
+                            </span>
+                        </div>
+                    </div>
+                ))}
+                <div className="pft-row">
+                    <div className="pft-row-main">
+                        <label className="pft-row-title" htmlFor={`${id}-store-settings`}>
+                            {T.storeSettingsTitle}
+                        </label>
+                        <p className="pft-row-text" id={`${id}-store-settings-text`}>
+                            {T.storeSettingsText}
+                        </p>
+                    </div>
+                    <div className="pft-row-side">
+                        <label className="pft-check">
+                            <input type="checkbox" id={`${id}-store-settings`} name={storeGrantInput("settings")} defaultChecked={storeSettings} disabled={disabled} aria-describedby={`${id}-store-settings-text`} />
+                        </label>
+                    </div>
+                </div>
+                <div className="pft-row">
+                    <div className="pft-row-main">
+                        <label className="pft-row-title" htmlFor={`${id}-store-refunds`}>
+                            {T.refundsTitle}
+                        </label>
+                        <p className="pft-row-text" id={`${id}-store-refunds-text`}>
+                            {T.refundsText}
+                        </p>
+                    </div>
+                    <div className="pft-row-side">
+                        <label className="pft-check">
+                            <input type="checkbox" id={`${id}-store-refunds`} name={storeGrantInput("refunds")} defaultChecked={refunds} disabled={disabled} aria-describedby={`${id}-store-refunds-text`} />
                         </label>
                     </div>
                 </div>

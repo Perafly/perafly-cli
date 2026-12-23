@@ -6,10 +6,10 @@ the pieces fit; these are the rules to keep while changing it.
 
 ## Content
 
-- The content model is `content/schema.json`. After changing it, apply it (`perafly data apply content/schema.json`)
-  and keep these in step: the shapes in `lib/content.ts`, the block renderer `components/site/Sections.tsx`,
-  `content/seed.json`, and the field names in `site/config.ts` (`VIEWS`). A field's type cannot change once it is
-  applied; add a new field instead.
+- The content model is `content/schema.json`. After changing it, apply it (`perafly data apply content/schema.json`,
+  with `--no-hooks` on a plan without change hooks) and keep these in step: the shapes in `lib/content.ts`, the block
+  renderer `components/site/Sections.tsx`, `content/seed.json`, and the field names in `site/config.ts` (`VIEWS`). A
+  field's type cannot change once it is applied; add a new field instead.
 - Pages read content only through `lib/content.ts` (`serverClient()`): visitors get published content from the cache,
   a draft preview gets drafts, and no page has to know which. Do not call the API with `fetch` from a page.
 - Every element that renders a field carries `{...edit("field")}` from `editable(...)`. That is what lets Studio edit

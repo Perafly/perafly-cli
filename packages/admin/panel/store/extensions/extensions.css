@@ -1,0 +1,728 @@
+/*
+ * Uzantılar, yapay zekâ asistanı ve satış araçları (./parts.tsx, ../../../next/settings/extensions/*,
+ * ../../../next/settings/assistant.tsx, ../../../next/store/selling-tools.tsx). Yerleşim başvuru panelin uzantı pazarıdır
+ * (../../../docs/reference.md §1, Ayarlar → Uzantılar): katalog dörtlü kart sıraları, ayrıntı sayfası solda kimlik, sağda
+ * içerik. Ayarlar'ın orta sütunu 560 px'tir; katalog ve ayrıntı daha geniş bir sütun ister (`pfd-wide`). Düğmeler,
+ * girdiler, sekmeler ve tablo arayüz takımından ve mağaza takımından gelir: burada yalnız yerleşim ve yazı vardır.
+ */
+
+/* ─── Geniş orta sütun ─── */
+
+.pfa-sheet-col.pfd-wide {
+  width: min(100% - 48px, 1040px);
+}
+
+/* ─── Yuvarlak simge ─── */
+
+.pfd-glyph {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--pfd-glyph, 44px);
+  height: var(--pfd-glyph, 44px);
+  border-radius: 50%;
+  background: var(--pfs-fill);
+  color: var(--pfs-ink);
+}
+
+/* ─── Tanıtım şeridi ─── */
+
+.pfd-intro {
+  margin-top: 28px;
+  padding: 22px 24px;
+  border-radius: 6px;
+  background: var(--pfs-fill-2);
+  box-shadow: inset 0 0 0 1px var(--pfs-line);
+}
+
+.pfd-intro-title {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.pfd-intro-lines {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+/* ─── Katalog ─── */
+
+.pfd-results {
+  padding-bottom: 24px;
+}
+
+.pfd-group {
+  margin-top: 32px;
+}
+
+.pfd-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.pfs .pfd-group-title {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.pfs .pfd-view-all {
+  color: var(--pfs-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.pfs .pfd-view-all:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pfd-count {
+  margin: 0 0 14px;
+  color: rgb(102 102 102);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfd-grid > li {
+  display: flex;
+  min-width: 0;
+}
+
+.pfd-card {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 180px;
+  padding: 16px;
+  border: 1px solid var(--pfs-line);
+  border-radius: 6px;
+  background: var(--pfs-white);
+  transition:
+    border-color var(--pfs-fast) var(--pfs-ease),
+    background-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfd-card:hover {
+  border-color: var(--pfs-line-strong);
+  background: var(--pfs-fill-2);
+}
+
+.pfd-card:focus-within {
+  border-color: var(--pfs-ink);
+}
+
+.pfd-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pfs .pfd-card-name {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+
+/* Kartın bağlantısı bütün karta gerilir; odak halkası kartın çevresinde görünür */
+.pfs .pfd-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.pfd-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.pfs .pfd-card-link:focus-visible {
+  outline: none;
+}
+
+.pfs .pfd-card:has(.pfd-card-link:focus-visible),
+.pfs .pfd-tool:has(.pfd-card-link:focus-visible) {
+  outline: 2px solid var(--pfs-blue);
+  outline-offset: 2px;
+}
+
+.pfd-card-price {
+  margin: 0;
+  color: rgb(102 102 102);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.pfd-card-text {
+  display: -webkit-box;
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.pfd-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.pfd-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--pfs-fill);
+  color: var(--pfs-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pfd-empty {
+  padding: 56px 16px;
+}
+
+/* ─── Ayrıntı sayfası: solda kimlik, sağda içerik ─── */
+
+.pfd-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 56px;
+  margin-top: 20px;
+}
+
+.pfd-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  align-self: start;
+  position: sticky;
+  top: 24px;
+}
+
+.pfd-hero > .pfs-notice {
+  align-self: stretch;
+}
+
+.pfs .pfd-hero-name {
+  margin-top: 6px;
+}
+
+.pfd-hero .pft-desc {
+  margin: 0;
+}
+
+.pfd-hero .pfd-card-chips {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.pfd-hero-note {
+  margin: 0;
+  color: rgb(102 102 102);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfd-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.pfd-hero-actions > .pfc-form-msg {
+  flex-basis: 100%;
+  margin-bottom: 4px;
+}
+
+.pfd-pricing {
+  align-self: stretch;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfd-pricing .pft-label {
+  margin-bottom: 6px;
+}
+
+.pfd-pricing-line {
+  margin: 0 0 4px;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.pfd-body {
+  min-width: 0;
+}
+
+.pfd-section + .pfd-section {
+  margin-top: 36px;
+  padding-top: 32px;
+  border-top: 1px solid var(--pfs-line);
+}
+
+.pfs .pfd-section-title {
+  margin: 0 0 12px;
+  color: var(--pfs-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.pfd-section-hint {
+  margin: -4px 0 16px;
+  color: rgb(102 102 102);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pfd-section-link {
+  margin: 16px 0 0;
+}
+
+.pfd-prose {
+  margin: 0;
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 22px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.pfs .pfd-ext-link {
+  color: var(--pfs-ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pfd-features {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfd-features > li {
+  position: relative;
+  padding-left: 22px;
+}
+
+/* Onay işareti: iki çizgiden */
+.pfd-features > li::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 3px;
+  width: 9px;
+  height: 5px;
+  border-bottom: 1.8px solid var(--pfs-ink);
+  border-left: 1.8px solid var(--pfs-ink);
+  transform: rotate(-45deg);
+}
+
+/* ─── Formlar ─── */
+
+.pfd-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pfd-form > .pfc-form-msg {
+  margin-bottom: 0;
+}
+
+.pfd-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.pfd-fields.is-disabled {
+  opacity: 0.7;
+}
+
+.pfd-form-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.pfd-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pfd-choices > legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.pfd-choice-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0 16px;
+}
+
+.pfd-choice-list .pfc-check {
+  min-height: 32px;
+}
+
+.pfd-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pfd-info-value {
+  color: var(--pfs-ink);
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Bir kez gösterilen sır */
+.pfd-secret {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 6px;
+  background: rgb(2 122 255 / 0.06);
+  box-shadow: inset 0 0 0 1px var(--pfs-blue);
+}
+
+.pfd-secret-title {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.pfd-secret-text {
+  margin: 0;
+  color: var(--pfs-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* ─── Tablolar ─── */
+
+.pfd-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+.pfd-cell-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pfd-cell-main {
+  color: var(--pfs-ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.pfd-cell-sub {
+  color: rgb(102 102 102);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+/* ─── Yapay zekâ asistanı ─── */
+
+.pfd-assistant-on:empty {
+  display: none;
+}
+
+.pfd-assistant-on + .pfd-fields {
+  margin-top: 0;
+}
+
+.pfd-off {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--pfs-line);
+  border-radius: 6px;
+}
+
+.pfd-off-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.pfd-off-title {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.pfd-off-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* Numaralı adımlar: siyah daire içinde sayı */
+.pfd-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  counter-reset: pfd-step;
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.pfd-steps > li {
+  position: relative;
+  min-height: 24px;
+  padding-left: 38px;
+  counter-increment: pfd-step;
+}
+
+.pfd-steps > li::before {
+  content: counter(pfd-step);
+  position: absolute;
+  top: -1px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--pfs-ink);
+  color: var(--pfs-white);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* ─── Satış araçları: iki sütunlu kartlar ─── */
+
+.pfd-tools-page {
+  max-width: 1060px;
+  padding-bottom: 40px;
+}
+
+.pfd-tools-section {
+  margin-top: 36px;
+}
+
+.pfd-tools-section > .pfd-group-title {
+  margin-bottom: 14px;
+}
+
+.pfd-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pfd-tools > li {
+  display: flex;
+  min-width: 0;
+}
+
+.pfd-tool {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 18px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--pfs-line);
+  border-radius: 6px;
+  background: var(--pfs-white);
+  transition:
+    border-color var(--pfs-fast) var(--pfs-ease),
+    background-color var(--pfs-fast) var(--pfs-ease);
+}
+
+.pfd-tool:hover {
+  border-color: var(--pfs-line-strong);
+  background: var(--pfs-fill-2);
+}
+
+.pfd-tool-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 96px;
+  height: 80px;
+  border-radius: 6px;
+  background: var(--pfs-fill-2);
+}
+
+.pfd-tool-art .pfd-glyph {
+  background: var(--pfs-white);
+}
+
+.pfd-tool-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pfs .pfd-tool-name {
+  margin: 0;
+  color: var(--pfs-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 21px;
+}
+
+.pfd-tool-text {
+  color: rgb(102 102 102);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pfd-tool .pfd-card-chips {
+  margin-top: 4px;
+  padding-top: 0;
+}
+
+.pfd-tool .pfd-card-chips:empty {
+  display: none;
+}
+
+.pfd-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-top: 40px;
+  padding: 16px 18px;
+  border-radius: 6px;
+  background: var(--pfs-fill-2);
+  box-shadow: inset 0 0 0 1px var(--pfs-line);
+}
+
+.pfd-strip-body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  min-width: 0;
+}
+
+.pfd-strip-text {
+  margin: 0;
+  color: var(--pfs-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ─── Dar pencere ─── */
+
+@media (max-width: 900px) {
+  .pfd-detail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .pfd-hero {
+    position: static;
+  }
+
+  .pfd-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .pfd-tool {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pfd-card,
+  .pfd-tool {
+    transition: none;
+  }
+}

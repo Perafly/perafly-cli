@@ -51,7 +51,10 @@ export const connectStudio = (options: StudioOptions = {}): (() => void) => {
         document.head.appendChild(script);
     };
     window.addEventListener("message", onMessage);
-    // A message is delivered only if the parent really has that origin; any other parent hears nothing
-    for (const origin of origins) window.parent.postMessage({ type: "pf:hello", v: PROTOCOL_VERSION }, origin);
+    // A message is delivered only if the parent really has that origin; any other parent hears nothing. Where the
+    // browser names the parent's origin (`ancestorOrigins`: not in Firefox), a parent that is not Studio is not even
+    // addressed: the site's own panel frames its pages too, and each undelivered message is a console warning there.
+    const parent = (window.location as { ancestorOrigins?: { 0?: string } } | undefined)?.ancestorOrigins?.[0];
+    for (const origin of origins) if (!parent || parent === origin) window.parent.postMessage({ type: "pf:hello", v: PROTOCOL_VERSION }, origin);
     return () => window.removeEventListener("message", onMessage);
 };

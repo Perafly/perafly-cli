@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Cam sürahi">
+<rect width="1000" height="1000" fill="#e8ecea"/>
+<ellipse cx="500.0" cy="860.0" rx="320.0" ry="35.0" fill="#000" opacity=".07"/>
+<path d="M380 250h220l-20 70c90 70 130 170 120 290-8 110-80 190-200 190s-192-80-200-190c-10-120 30-220 120-290z" fill="#d8e7ea" opacity=".85" stroke="#9fbcc2" stroke-width="6"/>
+<path d="M330 560c10 100 70 170 170 170s160-70 170-170z" fill="#e9b949" opacity=".75"/>
+<path d="M600 360c90 0 130 50 130 120s-40 120-110 130" fill="none" stroke="#9fbcc2" stroke-width="22" stroke-linecap="round"/>
+<path d="M375 250h230" stroke="#9fbcc2" stroke-width="10" stroke-linecap="round"/>
+<path d="M410 380c-40 60-50 150-40 230" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" opacity=".6"/>
+<circle cx="470" cy="610" r="16" fill="#fff" opacity=".6"/><circle cx="560" cy="650" r="11" fill="#fff" opacity=".6"/>
+</svg>
